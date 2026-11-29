@@ -475,15 +475,17 @@ fn parts(kind: i32, mat: usize) -> Vec<Part> {
             // enxada: lâmina de foice deitada a 45° do cabo (na horizontal do ícone), saindo do alto do cabo para a
             // esquerda (um tiquinho passa para a direita), afinando e com a ponta curvada para baixo. No espaço da
             // lâmina: x ao longo dela (negativo = para fora), y a largura (o fio fica embaixo, em -y), z a espessura.
+            // Quase reta, a uns 50° do cabo, só a ponta curva de leve.
             let l = 1.0;
             handle(&mut v, l);
-            let bt = mul(&translate(0.0, l - 0.02, 0.0), &rot_z(std::f32::consts::FRAC_PI_4));
+            // a uns 50° do cabo (45° deixaria a lâmina na horizontal do ícone; um pouco menos a levanta)
+            let bt = mul(&translate(0.0, l - 0.02, 0.0), &rot_z(40f32.to_radians()));
             // (comprimento, queda da ponta, meia-largura, meia-espessura) por nível
             let (len, drop, w0, d) = match st {
-                0 => (0.46, 0.09, 0.072, 0.04),
-                1 => (0.5, 0.11, 0.07, 0.038),
-                2 => (0.55, 0.14, 0.066, 0.034),
-                _ => (0.62, 0.18, 0.066, 0.034),
+                0 => (0.46, 0.03, 0.072, 0.04),
+                1 => (0.5, 0.04, 0.07, 0.038),
+                2 => (0.55, 0.05, 0.066, 0.034),
+                _ => (0.62, 0.065, 0.066, 0.034),
             };
             let n = 11;
             let (x_hi, straight) = (0.1, 0.12);
@@ -491,11 +493,11 @@ fn parts(kind: i32, mat: usize) -> Vec<Part> {
             for i in 0..n {
                 let xc = x_hi - (i as f32 + 0.5) * step;
                 let t = ((-xc - straight) / (len - straight)).clamp(0.0, 1.0);
-                let mut yc = -drop * t * t;
+                let mut yc = -drop * t * t * t; // quase reta: só a ponta curva
                 if st == 1 {
                     yc += jit(i, 1) * 0.02; // pedra lascada, meio torta
                 }
-                let ang = (2.0 * drop * t / (len - straight)).atan();
+                let ang = (3.0 * drop * t * t / (len - straight)).atan();
                 let w = w0 * (1.0 - 0.55 * t);
                 let hl = step * 0.5 + 0.012;
                 let seg = mul(&bt, &mul(&translate(xc, yc, 0.0), &rot_z(ang)));

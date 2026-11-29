@@ -152,9 +152,9 @@ def draw(tool, mat):
         head = blade | back
     else:  # enxada
         # lâmina de foice: sai deitada (na horizontal da tela) do alto do cabo para a esquerda, um tiquinho
-        # passando para a direita, e a ponta vai afinando e curvando para baixo
+        # passando para a direita, uns 50° do cabo (sobe um pouquinho), quase reta, só a ponta afina e curva de leve
         t = np.clip((17.0 - xx) / 9.5, 0, 1)
-        yc = 8.8 + 4.4 * t ** 2
+        yc = 8.8 - 0.09 * np.clip(17.0 - xx, 0, None) + 1.8 * t ** 3
         half = 2.2 - 1.3 * t
         head = (xx >= 7.5) & (xx <= 24.5) & (np.abs(yy - yc) <= half)
     col = shade(head, pal, rng, LOOK.get(mat, mat))
