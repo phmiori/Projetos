@@ -472,33 +472,58 @@ fn parts(kind: i32, mat: usize) -> Vec<Part> {
             }
         }
         _ => {
-            // enxada
+            // enxada: lâmina de foice deitada a 45° do cabo (na horizontal do ícone), saindo do alto do cabo para a
+            // esquerda (um tiquinho passa para a direita), afinando e com a ponta curvada para baixo. No espaço da
+            // lâmina: x ao longo dela (negativo = para fora), y a largura (o fio fica embaixo, em -y), z a espessura.
             let l = 1.0;
             handle(&mut v, l);
+            let bt = mul(&translate(0.0, l - 0.02, 0.0), &rot_z(std::f32::consts::FRAC_PI_4));
+            // (comprimento, queda da ponta, meia-largura, meia-espessura) por nível
+            let (len, drop, w0, d) = match st {
+                0 => (0.46, 0.09, 0.072, 0.04),
+                1 => (0.5, 0.11, 0.07, 0.038),
+                2 => (0.55, 0.14, 0.066, 0.034),
+                _ => (0.62, 0.18, 0.066, 0.034),
+            };
+            let n = 11;
+            let (x_hi, straight) = (0.1, 0.12);
+            let step = (x_hi + len) / n as f32;
+            for i in 0..n {
+                let xc = x_hi - (i as f32 + 0.5) * step;
+                let t = ((-xc - straight) / (len - straight)).clamp(0.0, 1.0);
+                let mut yc = -drop * t * t;
+                if st == 1 {
+                    yc += jit(i, 1) * 0.02; // pedra lascada, meio torta
+                }
+                let ang = (2.0 * drop * t / (len - straight)).atan();
+                let w = w0 * (1.0 - 0.55 * t);
+                let hl = step * 0.5 + 0.012;
+                let seg = mul(&bt, &mul(&translate(xc, yc, 0.0), &rot_z(ang)));
+                let mut push = |lo: [f32; 3], hi: [f32; 3], tex: usize| v.push(Part { lo, hi, tex, tint: [1.0; 3], tf: Some(seg) });
+                let dd = d * (1.0 - 0.35 * t);
+                push([-hl, -w, -dd], [hl, w, dd], body);
+                // o fio, no lado de dentro da curva (embaixo): a ferramenta toda a partir da pedra, só a ponta na pedra
+                if st >= 2 || (st == 1 && i >= n - 4) {
+                    push([-hl, -w - 0.03, -dd * 0.5], [hl, -w + 0.005, dd * 0.5], edge);
+                }
+                // crista brilhante no dorso (lendário)
+                if st == 3 && (2..n - 2).contains(&i) {
+                    push([-hl, w - 0.005, -dd * 0.55], [hl, w + 0.022, dd * 0.55], edge);
+                }
+            }
             match st {
-                0 => {
-                    v.push(p([-0.2, l - 0.05, -0.036], [0.045, l + 0.03, 0.036], body));
-                    v.push(p([-0.25, l - 0.16, -0.026], [-0.17, l + 0.03, 0.026], body));
-                    strap(&mut v, l - 0.1, l - 0.05);
-                }
-                1 => {
-                    v.push(p([-0.22, l - 0.055, -0.035], [0.05, l + 0.025, 0.035], body));
-                    v.push(p([-0.3, l - 0.19, -0.024], [-0.2, l + 0.03, 0.024], body));
-                    v.push(p([-0.3, l - 0.23, -0.017], [-0.2, l - 0.19, 0.017], edge));
-                    strap(&mut v, l - 0.11, l - 0.055);
-                }
+                0 => strap(&mut v, l - 0.14, l - 0.08),
+                1 => strap(&mut v, l - 0.15, l - 0.08),
                 _ => {
-                    let legend = st == 3;
-                    v.push(c(0.052, 0.05, l - 0.1, l + 0.03, collar));
-                    v.push(p([-0.23, l - 0.06, -0.036], [-0.052, l + 0.02, 0.036], body));
-                    v.push(p([-0.31, l - 0.2, -0.024], [-0.21, l + 0.035, 0.024], body));
-                    v.push(p([-0.31, l - 0.245, -0.017], [-0.21, l - 0.2, 0.017], edge));
-                    if legend {
-                        // gancho enrolado atrás, fio mais comprido e a gema
-                        v.push(p([0.052, l - 0.04, -0.03], [0.11, l + 0.0, 0.03], body));
-                        v.push(p([0.09, l + 0.0, -0.025], [0.12, l + 0.06, 0.025], edge));
-                        v.push(p([-0.3, l - 0.28, -0.012], [-0.22, l - 0.245, 0.012], edge));
-                        inlay(&mut v, 0.0, l - 0.035);
+                    v.push(c(0.052, 0.05, l - 0.12, l + 0.0, collar));
+                    // olho que abraça o cabo
+                    v.push(Part { lo: [-0.06, -0.08, -0.05], hi: [0.12, 0.08, 0.05], tex: collar, tint: [1.0; 3], tf: Some(bt) });
+                    if st == 3 {
+                        // ponta atrás e a gema no olho
+                        let tip = |lo: [f32; 3], hi: [f32; 3], tex: usize| Part { lo, hi, tex, tint: [1.0; 3], tf: Some(bt) };
+                        v.push(tip([0.12, -0.03, -0.025], [0.2, 0.04, 0.025], body));
+                        v.push(tip([0.2, -0.015, -0.016], [0.25, 0.02, 0.016], edge));
+                        v.push(tip([0.0, -0.03, -0.062], [0.06, 0.03, 0.062], edge));
                     }
                 }
             }

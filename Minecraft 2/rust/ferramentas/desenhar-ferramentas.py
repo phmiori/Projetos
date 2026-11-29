@@ -151,10 +151,12 @@ def draw(tool, mat):
         back = (u >= -1.0) & (u <= 2.8) & (v >= 0) & (v <= 3.0)
         head = blade | back
     else:  # enxada
-        u, v = coords(E)
-        bar = (u >= -1.6) & (u <= 2.0) & (v <= 2.0) & (v >= -8.5)
-        tip = (v >= -8.5) & (v <= -5.2) & (u >= -5.5) & (u <= 2.0)
-        head = bar | tip
+        # lâmina de foice: sai deitada (na horizontal da tela) do alto do cabo para a esquerda, um tiquinho
+        # passando para a direita, e a ponta vai afinando e curvando para baixo
+        t = np.clip((17.0 - xx) / 9.5, 0, 1)
+        yc = 8.8 + 4.4 * t ** 2
+        half = 2.2 - 1.3 * t
+        head = (xx >= 7.5) & (xx <= 24.5) & (np.abs(yy - yc) <= half)
     col = shade(head, pal, rng, LOOK.get(mat, mat))
     img[head] = np.dstack([col, np.ones((N, N))])[head]
     pommel(img, (2, 28), pal)

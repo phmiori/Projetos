@@ -95,7 +95,8 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
 - **Ferramentas em 3D** (`src/tool_model.rs`): picareta, pá, machado, enxada e espada na mão (sua e dos amigos na
   LAN) são modelos de caixas — cabo de seção quadrada, cabeça maciça, lâmina que afina até o fio, guarda e pomo —
   com texturas de madeira, couro, pedra, ferro escovado e diamante desenhadas pelo próprio jogo, luz de cima e a
-  sombra perto da mão. Os ícones do inventário continuam planos.
+  sombra perto da mão. Os ícones do inventário continuam planos. A enxada tem lâmina de foice: sai deitada do alto
+  do cabo, afina e curva a ponta para baixo (no ícone e no 3D), para não parecer machado.
 - **Ferramentas de ouro, esmeralda e cobre** (só na versão Rust, ids 320–334 = 320 + tipo×3 + material): picareta,
   machado, pá, espada e enxada de cada uma, feitas na bancada como as outras (lingote de ouro, esmeralda, lingote de
   cobre). Ouro: rápida (11) mas dura pouco (90 usos) e minera como pedra; cobre: 190 usos, velocidade 5, nível de
