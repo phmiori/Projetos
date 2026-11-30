@@ -187,19 +187,32 @@ fn add(v: &mut Vec<u32>, a: u32, b: u32, c: u32) {
     v.push(c);
 }
 
-/// Relevo do minério na face `f`: cada célula de minério sai 1/16 para fora (2/16 no meio dos pedaços), com a
-/// textura da própria face em cima e a da célula também nos lados.
+/// Alto relevo do minério na face `f`: cada pedaço de minério sai da face do bloco (que continua inteiro por
+/// baixo) como um morrinho: 2/16 na borda do pedaço, subindo 1/16 a cada célula para dentro, até 4/16. A
+/// textura da célula vai em cima e nos lados, e o pé dos lados fica mais escuro (sombra de contato).
 fn relief(out: &mut Vec<u32>, mask: &[u16; 16], f: usize, layer: i32, sky: u32, blk: u32, o: [i32; 3]) {
     let at = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && mask[v as usize] >> u & 1 == 1;
-    let height = |u: i32, v: i32| -> i32 {
-        if !at(u, v) {
-            0
-        } else if at(u - 1, v) && at(u + 1, v) && at(u, v - 1) && at(u, v + 1) {
-            2
-        } else {
-            1
+    // altura de cada célula: 2 na borda do pedaço, +1 a cada camada para dentro (até 4)
+    let mut hs = [[0i32; 16]; 16];
+    for v in 0..16 {
+        for u in 0..16 {
+            if at(u, v) {
+                hs[v as usize][u as usize] = 2;
+            }
         }
-    };
+    }
+    for level in 3..=4 {
+        let prev = hs;
+        for v in 0..16i32 {
+            for u in 0..16i32 {
+                let ok = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && prev[v as usize][u as usize] == level - 1;
+                if ok(u, v) && ok(u - 1, v) && ok(u + 1, v) && ok(u, v - 1) && ok(u, v + 1) {
+                    hs[v as usize][u as usize] = level;
+                }
+            }
+        }
+    }
+    let height = |u: i32, v: i32| -> i32 { if (0..16).contains(&u) && (0..16).contains(&v) { hs[v as usize][u as usize] } else { 0 } };
     let (n, r, w) = (N[f], R[f], U[f]);
     // ponto da face: (tu, tv) na textura, `d` para fora (tudo em 1/16 de bloco)
     let point = |tu: i32, tv: i32, d: i32| -> [i32; 3] { std::array::from_fn(|i| 8 + (tu - 8) * r[i] + (tv - 8) * w[i] + (8 + d) * n[i]) };
@@ -231,7 +244,10 @@ fn relief(out: &mut Vec<u32>, mask: &[u16; 16], f: usize, layer: i32, sky: u32, 
                 let hi: [i32; 3] = std::array::from_fn(|i| p[i].max(q[i]));
                 for k in 0..4 {
                     let c: [i32; 3] = std::array::from_fn(|i| if N[sf][i] + SR[k] * R[sf][i] + SU[k] * U[sf][i] > 0 { hi[i] } else { lo[i] });
-                    add(out, pos(o[0] + c[0], o[1] + c[1], o[2] + c[2]), lit, uv(tex[k].0, tex[k].1, sf as i32, 0, k as i32));
+                    // o pé do lado (junto da face do bloco ou do degrau de baixo) fica na sombra
+                    let foot = (0..3).any(|i| n[i] != 0 && c[i] == p[i]);
+                    let occ = if foot { if nh == 0 { 3 } else { 1 } } else { 0 };
+                    add(out, pos(o[0] + c[0], o[1] + c[1], o[2] + c[2]), lit, uv(tex[k].0, tex[k].1, sf as i32, occ, k as i32));
                 }
             }
         }
@@ -424,7 +440,7 @@ pub fn build(reg: &Region) -> Mesh {
                         };
                         add(out, pos(ox + px, oy + py, oz + pz), bb, cc);
                     }
-                    if rot == 0 {
+                    if rot == 0 && !(f == 3 && oy == 0) {
                         if let Some(mask) = crate::textures::relief(layer) {
                             let s = reg.sky(x + n[0], y + n[1], z + n[2]) as u32;
                             let bl = reg.blk(x + n[0], y + n[1], z + n[2]) as u32;
