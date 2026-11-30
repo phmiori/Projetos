@@ -1916,6 +1916,19 @@ fn main() {
                         game.set(px + 3, y0 + 2, pz + 6, block::WALL_TORCH_BASE + 3, 0);
                         game.set(px + 6, y0 + 4, pz + 6, block::STONE, 0);
                         game.set(px + 6, y0 + 3, pz + 6, block::ICICLE, 0);
+                        // VITRINE_MINERIOS=1: no lugar da parede, os minérios na ardósia (embaixo) e na pedra (em cima)
+                        if std::env::var("VITRINE_MINERIOS").is_ok() {
+                            for x in -7..=7 {
+                                for y in 1..=4 {
+                                    game.set(px + x, y0 + y, pz + 6, block::AIR, 0);
+                                    game.set(px + x, y0 + y, pz + 7, if y <= 2 { block::DEEPSLATE } else { block::STONE }, 0);
+                                }
+                            }
+                            for (i, &o) in textures::SLATE_ORES.iter().enumerate() {
+                                game.set(px - 4 + i as i32, y0 + 2, pz + 7, o, 0);
+                                game.set(px - 4 + i as i32, y0 + 3, pz + 7, o, 0);
+                            }
+                        }
                         game.player.yaw = 0.0;
                         game.player.y += 1.5;
                         game.player.z -= 1.5;

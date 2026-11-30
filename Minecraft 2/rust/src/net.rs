@@ -291,7 +291,7 @@ pub struct Remote {
 }
 
 impl Remote {
-    fn new(id: i32, name: String, persona: [usize; 4]) -> Remote {
+    pub(crate) fn new(id: i32, name: String, persona: [usize; 4]) -> Remote {
         Remote { id, name, persona, pos: [0.0; 3], yaw: 0.0, pitch: 0.0, target: [0.0; 5], walk: 0.0, speed: 0.0, swing: 0.0, held: 0, has_state: false, conn: None }
     }
 

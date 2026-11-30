@@ -175,8 +175,20 @@ fn draw_one(ui: &mut Ui, r: &Remote, light: f32) {
                 ui.quad(pts.map(|p| apply(&t, p)), full, tex * 6.0 + face, [l, l, l, 1.0]);
             }
         } else {
+            if let Some((kind, _)) = crate::tool_model::model_of(r.held) {
+                // ferramenta: o cabo atravessa o punho e aponta para a frente (um pouco para cima), no plano do
+                // braço; a cabeça fica lá na ponta, com a lâmina da enxada/machado virada para baixo
+                // (desenho x -> cima, y -> frente, z -> lado; o rot_x abaixa a diagonal do desenho)
+                let grip = if kind == crate::items::SWORD { -0.2 } else { -0.25 };
+                let plane: Tf = [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+                let mut m = mul(&arm_r, &translate(0.0, -8.6 * P, 0.0));
+                m = mul(&mul(&m, &rot_x(0.55)), &plane);
+                m = mul(&mul(&m, &scale(0.9)), &translate(-grip, -grip, 0.0));
+                crate::tool_model::draw(ui, &m, r.held, light);
+                return;
+            }
             let t = mul(&mul(&mul(&t, &rot_y(-std::f32::consts::FRAC_PI_2 + 0.5)), &scale(0.85)), &translate(0.3, 0.3, 0.0));
-            if crate::tool_model::draw(ui, &t, r.held, light) || crate::item_model::draw(ui, &t, r.held, light) {
+            if crate::item_model::draw(ui, &t, r.held, light) {
                 return;
             }
             let (layer, uv) = if b != crate::block::AIR {
@@ -197,6 +209,18 @@ fn draw_one(ui: &mut Ui, r: &Remote, light: f32) {
 impl Game {
     /// Os bonecos dos outros jogadores (no lote das criaturas).
     pub fn draw_players(&self, ui: &mut Ui, daylight: f32) {
+        // teste das fotos: BONECO_TESTE="dx dz yaw" põe um boneco perto, segurando o item da mão
+        if let Ok(v) = std::env::var("BONECO_TESTE") {
+            let n: Vec<f64> = v.split_whitespace().filter_map(|s| s.parse().ok()).collect();
+            if n.len() >= 3 {
+                let mut r = crate::net::Remote::new(99, String::new(), [1, 2, 3, 1]);
+                r.pos = [self.player.x + n[0], self.player.y, self.player.z + n[1]];
+                r.yaw = n[2];
+                r.held = self.inv.s[self.slot].id;
+                r.has_state = true;
+                draw_one(ui, &r, 1.0);
+            }
+        }
         let Some(n) = &self.net else { return };
         for r in n.remotes.values().filter(|r| r.has_state && r.id != n.my_id) {
             let (x, y, z) = (r.pos[0].floor() as i32, (r.pos[1] + 1.0).floor() as i32, r.pos[2].floor() as i32);

@@ -187,6 +187,19 @@ fn add(v: &mut Vec<u32>, a: u32, b: u32, c: u32) {
     v.push(c);
 }
 
+/// O bloco está no meio da ardósia-abismo? (mais vizinhos de ardósia do que de pedra comum)
+fn in_slate(reg: &Region, x: i32, y: i32, z: i32) -> bool {
+    let (mut slate, mut rock) = (0, 0);
+    for (dx, dy, dz) in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] {
+        match reg.at(x + dx, y + dy, z + dz) {
+            block::DEEPSLATE => slate += 1,
+            block::STONE | block::GRANITE | block::DIORITE | block::ANDESITE => rock += 1,
+            _ => {}
+        }
+    }
+    slate > 0 && slate >= rock
+}
+
 pub fn build(reg: &Region) -> Mesh {
     let (cx, cz) = (reg.cx, reg.cz);
     let center = &reg.c[4];
@@ -331,7 +344,13 @@ pub fn build(reg: &Region) -> Mesh {
                         blk[k] = (nl + cnt / 2) / cnt;
                     }
                     let lf = if rot == 0 { f } else { local_face(f, rot) };
-                    let layer = block::texture(b) as i32 * 6 + lf as i32;
+                    let mut layer = block::texture(b) as i32 * 6 + lf as i32;
+                    if let Some(slate) = crate::textures::slate_layer(b) {
+                        // minério no meio da ardósia-abismo: a versão com o fundo de ardósia
+                        if in_slate(reg, x, y, z) {
+                            layer = slate + lf as i32;
+                        }
+                    }
                     let out = if block::is_water(b) { &mut water } else { &mut opaque };
                     let surface = if block::is_water(b) && !block::is_water(reg.at(x, y + 1, z)) { block::water_level(b) + 1 } else { 0 };
                     let start = if occ[0] + occ[2] > occ[1] + occ[3] { 1 } else { 0 };

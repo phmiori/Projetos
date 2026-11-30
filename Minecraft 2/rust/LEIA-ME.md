@@ -97,6 +97,9 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
   com texturas de madeira, couro, pedra, ferro escovado e diamante desenhadas pelo próprio jogo, luz de cima e a
   sombra perto da mão. Os ícones do inventário continuam planos. A enxada tem lâmina quase reta, a uns 50° do cabo,
   que afina e só curva de leve na ponta (no ícone e no 3D), para não parecer machado.
+  No boneco dos amigos (terceira pessoa) o cabo atravessa o punho e aponta para a frente, um pouco para cima, com a
+  cabeça na ponta e a lâmina da enxada e do machado virada para baixo. Teste: `BONECO_TESTE="dx dz yaw"` põe um
+  boneco perto da câmera segurando o item da mão.
 - **Blocos em 3D** (`src/block_model.rs`): tocha (no chão e na parede, inclinada, com a brasa brilhando), escada
   de mão (dois montantes e degraus), trigo, cenoura, batata e beterraba (quatro pés por bloco, cada fase com a sua
   altura e cor; maduros mostram a espiga, a cenoura, a batata e a beterraba no chão), mudas de carvalho, bétula e
@@ -121,6 +124,12 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
   (abaixo de y 36, junto da ardósia-abismo). Precisam de picareta de ferro ou melhor, soltam a gema (Rubi 317, Safira
   318, Ametista 319) e dão experiência; 9 gemas fazem o bloco (bloco de rubi/safira/ametista) e o bloco volta a dar
   9 gemas. Blocos 250–255; os itens que os colocam são 434–439.
+- **Desenho dos minérios**: em vez das pedrinhas em losango, cada tipo tem a sua forma — ferro, ouro e cobre são
+  pepitas arredondadas e irregulares (com volume e brilho), o carvão são lascas escuras e angulosas, e as gemas
+  (diamante, esmeralda, rubi, safira e ametista) são grupinhos de cristais compridos com ponta, saindo da pedra.
+- **Minérios na ardósia-abismo**: todo minério no meio da ardósia (mais vizinhos de ardósia do que de pedra) aparece
+  com o fundo de ardósia (`textures/minerio_*_ardosia.png`, camadas extras no fim do atlas). É o mesmo bloco e solta
+  o mesmo item; não precisou de id novo (os 256 já estão usados). Teste: `VITRINE_MINERIOS=1` com `--vitrine`.
 - **Itens em 3D** (`src/item_model.rs`): os outros itens na mão também são modelos de caixas — graveto, lingotes,
   gemas, pedaços de carvão/sílex/cobre, maçã, cenoura, batata, beterraba, carnes, frango, peixe, pão, torta, melancia,
   sopa, grãos, trigo, couro, fio, pena, osso, pederneira, flecha, arco, ovos de criatura com pintas, armaduras

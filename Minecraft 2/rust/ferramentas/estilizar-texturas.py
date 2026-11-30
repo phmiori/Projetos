@@ -129,23 +129,114 @@ def stone(rng, base):
     return blobs(col, rng, 6, 1.0, 1.8, [np.asarray(base) * 0.86, np.asarray(base) * 1.1], outline=0.92, highlight=1.05)
 
 
-def ore(rng, base, gem, dark=None):
-    col = stone(rng, base)
-    dark = np.asarray(gem) * 0.5 if dark is None else dark
-    # pedras do minério grandes (uns 8 a 12 px), em 4 grupos de 2 a 4
-    for _ in range(4):
+def _wrap(d):
+    """Diferença com a volta da borda (o desenho emenda nos lados)."""
+    return (d + N / 2) % N - N / 2
+
+
+def nuggets(rng, col, gem, dark, clusters=4, lumpy=1.0):
+    """Metais: pepitas arredondadas e irregulares (bolhas que se juntam), com volume: luz em cima à esquerda,
+    sombra embaixo à direita e um brilho pequeno; a pedra em volta fica com uma sombra fina."""
+    field = np.zeros((N, N))
+    for _ in range(clusters):
         cx, cy = rng.random() * N, rng.random() * N
-        for _ in range(rng.integers(2, 5)):
-            gx, gy = cx + rng.normal() * 6.5, cy + rng.normal() * 6.5
-            r = 3.8 + rng.random() * 2.4
-            for ox in (-N, 0, N):
-                for oy in (-N, 0, N):
-                    d = np.abs(xx - gx - ox) + np.abs(yy - gy - oy)
-                    col[d <= r + 1.3] = dark
-                    col[d <= r] = gem
-                    col[(d <= r) & ((xx - gx - ox) + (yy - gy - oy) > 0.5)] = np.asarray(gem) * 0.78
-                    col[(d <= r * 0.5) & ((xx - gx - ox) < 0) & ((yy - gy - oy) < 0)] = np.minimum(1, np.asarray(gem) * 1.35 + 0.1)
+        for _ in range(rng.integers(3, 6)):
+            gx, gy = cx + rng.normal() * 5.5, cy + rng.normal() * 5.5
+            r = (1.8 + rng.random() * 1.6) * lumpy
+            dx, dy = _wrap(xx - gx), _wrap(yy - gy)
+            field += r * r / (dx * dx + dy * dy + 0.6)
+    field *= 0.85 + 0.3 * noise(rng, 8)
+    m = field > 1.0
+    # volume pelo gradiente do campo (de onde a luz bate)
+    gy_, gx_ = np.gradient(np.log(field + 1e-3))
+    lit = -(gx_ + gy_)
+    gem = np.asarray(gem)
+    tone = np.where(lit > 0.25, 1.22, np.where(lit < -0.25, 0.72, 1.0))
+    core = field > 2.2
+    tone = np.where(core & (lit > 0.1), 1.35, tone)
+    body = np.clip(gem[None, None, :] * tone[..., None], 0, 1)
+    # sombra fina na pedra (embaixo à direita de cada pepita) e contorno escuro
+    sh = np.roll(np.roll(m, 1, 0), 1, 1) & ~m
+    col[sh] = col[sh] * 0.62
+    edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+    col[m] = body[m]
+    col[edge] = np.asarray(dark)
+    # pontinhos de brilho
+    for _ in range(clusters * 2):
+        px, py = int(rng.random() * N), int(rng.random() * N)
+        if core[py, px]:
+            col[py, px] = np.minimum(1, gem * 1.6 + 0.15)
     return col
+
+
+def coal(rng, col, base_dark, clusters=5):
+    """Carvão: lascas escuras e angulosas (pedaços de células), com a quina de cima brilhando."""
+    pts = []
+    for _ in range(clusters):
+        cx, cy = rng.random() * N, rng.random() * N
+        for _ in range(rng.integers(3, 6)):
+            pts.append(((cx + rng.normal() * 5) % N, (cy + rng.normal() * 5) % N))
+    filler = rng.random((60, 2)) * N
+    allp = np.vstack([np.array(pts), filler])
+    f1, f2, idx, vx, vy = worley(rng, len(allp), pts=allp)
+    e = (f2 - f1) / 2
+    m = (idx < len(pts)) & (f1 < 5.6)
+    side = -(vx + vy)
+    tone = np.where(side > 1.2, 1.9, np.where(side < -1.2, 0.7, 1.0))
+    body = np.clip(np.asarray(base_dark)[None, None, :] * tone[..., None] + np.where(side > 2.4, 0.12, 0)[..., None], 0, 1)
+    sh = np.roll(np.roll(m, 1, 0), 1, 1) & ~m
+    col[sh] = col[sh] * 0.6
+    col[m] = body[m]
+    col[m & (e < 0.55)] = np.asarray(base_dark) * 0.55
+    return col
+
+
+def crystals(rng, col, gem, dark, clusters=3):
+    """Gemas: grupinhos de cristais compridos (prismas com ponta), saindo da pedra em leque. Cada cristal tem
+    um lado claro e um escuro, um risco de brilho e o contorno escuro."""
+    gem, dark = np.asarray(gem), np.asarray(dark)
+    for _ in range(clusters):
+        bx, by = rng.random() * N, rng.random() * N
+        base_ang = rng.random() * 2 * np.pi
+        for k in range(rng.integers(2, 5)):
+            ang = base_ang + rng.normal() * 0.6
+            L = 9 + rng.random() * 8
+            w = 2.0 + rng.random() * 1.3
+            ox, oy = bx + rng.normal() * 2, by + rng.normal() * 2
+            dx, dy = _wrap(xx - ox), _wrap(yy - oy)
+            u = dx * np.cos(ang) + dy * np.sin(ang)
+            v = -dx * np.sin(ang) + dy * np.cos(ang)
+            half = w * np.clip((L - u) / (w * 1.5), 0, 1)
+            inside = (u >= -0.5) & (u <= L) & (np.abs(v) <= half)
+            outline = (u >= -1.5) & (u <= L + 1.0) & (np.abs(v) <= half + 1.0) & ~inside
+            col[outline] = dark
+            # o lado que olha para a luz (em cima à esquerda) é o claro
+            light_side = (-np.sin(ang) * -1 + np.cos(ang) * -1)  # direção (-1,-1) projetada em v
+            bright = (v * np.sign(light_side if light_side != 0 else 1)) > 0
+            tone = np.where(bright, 1.25, 0.8)
+            tone = np.where(np.abs(v - np.sign(light_side or 1) * half * 0.45) < 0.45, 1.6, tone)
+            tone = np.where(u > L - w * 1.5, tone * 1.1, tone)
+            body = np.clip(gem[None, None, :] * tone[..., None] + np.where(tone > 1.5, 0.15, 0)[..., None], 0, 1)
+            col[inside] = body[inside]
+    return col
+
+
+ORE_STYLE = {"minerio_carvao": "coal", "minerio_ferro": "metal", "minerio_ouro": "metal", "minerio_cobre": "metal"}
+
+
+def ore(rng, name, slate=False):
+    gem = ORES[name]
+    col = slate_stone(rng) if slate else stone(rng, STONES["pedra"])
+    style = ORE_STYLE.get(name, "gem")
+    if style == "coal":
+        return coal(rng, col, C(0.11, 0.11, 0.12), 6)
+    if style == "metal":
+        return nuggets(rng, col, gem, gem * 0.42, 5 if name != "minerio_ouro" else 4, 1.15)
+    return crystals(rng, col, gem, gem * 0.3, 4)
+
+
+def slate_stone(rng):
+    return cells_stone(rng, STONES["ardosiabismo"], 10, mortar=0.6, var=0.08, bevel=0.14, gap=0.9, sx=0.6, sy=1.6)
 
 
 def dirt(rng, base):
@@ -600,10 +691,12 @@ def faces_for(name):
         if name == "diorito":
             return each(lambda r, f: rgba(blobs(stone(r, b), r, 26, 0.9, 1.8, [C(0.35, 0.35, 0.36), C(0.95, 0.95, 0.95)], outline=0.8)))
         if name == "ardosiabismo":
-            return each(lambda r, f: rgba(cells_stone(r, b, 10, mortar=0.6, var=0.08, bevel=0.14, gap=0.9, sx=0.6, sy=1.6)))
+            return each(lambda r, f: rgba(slate_stone(r)))
         return each(lambda r, f: rgba(stone(r, b)))
     if name in ORES:
-        return each(lambda r, f: rgba(ore(r, STONES["pedra"], ORES[name], C(0.05, 0.05, 0.06) if name == "minerio_carvao" else None)))
+        return each(lambda r, f: rgba(ore(r, name)))
+    if name.endswith("_ardosia") and name[:-8] in ORES:
+        return each(lambda r, f: rgba(ore(r, name[:-8], slate=True)))
     if name in GEM_BLOCKS:
         return each(lambda r, f: rgba(metal(r, GEM_BLOCKS[name], gem=True)))
     old = Old(name)
@@ -708,5 +801,7 @@ def build(name):
 
 if __name__ == "__main__":
     names = sys.argv[1:] or sorted(f[:-4] for f in os.listdir(DIR) if f.endswith(".png") and not f.startswith("_"))
+    if not sys.argv[1:]:
+        names += sorted(n + "_ardosia" for n in ORES if n + "_ardosia" not in names)
     done = [n for n in names if build(n)]
     print(f"{len(done)} texturas: {', '.join(done)}")
