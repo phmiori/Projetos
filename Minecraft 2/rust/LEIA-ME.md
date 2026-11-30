@@ -133,6 +133,10 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
 - **Desenho dos minérios**: em vez das pedrinhas em losango, cada tipo tem a sua forma — ferro, ouro e cobre são
   pepitas arredondadas e irregulares (com volume e brilho), o carvão são lascas escuras e angulosas, e o diamante e
   a esmeralda são grupinhos de cristais compridos com ponta, saindo da pedra.
+- **Minérios em relevo**: os pedaços de minério (carvão, ferro, ouro, cobre, diamante e esmeralda, na pedra e na
+  ardósia) saem da face do bloco em 3D — 1/16 de bloco para fora, 2/16 no meio dos pedaços maiores —, com a textura
+  do minério em cima e nos lados. Os pixels do minério ficam marcados no PNG com alfa 254 (o
+  `estilizar-texturas.py` marca sozinho); o jogo lê essa marca e monta o relevo (`mesher.rs`, `relief`).
 - **Minérios na ardósia-abismo**: todo minério no meio da ardósia (mais vizinhos de ardósia do que de pedra) aparece
   com o fundo de ardósia (`textures/minerio_*_ardosia.png`, camadas extras no fim do atlas). É o mesmo bloco e solta
   o mesmo item; não precisou de id novo (os 256 já estão usados). Teste: `VITRINE_MINERIOS=1` com `--vitrine` (mostra também os cristais de gema).

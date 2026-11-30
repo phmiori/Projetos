@@ -7,6 +7,40 @@
 use crate::block;
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::OnceLock;
+
+/// Relevo dos minérios: para cada camada (face) de minério, as células de 1/16 da face que são minério (linha
+/// `v` = bit `u`, com v contado de baixo para cima, como o uv do mesher). Vem dos pixels com alfa 254 do PNG.
+static RELIEF: OnceLock<HashMap<i32, [u16; 16]>> = OnceLock::new();
+
+/// As células de minério da camada `layer`, se ela tiver relevo.
+pub fn relief(layer: i32) -> Option<&'static [u16; 16]> {
+    RELIEF.get().and_then(|m| m.get(&layer))
+}
+
+/// Lê a marca do relevo (alfa 254) de uma face do PNG: célula é minério se metade dos pixels dela é.
+fn relief_of(img: &image::RgbaImage, cx: u32, cy: u32, cell: u32) -> [u16; 16] {
+    let mut rows = [0u16; 16];
+    let k = (cell / 16).max(1);
+    for v in 0..16u32 {
+        for u in 0..16u32 {
+            let mut n = 0;
+            for py in 0..k {
+                for px in 0..k {
+                    // v de baixo para cima: a linha 0 do uv é a de baixo da imagem
+                    let (x, y) = (cx * cell + u * k + px, cy * cell + (15 - v) * k + py);
+                    if x < img.width() && y < img.height() && img.get_pixel(x, y).0[3] == 254 {
+                        n += 1;
+                    }
+                }
+            }
+            if n * 2 >= k * k {
+                rows[v as usize] |= 1 << u;
+            }
+        }
+    }
+    rows
+}
 
 /// Célula (coluna, linha) de cada face no PNG: 0 +X (direita), 1 -X, 2 topo, 3 base, 4 +Z (frente), 5 -Z (trás).
 const CELL: [(u32, u32); 6] = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1)];
@@ -72,6 +106,8 @@ pub fn load(dir: &Path) -> Atlas {
         let f = if images.contains_key(&slate_files[k]) { &slate_files[k] } else { &table.blocks[o as usize].file };
         jobs.push((count * 6 + crate::block_model::SWATCH_COUNT + k * 6, f));
     }
+    let ores: Vec<&String> = SLATE_ORES.iter().map(|&o| &table.blocks[o as usize].file).collect();
+    let mut relief = HashMap::new();
     for (first, file) in jobs {
         let dst = |f: usize| (first + f) * layer_bytes;
         match images.get(file) {
@@ -79,6 +115,15 @@ pub fn load(dir: &Path) -> Atlas {
                 let cell = img.width() / 4;
                 if cell == 0 || img.height() < cell * 3 {
                     continue;
+                }
+                if ores.iter().any(|o| file == *o || file.strip_suffix("_ardosia") == Some(o.as_str())) {
+                    for f in 0..6 {
+                        let (cx, cy) = CELL[f];
+                        let m = relief_of(img, cx, cy, cell);
+                        if m.iter().any(|&r| r != 0) {
+                            relief.insert((first + f) as i32, m);
+                        }
+                    }
                 }
                 for f in 0..6 {
                     let (cx, cy) = CELL[f];
@@ -114,5 +159,6 @@ pub fn load(dir: &Path) -> Atlas {
         let o = (count * 6 + i) * layer_bytes;
         pixels[o..o + layer_bytes].copy_from_slice(&crate::block_model::paint_swatch(i, size));
     }
+    let _ = RELIEF.set(relief);
     Atlas { size, layers, pixels, missing }
 }

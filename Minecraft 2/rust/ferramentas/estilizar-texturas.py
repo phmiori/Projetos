@@ -134,6 +134,10 @@ def _wrap(d):
     return (d + N / 2) % N - N / 2
 
 
+# pixels de minério do desenho atual (ficam com alfa 254 no PNG: o jogo levanta esses pedaços em 3D)
+ORE_MASK = np.zeros((N, N), bool)
+
+
 def nuggets(rng, col, gem, dark, clusters=4, lumpy=1.0):
     """Metais: pepitas arredondadas e irregulares (bolhas que se juntam), com volume: luz em cima à esquerda,
     sombra embaixo à direita e um brilho pequeno; a pedra em volta fica com uma sombra fina."""
@@ -161,6 +165,7 @@ def nuggets(rng, col, gem, dark, clusters=4, lumpy=1.0):
     edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
     col[m] = body[m]
     col[edge] = np.asarray(dark)
+    ORE_MASK[m] = True
     # pontinhos de brilho
     for _ in range(clusters * 2):
         px, py = int(rng.random() * N), int(rng.random() * N)
@@ -188,6 +193,7 @@ def coal(rng, col, base_dark, clusters=5):
     col[sh] = col[sh] * 0.6
     col[m] = body[m]
     col[m & (e < 0.55)] = np.asarray(base_dark) * 0.55
+    ORE_MASK[m] = True
     return col
 
 
@@ -236,11 +242,18 @@ def crystals(rng, col, gem, dark, clusters=3):
             L = 9 + rng.random() * 8
             w = 2.0 + rng.random() * 1.3
             ox, oy = bx + rng.normal() * 2, by + rng.normal() * 2
-            prism(col, ox, oy, ang, L, w, gem, dark)
+            prism(col, ox, oy, ang, L, w, gem, dark, ORE_MASK)
     return col
 
 
 ORE_STYLE = {"minerio_carvao": "coal", "minerio_ferro": "metal", "minerio_ouro": "metal", "minerio_cobre": "metal"}
+
+
+def ore_face(rng, name, slate=False):
+    """A face do minério em RGBA, com alfa 254 nos pixels do minério (a marca do relevo)."""
+    ORE_MASK[:] = False
+    col = ore(rng, name, slate)
+    return rgba(col, np.where(ORE_MASK, 254 / 255, 1.0))
 
 
 def ore(rng, name, slate=False):
@@ -712,9 +725,9 @@ def faces_for(name):
             return each(lambda r, f: rgba(slate_stone(r)))
         return each(lambda r, f: rgba(stone(r, b)))
     if name in ORES:
-        return each(lambda r, f: rgba(ore(r, name)))
+        return each(lambda r, f: ore_face(r, name))
     if name.endswith("_ardosia") and name[:-8] in ORES:
-        return each(lambda r, f: rgba(ore(r, name[:-8], slate=True)))
+        return each(lambda r, f: ore_face(r, name[:-8], slate=True))
     if name in CRYSTALS:
         return each(lambda r, f: rgba(*crystal_sprite(rng_for(name), CRYSTALS[name])))
     if name in GEM_BLOCKS:

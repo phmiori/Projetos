@@ -187,6 +187,57 @@ fn add(v: &mut Vec<u32>, a: u32, b: u32, c: u32) {
     v.push(c);
 }
 
+/// Relevo do minério na face `f`: cada célula de minério sai 1/16 para fora (2/16 no meio dos pedaços), com a
+/// textura da própria face em cima e a da célula também nos lados.
+fn relief(out: &mut Vec<u32>, mask: &[u16; 16], f: usize, layer: i32, sky: u32, blk: u32, o: [i32; 3]) {
+    let at = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && mask[v as usize] >> u & 1 == 1;
+    let height = |u: i32, v: i32| -> i32 {
+        if !at(u, v) {
+            0
+        } else if at(u - 1, v) && at(u + 1, v) && at(u, v - 1) && at(u, v + 1) {
+            2
+        } else {
+            1
+        }
+    };
+    let (n, r, w) = (N[f], R[f], U[f]);
+    // ponto da face: (tu, tv) na textura, `d` para fora (tudo em 1/16 de bloco)
+    let point = |tu: i32, tv: i32, d: i32| -> [i32; 3] { std::array::from_fn(|i| 8 + (tu - 8) * r[i] + (tv - 8) * w[i] + (8 + d) * n[i]) };
+    let lit = l(layer) | sky << 10 | blk << 14;
+    for v in 0..16 {
+        for u in 0..16 {
+            let h = height(u, v);
+            if h == 0 {
+                continue;
+            }
+            // em cima: a textura da célula
+            let quad = [point(u, v, h), point(u + 1, v, h), point(u + 1, v + 1, h), point(u, v + 1, h)];
+            let tex = [(u, v), (u + 1, v), (u + 1, v + 1), (u, v + 1)];
+            for k in 0..4 {
+                let p = quad[k];
+                add(out, pos(o[0] + p[0], o[1] + p[1], o[2] + p[2]), lit, uv(tex[k].0, tex[k].1, f as i32, 0, k as i32));
+            }
+            // os lados que ficam à mostra (o vizinho é mais baixo), com a cor da célula
+            for (du, dv) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let nh = height(u + du, v + dv);
+                if nh >= h {
+                    continue;
+                }
+                // o lado é a face `sf` da colunazinha da célula (de nh até h), montada como as caixas dos modelos
+                let dir: [i32; 3] = std::array::from_fn(|i| du * r[i] + dv * w[i]);
+                let Some(sf) = N.iter().position(|m| *m == dir) else { continue };
+                let (p, q) = (point(u, v, nh), point(u + 1, v + 1, h));
+                let lo: [i32; 3] = std::array::from_fn(|i| p[i].min(q[i]));
+                let hi: [i32; 3] = std::array::from_fn(|i| p[i].max(q[i]));
+                for k in 0..4 {
+                    let c: [i32; 3] = std::array::from_fn(|i| if N[sf][i] + SR[k] * R[sf][i] + SU[k] * U[sf][i] > 0 { hi[i] } else { lo[i] });
+                    add(out, pos(o[0] + c[0], o[1] + c[1], o[2] + c[2]), lit, uv(tex[k].0, tex[k].1, sf as i32, 0, k as i32));
+                }
+            }
+        }
+    }
+}
+
 /// O bloco está no meio da ardósia-abismo? (mais vizinhos de ardósia do que de pedra comum)
 fn in_slate(reg: &Region, x: i32, y: i32, z: i32) -> bool {
     let (mut slate, mut rock) = (0, 0);
@@ -372,6 +423,13 @@ pub fn build(reg: &Region) -> Mesh {
                             uv(if SR[k] > 0 { 16 } else { 0 }, if SU[k] > 0 { 16 } else { 0 }, f as i32, occ[k], k as i32)
                         };
                         add(out, pos(ox + px, oy + py, oz + pz), bb, cc);
+                    }
+                    if rot == 0 {
+                        if let Some(mask) = crate::textures::relief(layer) {
+                            let s = reg.sky(x + n[0], y + n[1], z + n[2]) as u32;
+                            let bl = reg.blk(x + n[0], y + n[1], z + n[2]) as u32;
+                            relief(&mut opaque, mask, f, layer, s, bl, [ox, oy, oz]);
+                        }
                     }
                 }
             }
