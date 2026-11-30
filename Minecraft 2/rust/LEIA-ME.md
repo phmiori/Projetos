@@ -133,6 +133,11 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
 - **Desenho dos minérios**: em vez das pedrinhas em losango, cada tipo tem a sua forma — ferro, ouro e cobre são
   pepitas arredondadas e irregulares (com volume e brilho), o carvão são lascas escuras e angulosas, e o diamante e
   a esmeralda são grupinhos de cristais compridos com ponta, saindo da pedra.
+- **Balanceamento das ferramentas e armaduras** (`dados/itens.txt`): do mais fraco ao mais forte — madeira, ouro
+  (o mais rápido de todos, mas quebra logo), pedra, cobre, ferro, ametista, rubi, safira, esmeralda e diamante. O
+  diamante é o mais forte (nível 4 de picareta, dano maior, 1600 de durabilidade, velocidade 10) e o mais raro: nos
+  mundos novos a raridade é carvão > ferro > cobre > ouro > ametista > rubi > esmeralda > safira > diamante (`world.rs`:
+  chance do diamante 0,0002, esmeralda 0,0015, só 70% dos rubis). Os mundos clássicos geram igual ao Java.
 - **Minérios em relevo**: os pedaços de minério (carvão, ferro, ouro, cobre, diamante e esmeralda, na pedra e na
   ardósia) saem da face do bloco em relevo baixo, só 1/16 de bloco, rente à rocha (o bloco de pedra continua inteiro
   por baixo). Textura do minério em cima e nos lados, e o pé dos lados mais escuro (sombra de contato). Os pixels do minério ficam marcados no PNG com alfa 254 (o

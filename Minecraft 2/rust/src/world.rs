@@ -420,7 +420,9 @@ impl Generator {
             let mut p = 0.0;
             // até que altura cada minério aparece: nos mundos fundos, espalhados pela profundidade nova
             let heights = if self.lift > 0 { [24, 48, 96, 124] } else { [14, 24, 42, 56] };
-            for (max_y, chance, ore) in [(heights[0], 0.0018, CRYSTAL_ORE), (heights[1], 0.0035, GOLD_ORE), (heights[2], 0.010, IRON_ORE), (heights[3], 0.016, COAL_ORE)] {
+            // nos mundos novos o diamante é o minério mais raro de todos (bem mais raro que no Java)
+            let diamond = if self.modern { 0.0002 } else { 0.0018 };
+            for (max_y, chance, ore) in [(heights[0], diamond, CRYSTAL_ORE), (heights[1], 0.0035, GOLD_ORE), (heights[2], 0.010, IRON_ORE), (heights[3], 0.016, COAL_ORE)] {
                 if y <= max_y {
                     p += chance;
                     if cluster < p {
@@ -470,6 +472,10 @@ impl Generator {
                     if gem != AMETHYST_ORE && y < 8 {
                         continue;
                     }
+                    // raridade das gemas: ametista (a mais comum), rubi, safira (a mais rara depois do diamante)
+                    if gem == RUBY_ORE && hash3(x, y, z, self.sd(333)) > 0.7 {
+                        continue;
+                    }
                     c.blocks[idx(lx, y, lz)] = gem;
                 }
             }
@@ -483,7 +489,7 @@ impl Generator {
         if (32..=104).contains(&y) && vein < 0.009 && hash3(x, y, z, self.sd(322)) < 0.65 {
             return COPPER_ORE;
         }
-        if biome == MOUNTAINS && hash3(x, y, z, self.sd(323)) < 0.004 {
+        if biome == MOUNTAINS && hash3(x, y, z, self.sd(323)) < 0.0015 {
             return EMERALD_ORE;
         }
         if y < 30 || (y < 36 && hash3(x, y, z, self.sd(324)) < (36 - y) as f64 / 6.0) {
@@ -908,3 +914,4 @@ mod tests {
         }
     }
 }
+
