@@ -11,7 +11,7 @@ const HZ: [i32; 4] = [0, 0, 1, -1]; // h ^ 1 = o lado oposto
 
 /// Ar, plantas e tochas: a água ocupa o lugar (e leva as plantas embora).
 fn flowable(b: u8) -> bool {
-    b == AIR || block::shape(b) == CROSS
+    b == AIR || (block::shape(b) == CROSS && !block::is_crystal(b))
 }
 
 /// Bloco de água do nível dado (0 = fonte, 1..7 = corrente).

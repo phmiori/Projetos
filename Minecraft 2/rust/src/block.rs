@@ -47,7 +47,8 @@ pub const PUMPKIN: u8 = 229;
 pub const MELON: u8 = 230;
 pub const COPPER_ORE: u8 = 231;
 pub const EMERALD_ORE: u8 = 232;
-// minérios de gemas (rubi, safira e ametista) e os blocos delas
+// cristais de gemas (rubi, safira e ametista), que nascem nas paredes, no chão e no teto das cavernas, e os
+// blocos delas (os ids eram dos minérios de gemas; o nome no código ficou)
 pub const RUBY_ORE: u8 = 250;
 pub const SAPPHIRE_ORE: u8 = 251;
 pub const AMETHYST_ORE: u8 = 252;
@@ -228,6 +229,12 @@ pub fn is_leaves(b: u8) -> bool {
 #[inline]
 pub fn info(b: u8) -> &'static Info {
     &table().blocks[b as usize]
+}
+
+/// Cristal de rubi, safira ou ametista (preso na pedra; a água e os blocos colocados não o tiram do lugar).
+#[inline]
+pub fn is_crystal(b: u8) -> bool {
+    (RUBY_ORE..=AMETHYST_ORE).contains(&b)
 }
 
 /// Tem colisão (o jogador não atravessa): tudo menos ar, líquidos e plantas/tochas.

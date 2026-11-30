@@ -162,7 +162,7 @@ impl Game {
         let e = self.eye();
         let (bx, by, bz) = (e[0].floor() as i32, e[1].floor() as i32, e[2].floor() as i32);
         let sky = self.sky_light(bx, by, bz) as f32 / 15.0 * (0.13 + 0.87 * daylight);
-        let blk = (self.block_light(bx, by, bz) as f32 / 15.0).powf(1.5);
+        let blk = (self.lit_block(bx, by, bz) as f32 / 15.0).powf(1.5);
         let light = (sky.max(blk) * 0.95 + 0.05).min(1.0);
 
         // balanço ao andar e golpe ao bater/quebrar/colocar

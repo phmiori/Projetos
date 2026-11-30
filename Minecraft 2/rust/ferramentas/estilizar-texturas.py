@@ -191,6 +191,39 @@ def coal(rng, col, base_dark, clusters=5):
     return col
 
 
+def prism(col, ox, oy, ang, L, w, gem, dark, mask=None, wrap=True):
+    """Um cristal: prisma de largura 2w e comprimento L saindo de (ox, oy) no ângulo `ang`, com ponta."""
+    dx, dy = (_wrap(xx - ox), _wrap(yy - oy)) if wrap else (xx - ox, yy - oy)
+    u = dx * np.cos(ang) + dy * np.sin(ang)
+    v = -dx * np.sin(ang) + dy * np.cos(ang)
+    half = w * np.clip((L - u) / (w * 1.5), 0, 1)
+    inside = (u >= -0.5) & (u <= L) & (np.abs(v) <= half)
+    outline = (u >= -1.5) & (u <= L + 1.0) & (np.abs(v) <= half + 1.0) & ~inside
+    col[outline] = dark
+    # o lado que olha para a luz (em cima à esquerda) é o claro
+    light_side = (-np.sin(ang) * -1 + np.cos(ang) * -1)  # direção (-1,-1) projetada em v
+    sgn = np.sign(light_side) if light_side != 0 else 1
+    bright = (v * sgn) > 0
+    tone = np.where(bright, 1.25, 0.8)
+    tone = np.where(np.abs(v - sgn * half * 0.45) < 0.45 + w * 0.05, 1.6, tone)
+    tone = np.where(u > L - w * 1.5, tone * 1.1, tone)
+    body = np.clip(gem[None, None, :] * tone[..., None] + np.where(tone > 1.5, 0.15, 0)[..., None], 0, 1)
+    col[inside] = body[inside]
+    if mask is not None:
+        mask |= inside | outline
+
+
+def crystal_sprite(rng, gem):
+    """Figura do cristal de gema (o ícone e os pedacinhos ao quebrar): um grupo de prismas saindo de baixo."""
+    gem = np.asarray(gem)
+    col = np.zeros((N, N, 3))
+    mask = np.zeros((N, N), bool)
+    for ang, L, w, ox in ((-np.pi / 2 - 0.55, 26, 5.0, 26), (-np.pi / 2 + 0.6, 24, 5.0, 38), (-np.pi / 2 - 0.15, 42, 7.0, 31),
+                          (-np.pi / 2 + 0.25, 33, 5.5, 35), (-np.pi / 2 - 1.0, 15, 4.0, 22), (-np.pi / 2 + 1.05, 14, 4.0, 42)):
+        prism(col, ox + rng.normal() * 0.5, 62, ang + rng.normal() * 0.05, L, w, gem, gem * 0.3, mask, wrap=False)
+    return col, mask.astype(float)
+
+
 def crystals(rng, col, gem, dark, clusters=3):
     """Gemas: grupinhos de cristais compridos (prismas com ponta), saindo da pedra em leque. Cada cristal tem
     um lado claro e um escuro, um risco de brilho e o contorno escuro."""
@@ -203,21 +236,7 @@ def crystals(rng, col, gem, dark, clusters=3):
             L = 9 + rng.random() * 8
             w = 2.0 + rng.random() * 1.3
             ox, oy = bx + rng.normal() * 2, by + rng.normal() * 2
-            dx, dy = _wrap(xx - ox), _wrap(yy - oy)
-            u = dx * np.cos(ang) + dy * np.sin(ang)
-            v = -dx * np.sin(ang) + dy * np.cos(ang)
-            half = w * np.clip((L - u) / (w * 1.5), 0, 1)
-            inside = (u >= -0.5) & (u <= L) & (np.abs(v) <= half)
-            outline = (u >= -1.5) & (u <= L + 1.0) & (np.abs(v) <= half + 1.0) & ~inside
-            col[outline] = dark
-            # o lado que olha para a luz (em cima à esquerda) é o claro
-            light_side = (-np.sin(ang) * -1 + np.cos(ang) * -1)  # direção (-1,-1) projetada em v
-            bright = (v * np.sign(light_side if light_side != 0 else 1)) > 0
-            tone = np.where(bright, 1.25, 0.8)
-            tone = np.where(np.abs(v - np.sign(light_side or 1) * half * 0.45) < 0.45, 1.6, tone)
-            tone = np.where(u > L - w * 1.5, tone * 1.1, tone)
-            body = np.clip(gem[None, None, :] * tone[..., None] + np.where(tone > 1.5, 0.15, 0)[..., None], 0, 1)
-            col[inside] = body[inside]
+            prism(col, ox, oy, ang, L, w, gem, dark)
     return col
 
 
@@ -671,10 +690,9 @@ ORES = {
     "minerio_cobre": C(0.9, 0.52, 0.32),
     "minerio_cristal": C(0.42, 0.93, 0.92),
     "minerio_esmeralda": C(0.28, 0.86, 0.45),
-    "minerio_rubi": C(0.92, 0.16, 0.24),
-    "minerio_safira": C(0.2, 0.42, 0.96),
-    "minerio_ametista": C(0.7, 0.4, 0.95),
 }
+# cristais de gema das cavernas: figura (como as plantas), na cor da gema
+CRYSTALS = {"cristal_rubi": C(0.92, 0.16, 0.24), "cristal_safira": C(0.2, 0.42, 0.96), "cristal_ametista": C(0.7, 0.4, 0.95)}
 # blocos de gemas (sem textura antiga de 16 px): a cor da gema
 GEM_BLOCKS = {"bloco_rubi": C(0.86, 0.16, 0.24), "bloco_safira": C(0.2, 0.4, 0.92), "bloco_ametista": C(0.66, 0.38, 0.9)}
 PLANTS = {"flor_amarela", "flor_vermelha", "grama_alta", "muda", "muda_betula", "muda_cerejeira", "cana", "tocha",
@@ -697,6 +715,8 @@ def faces_for(name):
         return each(lambda r, f: rgba(ore(r, name)))
     if name.endswith("_ardosia") and name[:-8] in ORES:
         return each(lambda r, f: rgba(ore(r, name[:-8], slate=True)))
+    if name in CRYSTALS:
+        return each(lambda r, f: rgba(*crystal_sprite(rng_for(name), CRYSTALS[name])))
     if name in GEM_BLOCKS:
         return each(lambda r, f: rgba(metal(r, GEM_BLOCKS[name], gem=True)))
     old = Old(name)

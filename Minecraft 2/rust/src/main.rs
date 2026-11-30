@@ -959,6 +959,13 @@ impl Game {
         let vp = mul(&perspective(tan_x, tan_y, 0.05, view_dist + 40.0), &view);
         let time = self.start.elapsed().as_secs_f32();
         let underwater = self.player.head_in_water;
+        // tochas na mão (a sua e a dos amigos): luz que anda junto, nos shaders dos blocos e da água
+        let hand = self.held_lights();
+        let hand_n = hand.len() as i32;
+        let mut hand_flat = [0f32; 32];
+        for (i, h) in hand.iter().enumerate() {
+            hand_flat[i * 4..i * 4 + 4].copy_from_slice(h);
+        }
         let common = |p: glow::Program| {
             gl.use_program(Some(p));
             gl.uniform_3_f32(g.u(p, "uSun").as_ref(), sky.sun[0], sky.sun[1], sky.sun[2]);
@@ -969,6 +976,8 @@ impl Game {
             gl.uniform_1_f32(g.u(p, "uTime").as_ref(), time);
             gl.uniform_1_f32(g.u(p, "uViewDist").as_ref(), view_dist);
             gl.uniform_1_i32(g.u(p, "uUnderwater").as_ref(), underwater as i32);
+            gl.uniform_4_f32_slice(g.u(p, "uHand[0]").as_ref(), &hand_flat);
+            gl.uniform_1_i32(g.u(p, "uHandN").as_ref(), hand_n);
         };
 
         // céu
@@ -1053,6 +1062,8 @@ impl Game {
             gl.uniform_1_f32(g.u(p, "uTime").as_ref(), time);
             gl.uniform_1_f32(g.u(p, "uViewDist").as_ref(), view_dist);
             gl.uniform_1_i32(g.u(p, "uUnderwater").as_ref(), underwater as i32);
+            gl.uniform_4_f32_slice(g.u(p, "uHand[0]").as_ref(), &hand_flat);
+            gl.uniform_1_i32(g.u(p, "uHandN").as_ref(), hand_n);
         };
         common(g.water);
         gl.uniform_matrix_4_f32_slice(g.u(g.water, "uViewProj").as_ref(), false, &vp);
@@ -1928,6 +1939,15 @@ fn main() {
                                 game.set(px - 4 + i as i32, y0 + 2, pz + 7, o, 0);
                                 game.set(px - 4 + i as i32, y0 + 3, pz + 7, o, 0);
                             }
+                            // cristais: no chão (esquerda da tela), na parede e pendurados num bloco (direita)
+                            let gems = [block::RUBY_ORE, block::SAPPHIRE_ORE, block::AMETHYST_ORE];
+                            for (i, &c) in gems.iter().enumerate() {
+                                game.set(px + 5 + i as i32 / 2, y0 + 1 + (i as i32 % 2) * 2, pz + 6, c, 0);
+                                game.set(px - 5 - i as i32, y0 + 2, pz + 6, c, 0);
+                            }
+                            game.set(px - 7, y0 + 3, pz + 5, block::STONE, 0);
+                            game.set(px - 7, y0 + 2, pz + 5, block::AMETHYST_ORE, 0);
+                            game.set(px - 5, y0 + 1, pz + 4, block::RUBY_ORE, 0);
                         }
                         game.player.yaw = 0.0;
                         game.player.y += 1.5;

@@ -10,6 +10,40 @@ use std::sync::Arc;
 const D6: [(i32, i32, i32); 6] = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
 
 impl Game {
+    /// Luzes que andam: quem segura na mão um item que brilha (tocha...). (x, y, z, nível 0..15), até 8.
+    pub fn held_lights(&self) -> Vec<[f32; 4]> {
+        let glow = |id: i32| -> u8 {
+            let b = crate::block::block_of_item(id);
+            if b == crate::block::AIR { 0 } else { crate::block::light(b) }
+        };
+        let mut out = Vec::new();
+        let p = &self.player;
+        let mine = glow(self.inv.s[self.slot].id).max(glow(self.inv.s[crate::inventory::SHIELD_SLOT].id));
+        if mine > 0 && self.health > 0.0 {
+            out.push([p.x as f32, (p.y + 1.2) as f32, p.z as f32, mine as f32]);
+        }
+        if let Some(n) = &self.net {
+            for r in n.remotes.values().filter(|r| r.has_state && r.id != n.my_id) {
+                let l = glow(r.held);
+                if l > 0 && out.len() < 8 {
+                    out.push([r.pos[0] as f32, r.pos[1] as f32 + 1.2, r.pos[2] as f32, l as f32]);
+                }
+            }
+        }
+        out
+    }
+
+    /// A luz de blocos para desenhar (criaturas, mão, partículas): a das tochas no chão ou a de quem segura uma
+    /// tocha perto, a que for maior (a luz da mão cai um nível por bloco, como a outra).
+    pub fn lit_block(&self, x: i32, y: i32, z: i32) -> u8 {
+        let mut l = self.block_light(x, y, z) as f32;
+        for h in self.held_lights() {
+            let d = ((x as f32 + 0.5 - h[0]).powi(2) + (y as f32 + 0.5 - h[1]).powi(2) + (z as f32 + 0.5 - h[2]).powi(2)).sqrt();
+            l = l.max(h[3] - d);
+        }
+        l.clamp(0.0, 15.0) as u8
+    }
+
     pub fn block_light(&self, x: i32, y: i32, z: i32) -> u8 {
         if !(0..SY).contains(&y) {
             return 0;

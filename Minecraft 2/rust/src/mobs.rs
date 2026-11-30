@@ -1139,7 +1139,7 @@ impl Game {
             }
             let (bx, by, bz) = (m.body.x.floor() as i32, (m.body.y + 0.5).floor() as i32, m.body.z.floor() as i32);
             let sky = self.sky_light(bx, by, bz) as f32 / 15.0 * (0.13 + 0.87 * daylight);
-            let blk = (self.block_light(bx, by, bz) as f32 / 15.0).powf(1.5);
+            let blk = (self.lit_block(bx, by, bz) as f32 / 15.0).powf(1.5);
             m.draw(ui, (sky.max(blk) * 0.95 + 0.05).min(1.0));
         }
         for a in &self.arrows {

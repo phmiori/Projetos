@@ -225,7 +225,7 @@ impl Game {
         for r in n.remotes.values().filter(|r| r.has_state && r.id != n.my_id) {
             let (x, y, z) = (r.pos[0].floor() as i32, (r.pos[1] + 1.0).floor() as i32, r.pos[2].floor() as i32);
             let sky = self.sky_light(x, y, z) as f32 / 15.0 * (0.13 + 0.87 * daylight);
-            let blk = (self.block_light(x, y, z) as f32 / 15.0).powf(1.5);
+            let blk = (self.lit_block(x, y, z) as f32 / 15.0).powf(1.5);
             draw_one(ui, r, (sky.max(blk) * 0.95 + 0.05).min(1.0));
         }
     }

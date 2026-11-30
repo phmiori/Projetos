@@ -131,7 +131,7 @@ impl Game {
             return false;
         }
         let b = self.get(x, y, z);
-        b == AIR || block::shape(b) == LIQUID || block::shape(b) == CROSS
+        b == AIR || block::shape(b) == LIQUID || (block::shape(b) == CROSS && !block::is_crystal(b))
     }
 
     fn player_intersects(&self, x: i32, y: i32, z: i32) -> bool {

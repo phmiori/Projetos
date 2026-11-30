@@ -49,9 +49,15 @@ const WHEAT_GREEN: u8 = 29;
 const WHITE: u8 = 30;
 const CHERRY_BARK: u8 = 31;
 const CHERRY_DARK: u8 = 32;
+const RUBY: u8 = 33;
+const RUBY_LIGHT: u8 = 34;
+const SAPPHIRE: u8 = 35;
+const SAPPHIRE_LIGHT: u8 = 36;
+const AMETHYST: u8 = 37;
+const AMETHYST_LIGHT: u8 = 38;
 
 /// Cor base de cada amostra e se tem veios de madeira.
-const SWATCHES: [([u8; 3], bool); 33] = [
+const SWATCHES: [([u8; 3], bool); 39] = [
     ([122, 86, 50], true),    // cabo da tocha
     ([255, 196, 72], false),  // brasa
     ([255, 244, 176], false), // ponta da chama
@@ -85,6 +91,12 @@ const SWATCHES: [([u8; 3], bool); 33] = [
     ([244, 240, 250], false), // branco (flor da batata)
     ([86, 54, 54], true),     // casca da cerejeira
     ([226, 128, 170], false), // cerejeira escura
+    ([196, 24, 52], false),   // rubi
+    ([255, 120, 140], false), // rubi claro (ponta)
+    ([34, 74, 200], false),   // safira
+    ([126, 170, 255], false), // safira clara
+    ([132, 64, 196], false),  // ametista
+    ([214, 160, 255], false), // ametista clara
 ];
 
 pub const SWATCH_COUNT: usize = SWATCHES.len();
@@ -328,6 +340,69 @@ pub fn parts(b: u8, x: i32, y: i32, z: i32) -> Option<Vec<MBox>> {
     Some(v)
 }
 
+/// De que lado o cristal está preso: 0 chão, 1 teto, 2 parede em +x, 3 em -x, 4 em +z, 5 em -z.
+pub fn crystal_attach(opaque: impl Fn(i32, i32, i32) -> bool) -> u8 {
+    for (i, (dx, dy, dz)) in [(0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)].into_iter().enumerate() {
+        if opaque(dx, dy, dz) {
+            return i as u8;
+        }
+    }
+    0
+}
+
+/// Cristais de gema: 3 a 5 prismas (corpo e ponta mais clara e brilhante) saindo da pedra do lado `attach`.
+/// São feitos em pé (no chão) e depois virados para o teto ou para a parede.
+pub fn crystal(b: u8, x: i32, y: i32, z: i32, attach: u8) -> Vec<MBox> {
+    let (body, tip) = match b {
+        RUBY_ORE => (RUBY, RUBY_LIGHT),
+        SAPPHIRE_ORE => (SAPPHIRE, SAPPHIRE_LIGHT),
+        _ => (AMETHYST, AMETHYST_LIGHT),
+    };
+    let rnd = |k: u32| hash(x, y, z, 500 + k) as i32;
+    let n = 3 + rnd(0).rem_euclid(3);
+    let mut v = Vec::with_capacity(16);
+    // o maior no meio e os outros em volta, mais baixos e tortos para fora
+    let spots = [(8, 8), (4, 5), (12, 6), (5, 12), (11, 12)];
+    for i in 0..n as usize {
+        let (mut cx, mut cz) = spots[i];
+        cx += rnd(10 + i as u32).rem_euclid(3) - 1;
+        cz += rnd(20 + i as u32).rem_euclid(3) - 1;
+        let w = if i == 0 { 4 } else { 2 + rnd(30 + i as u32).rem_euclid(2) };
+        let h = if i == 0 { 9 + rnd(40).rem_euclid(4) } else { 4 + rnd(40 + i as u32).rem_euclid(5) };
+        // inclinação para fora do centro (só no chão: no teto e na parede ficam retos)
+        let lean = if i == 0 || attach != 0 { [0, 0] } else { [(cx - 8).signum() * 2, (cz - 8).signum() * 2] };
+        let (x0, z0) = (cx - w / 2, cz - w / 2);
+        v.push(MBox { lo: [x0, 0, z0], hi: [x0 + w, h, z0 + w], sw: body, glow: false, lean });
+        let t = (w - 2).max(1);
+        let (tx, tz) = (x0 + lean[0] + (w - t) / 2, z0 + lean[1] + (w - t) / 2);
+        let th = if w > 2 { 3 } else { 2 };
+        v.push(MBox { lo: [tx, h, tz], hi: [tx + t, h + th, tz + t], sw: tip, glow: true, lean: [lean[0] / 2, lean[1] / 2] });
+    }
+    if attach == 0 {
+        return v;
+    }
+    // vira: o eixo de crescimento (y) vai para o lado oposto ao da pedra
+    v.into_iter()
+        .map(|mut m| {
+            let map = |p: [i32; 3]| -> [i32; 3] {
+                let [a, h, c] = p;
+                match attach {
+                    1 => [a, 16 - h, c],
+                    2 => [16 - h, a, c],
+                    3 => [h, a, c],
+                    4 => [a, c, 16 - h],
+                    _ => [a, c, h],
+                }
+            };
+            let (p, q) = (map(m.lo), map(m.hi));
+            m.lo = [p[0].min(q[0]), p[1].min(q[1]), p[2].min(q[2])];
+            m.hi = [p[0].max(q[0]), p[1].max(q[1]), p[2].max(q[2])];
+            m.lean = [0, 0];
+            m
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -348,5 +423,16 @@ mod tests {
             }
         }
         assert!(parts(STONE, 0, 0, 0).is_none());
+        for b in [RUBY_ORE, SAPPHIRE_ORE, AMETHYST_ORE] {
+            for attach in 0..6 {
+                for (x, z) in [(0, 0), (5, -3), (-100, 77)] {
+                    for p in crystal(b, x, 20, z, attach) {
+                        for i in 0..3 {
+                            assert!(p.lo[i] < p.hi[i] && p.lo[i] >= 0 && p.hi[i] <= 16, "cristal {b} lado {attach}: {:?} {:?}", p.lo, p.hi);
+                        }
+                    }
+                }
+            }
+        }
     }
 }

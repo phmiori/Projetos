@@ -222,7 +222,13 @@ pub fn build(reg: &Region) -> Mesh {
                 let (ox, oy, oz) = (lx * 16, y * 16, lz * 16);
 
                 // tocha, plantações, flores, escada de mão...: modelo de caixas com cores próprias
-                if let Some(parts) = crate::block_model::parts(b, x, y, z) {
+                let model = if block::is_crystal(b) {
+                    let attach = crate::block_model::crystal_attach(|dx, dy, dz| block::opaque_cube(reg.at(x + dx, y + dy, z + dz)));
+                    Some(crate::block_model::crystal(b, x, y, z, attach))
+                } else {
+                    crate::block_model::parts(b, x, y, z)
+                };
+                if let Some(parts) = model {
                     let s = reg.sky(x, y, z) as u32;
                     let bl = reg.blk(x, y, z) as u32;
                     let base = block::count() as i32 * 6;

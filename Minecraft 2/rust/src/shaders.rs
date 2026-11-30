@@ -9,6 +9,17 @@ uniform vec3 uCam;
 uniform float uTime;
 uniform float uViewDist;
 uniform int uUnderwater;
+// luzes na mão (x, y, z, nível): o nível cai 1 por bloco de distância
+uniform vec4 uHand[8];
+uniform int uHandN;
+float handLight(vec3 p, vec3 n){
+  float l = 0.0;
+  for (int i = 0; i < uHandN; i++) {
+    vec3 d = uHand[i].xyz - p; float dist = length(d);
+    float face = dist > 0.01 ? 0.75 + 0.25*max(dot(n, d/dist), 0.0) : 1.0;
+    l = max(l, (uHand[i].w - dist) / 15.0 * face);
+  }
+  return clamp(l, 0.0, 1.0); }
 vec3 skyBase(float dy){ float k = sqrt(clamp(dy,0.0,1.0));
   vec3 hor = mix(vec3(20.0,26.0,48.0)/255.0, vec3(186.0,212.0,246.0)/255.0, uDaylight);
   vec3 zen = mix(vec3(3.0,5.0,14.0)/255.0, vec3(78.0,128.0,228.0)/255.0, uDaylight);
@@ -102,7 +113,7 @@ void main(){{
   float amb = (vN.y > 0.5 ? 0.55 : (vN.y < -0.5 ? 0.30 : 0.42)) * ao * vSky * mix(0.13, 1.0, uDaylight);
   float sa = sun*(0.55+0.45*ao);
   vec3 skyL = vec3(amb*0.88+sa*1.08, amb*0.94+sa, amb*1.10+sa*0.86) * mix(vec3(0.72,0.82,1.2), vec3(1.0), uDaylight);
-  float bl = pow(vBlk, 1.5) * 1.05 * (0.6+0.4*ao);
+  float bl = pow(max(vBlk, handLight(vWorld, vN)), 1.5) * 1.05 * (0.6+0.4*ao);
   vec3 torch = vec3(1.0,0.78,0.5) * bl;
   vec3 light = max(skyL, torch) + min(skyL, torch)*0.3;
   vec3 col = min(t.rgb*light, vec3(1.0));
@@ -123,7 +134,7 @@ uniform int uReflect;
 out vec4 frag;
 {SKY_FUNCS}
 void main(){{
-  float lit = max(vSky*mix(0.15,1.0,uDaylight), pow(vBlk,1.5)*0.9);
+  float lit = max(vSky*mix(0.15,1.0,uDaylight), pow(max(vBlk, handLight(vWorld, vN)),1.5)*0.9);
   vec3 base = texture(uTex, vec3(vUV, vLayer)).rgb * 0.85 * lit;
   vec3 d = vWorld - uCam; float dist = length(d); vec3 v = d/dist;
   float fres = 0.0; vec3 col = base;

@@ -309,6 +309,9 @@ impl Generator {
             }
         }
         self.decorate(&mut c, &heights, &biomes);
+        if self.modern {
+            self.grow_crystals(&mut c);
+        }
         if let Some(s) = self.igloo_site(cx, cz) {
             self.build_igloo(&mut c, s);
         }
@@ -432,6 +435,47 @@ impl Generator {
         STONE
     }
 
+    /// Cristais de rubi, safira e ametista nas cavernas (mundos novos): em alguns cantos (zonas de 8 x 8 x 8)
+    /// nascem grupos deles no ar encostado na pedra, no chão, no teto e nas paredes. Rubi e safira no meio do
+    /// subsolo (y 8 a 56), ametista lá no fundo (abaixo de 36, junto da ardósia).
+    fn grow_crystals(&self, c: &mut Chunk) {
+        let (x0, z0) = (c.cx * 16, c.cz * 16);
+        let rock = |b: u8| matches!(b, STONE | DEEPSLATE | GRANITE | DIORITE | ANDESITE);
+        for lx in 0..16 {
+            for lz in 0..16 {
+                let (x, z) = (x0 + lx, z0 + lz);
+                for y in 6..=56 {
+                    if c.blocks[idx(lx, y, lz)] != AIR {
+                        continue;
+                    }
+                    let zone = hash3(x >> 3, y >> 3, z >> 3, self.sd(330));
+                    if zone > 0.03 || hash3(x, y, z, self.sd(331)) > 0.3 {
+                        continue;
+                    }
+                    let near = [(0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)].iter().any(|&(dx, dy, dz)| {
+                        let (ax, ay, az) = (lx + dx, y + dy, lz + dz);
+                        (0..16).contains(&ax) && (0..16).contains(&az) && rock(c.blocks[idx(ax, ay, az)])
+                    });
+                    if !near {
+                        continue;
+                    }
+                    let kind = hash3(x >> 3, y >> 3, z >> 3, self.sd(332));
+                    let gem = if y < 36 && (kind < 0.5 || y < 20) {
+                        AMETHYST_ORE
+                    } else if kind < 0.75 {
+                        RUBY_ORE
+                    } else {
+                        SAPPHIRE_ORE
+                    };
+                    if gem != AMETHYST_ORE && y < 8 {
+                        continue;
+                    }
+                    c.blocks[idx(lx, y, lz)] = gem;
+                }
+            }
+        }
+    }
+
     /// Nos mundos novos, onde não há minério clássico: cobre, esmeralda (nas montanhas), ardósia-abismo no fundo
     /// e bolsões de granito, diorito e andesito.
     fn stone_kind(&self, x: i32, y: i32, z: i32, biome: i32) -> u8 {
@@ -441,17 +485,6 @@ impl Generator {
         }
         if biome == MOUNTAINS && hash3(x, y, z, self.sd(323)) < 0.004 {
             return EMERALD_ORE;
-        }
-        // gemas em veios pequenos: rubi e safira no meio do subsolo, ametista lá no fundo (junto da ardósia)
-        let gem = hash3(x >> 1, y >> 1, z >> 1, self.sd(330));
-        if (8..=56).contains(&y) && gem < 0.001 && hash3(x, y, z, self.sd(331)) < 0.6 {
-            return RUBY_ORE;
-        }
-        if (8..=56).contains(&y) && gem > 0.999 && hash3(x, y, z, self.sd(332)) < 0.6 {
-            return SAPPHIRE_ORE;
-        }
-        if y < 36 && hash3(x >> 1, y >> 1, z >> 1, self.sd(333)) < 0.0017 && hash3(x, y, z, self.sd(334)) < 0.6 {
-            return AMETHYST_ORE;
         }
         if y < 30 || (y < 36 && hash3(x, y, z, self.sd(324)) < (36 - y) as f64 / 6.0) {
             return DEEPSLATE;
@@ -851,7 +884,7 @@ mod tests {
                 }
             }
         }
-        println!("rubi {}, safira {}, ametista {} em 144 pedaços", n[0], n[1], n[2]);
+        println!("cristais: rubi {}, safira {}, ametista {} em 144 pedaços", n[0], n[1], n[2]);
         assert!(n.iter().all(|&k| k > 10), "{n:?}");
     }
 

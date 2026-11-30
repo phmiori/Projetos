@@ -13,16 +13,13 @@ const CELL: [(u32, u32); 6] = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1)];
 
 /// Minérios que têm a versão na ardósia-abismo (textura "<arquivo>_ardosia.png"): camadas extras, nesta ordem,
 /// depois das amostras dos modelos.
-pub const SLATE_ORES: [u8; 9] = [
+pub const SLATE_ORES: [u8; 6] = [
     block::COAL_ORE,
     block::IRON_ORE,
     block::GOLD_ORE,
     block::CRYSTAL_ORE,
     block::COPPER_ORE,
     block::EMERALD_ORE,
-    block::RUBY_ORE,
-    block::SAPPHIRE_ORE,
-    block::AMETHYST_ORE,
 ];
 
 /// A primeira camada (face 0) do minério `b` na ardósia, se ele tiver essa versão.

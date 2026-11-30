@@ -120,16 +120,22 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
   anéis brilhantes no cabo); diamante, esmeralda, rubi, safira e ametista são lendários (crista e coroa na picareta,
   pontas e lâmina em meia-lua no machado, pá em lança, espada mais longa com abas na guarda, gemas embutidas, anéis
   de metal no cabo e uma gema no pomo).
-- **Minérios de gemas** (só na versão Rust, nos mundos novos): rubi e safira entre y 8 e 56, ametista lá no fundo
-  (abaixo de y 36, junto da ardósia-abismo). Precisam de picareta de ferro ou melhor, soltam a gema (Rubi 317, Safira
-  318, Ametista 319) e dão experiência; 9 gemas fazem o bloco (bloco de rubi/safira/ametista) e o bloco volta a dar
-  9 gemas. Blocos 250–255; os itens que os colocam são 434–439.
+- **Cristais de gemas** (só na versão Rust, nos mundos novos): rubi, safira e ametista não ficam mais dentro da
+  pedra — nascem em grupos de cristais nas cavernas, presos no chão, no teto ou nas paredes (o modelo vira para o
+  lado da pedra), com a ponta brilhando e uma luz fraca em volta. Rubi e safira entre y 8 e 56, ametista abaixo de
+  36 (junto da ardósia-abismo). Quebrar o cristal com picareta de ferro ou melhor solta a gema (Rubi 317, Safira 318,
+  Ametista 319) e dá experiência; a água e os blocos colocados não os tiram do lugar. 9 gemas fazem o bloco
+  (bloco de rubi/safira/ametista) e o bloco volta a dar 9 gemas. Blocos 250–255 (os cristais usam os ids dos
+  antigos minérios de gemas); os itens que os colocam são 434–439.
+- **Tocha na mão ilumina**: segurando uma tocha (ou qualquer bloco que brilha, na mão ou no espaço do escudo), a luz
+  anda junto — os blocos, a água, as criaturas e a mão em volta ficam iluminados, caindo um nível por bloco. A
+  tocha na mão dos amigos da LAN ilumina também.
 - **Desenho dos minérios**: em vez das pedrinhas em losango, cada tipo tem a sua forma — ferro, ouro e cobre são
-  pepitas arredondadas e irregulares (com volume e brilho), o carvão são lascas escuras e angulosas, e as gemas
-  (diamante, esmeralda, rubi, safira e ametista) são grupinhos de cristais compridos com ponta, saindo da pedra.
+  pepitas arredondadas e irregulares (com volume e brilho), o carvão são lascas escuras e angulosas, e o diamante e
+  a esmeralda são grupinhos de cristais compridos com ponta, saindo da pedra.
 - **Minérios na ardósia-abismo**: todo minério no meio da ardósia (mais vizinhos de ardósia do que de pedra) aparece
   com o fundo de ardósia (`textures/minerio_*_ardosia.png`, camadas extras no fim do atlas). É o mesmo bloco e solta
-  o mesmo item; não precisou de id novo (os 256 já estão usados). Teste: `VITRINE_MINERIOS=1` com `--vitrine`.
+  o mesmo item; não precisou de id novo (os 256 já estão usados). Teste: `VITRINE_MINERIOS=1` com `--vitrine` (mostra também os cristais de gema).
 - **Itens em 3D** (`src/item_model.rs`): os outros itens na mão também são modelos de caixas — graveto, lingotes,
   gemas, pedaços de carvão/sílex/cobre, maçã, cenoura, batata, beterraba, carnes, frango, peixe, pão, torta, melancia,
   sopa, grãos, trigo, couro, fio, pena, osso, pederneira, flecha, arco, ovos de criatura com pintas, armaduras
