@@ -187,28 +187,16 @@ fn add(v: &mut Vec<u32>, a: u32, b: u32, c: u32) {
     v.push(c);
 }
 
-/// Alto relevo do minério na face `f`: cada pedaço de minério sai da face do bloco (que continua inteiro por
-/// baixo) como um morrinho: 2/16 na borda do pedaço, subindo 1/16 a cada célula para dentro, até 4/16. A
-/// textura da célula vai em cima e nos lados, e o pé dos lados fica mais escuro (sombra de contato).
+/// Relevo do minério na face `f`: cada pedaço de minério sai só 1/16 de bloco da face (que continua inteira por
+/// baixo), bem rente à rocha. A textura da célula vai em cima e nos lados, e o pé dos lados fica mais escuro
+/// (sombra de contato), para o relevo aparecer mesmo baixinho.
 fn relief(out: &mut Vec<u32>, mask: &[u16; 16], f: usize, layer: i32, sky: u32, blk: u32, o: [i32; 3]) {
     let at = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && mask[v as usize] >> u & 1 == 1;
-    // altura de cada célula: 2 na borda do pedaço, +1 a cada camada para dentro (até 4)
     let mut hs = [[0i32; 16]; 16];
     for v in 0..16 {
         for u in 0..16 {
             if at(u, v) {
-                hs[v as usize][u as usize] = 2;
-            }
-        }
-    }
-    for level in 3..=4 {
-        let prev = hs;
-        for v in 0..16i32 {
-            for u in 0..16i32 {
-                let ok = |u: i32, v: i32| (0..16).contains(&u) && (0..16).contains(&v) && prev[v as usize][u as usize] == level - 1;
-                if ok(u, v) && ok(u - 1, v) && ok(u + 1, v) && ok(u, v - 1) && ok(u, v + 1) {
-                    hs[v as usize][u as usize] = level;
-                }
+                hs[v as usize][u as usize] = 1;
             }
         }
     }

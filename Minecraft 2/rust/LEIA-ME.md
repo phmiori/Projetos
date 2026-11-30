@@ -134,9 +134,8 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
   pepitas arredondadas e irregulares (com volume e brilho), o carvão são lascas escuras e angulosas, e o diamante e
   a esmeralda são grupinhos de cristais compridos com ponta, saindo da pedra.
 - **Minérios em relevo**: os pedaços de minério (carvão, ferro, ouro, cobre, diamante e esmeralda, na pedra e na
-  ardósia) saem da face do bloco em alto relevo, como morrinhos: 2/16 de bloco na borda do pedaço, subindo 1/16 a
-  cada célula para dentro, até 4/16; o bloco de pedra continua inteiro por baixo. Textura do minério em cima e nos
-  lados, e o pé dos lados mais escuro (sombra de contato). Os pixels do minério ficam marcados no PNG com alfa 254 (o
+  ardósia) saem da face do bloco em relevo baixo, só 1/16 de bloco, rente à rocha (o bloco de pedra continua inteiro
+  por baixo). Textura do minério em cima e nos lados, e o pé dos lados mais escuro (sombra de contato). Os pixels do minério ficam marcados no PNG com alfa 254 (o
   `estilizar-texturas.py` marca sozinho); o jogo lê essa marca e monta o relevo (`mesher.rs`, `relief`).
 - **Minérios na ardósia-abismo**: todo minério no meio da ardósia (mais vizinhos de ardósia do que de pedra) aparece
   com o fundo de ardósia (`textures/minerio_*_ardosia.png`, camadas extras no fim do atlas). É o mesmo bloco e solta
