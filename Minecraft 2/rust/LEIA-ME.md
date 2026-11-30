@@ -97,6 +97,12 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
   com texturas de madeira, couro, pedra, ferro escovado e diamante desenhadas pelo próprio jogo, luz de cima e a
   sombra perto da mão. Os ícones do inventário continuam planos. A enxada tem lâmina quase reta, a uns 50° do cabo,
   que afina e só curva de leve na ponta (no ícone e no 3D), para não parecer machado.
+- **Blocos em 3D** (`src/block_model.rs`): tocha (no chão e na parede, inclinada, com a brasa brilhando), escada
+  de mão (dois montantes e degraus), trigo, cenoura, batata e beterraba (quatro pés por bloco, cada fase com a sua
+  altura e cor; maduros mostram a espiga, a cenoura, a batata e a beterraba no chão), mudas de carvalho, bétula e
+  cerejeira, flores, grama alta, cana-de-açúcar e pingente de gelo são montados com caixas de 1/16 de bloco em vez
+  de figuras planas em X. As cores vêm de amostras pintadas pelo jogo no fim do atlas dos blocos. Teste:
+  `--vitrine` monta uma vitrine com todos na frente da câmera (`VITRINE_CAM="dx dy dz pitch"` muda a câmera).
 - **Ferramentas de ouro, esmeralda e cobre** (só na versão Rust, ids 320–334 = 320 + tipo×3 + material): picareta,
   machado, pá, espada e enxada de cada uma, feitas na bancada como as outras (lingote de ouro, esmeralda, lingote de
   cobre). Ouro: rápida (11) mas dura pouco (90 usos) e minera como pedra; cobre: 190 usos, velocidade 5, nível de
@@ -167,6 +173,6 @@ soltos no chão não são gravados (no Java também não).
 - `exportar-blocos.bat`: depois de criar ou mudar blocos, itens ou receitas no Java, atualiza os arquivos de `dados/`.
 - `comparar-geracao.bat`: gera pedaços com o Java e com o Rust e confere se saíram iguais (rode depois de
   mexer na geração do mundo em qualquer um dos dois).
-- Linha de comando: sem nada abre o menu; `mundo-de-blocos.exe [--mundo worlds\nome] [--semente N] [--posicao x y z yaw pitch] [--voando] [--hora 0..1] [--so-ler] [--abrir-lan] [--entrar IP [nome]] [--dizer quadro texto] [--foto-chat quadro arquivo] [--amigo-teste] [--excluir-teste quadro] [--limpar-teste quadro] [--vestir-teste quadro] [--zoologico] [--sem-vsync]`
+- Linha de comando: sem nada abre o menu; `mundo-de-blocos.exe [--mundo worlds\nome] [--semente N] [--posicao x y z yaw pitch] [--voando] [--hora 0..1] [--so-ler] [--abrir-lan] [--entrar IP [nome]] [--dizer quadro texto] [--foto-chat quadro arquivo] [--amigo-teste] [--excluir-teste quadro] [--limpar-teste quadro] [--vestir-teste quadro] [--zoologico] [--vitrine] [--sem-vsync]`
   (`--so-ler`: abre sem gravar nada)
   (`--hora`: 0 = nascer do sol, 0,25 = meio-dia, 0,5 = pôr do sol, 0,75 = meia-noite).

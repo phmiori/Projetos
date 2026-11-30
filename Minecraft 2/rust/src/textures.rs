@@ -45,7 +45,8 @@ pub fn load(dir: &Path) -> Atlas {
     for img in images.values() {
         size = size.max((img.width() / 4).min(128));
     }
-    let layers = (count * 6) as u32;
+    // depois das faces dos blocos, as amostras de cor dos modelos de caixas (tocha, plantações...)
+    let layers = (count * 6 + crate::block_model::SWATCH_COUNT) as u32;
     let mut pixels = vec![0u8; (size * size * 4 * layers) as usize];
     let layer_bytes = (size * size * 4) as usize;
     for b in 1..count {
@@ -86,6 +87,10 @@ pub fn load(dir: &Path) -> Atlas {
                 }
             }
         }
+    }
+    for i in 0..crate::block_model::SWATCH_COUNT {
+        let o = (count * 6 + i) * layer_bytes;
+        pixels[o..o + layer_bytes].copy_from_slice(&crate::block_model::paint_swatch(i, size));
     }
     Atlas { size, layers, pixels, missing }
 }

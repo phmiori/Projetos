@@ -16,6 +16,7 @@
 mod amigo_teste;
 mod avatar;
 mod block;
+mod block_model;
 mod book;
 mod breeding;
 mod chat;
@@ -1588,6 +1589,7 @@ fn main() {
     let delete_test = arg("--excluir-teste").and_then(|f| f.parse::<u32>().ok());
     let say_photo = arg("--foto-chat").and_then(|f| f.parse::<u32>().ok()).zip(arg2("--foto-chat"));
     let zoo = args.iter().any(|a| a == "--zoologico");
+    let showcase = args.iter().any(|a| a == "--vitrine");
     let hold_left = arg("--segurar-esq").and_then(|s| s.parse::<u32>().ok());
     let release_left = arg("--soltar-esq").and_then(|s| s.parse::<u32>().ok());
     // --dar id,qtd (várias vezes): põe itens na barra, a partir do espaço 1; --trocar quadro espaço: troca o espaço
@@ -1871,6 +1873,62 @@ fn main() {
                         game.mobs.push(m);
                         game.inv.s[0] = inventory::Stack::new(296, 12, 0);
                         game.open_trade(100_002);
+                    }
+                    if showcase && frame_no == 30 {
+                        // teste: vitrine dos blocos com modelo 3D na frente (+z) de quem olha para o yaw 0
+                        let (px, py, pz) = (game.player.x.floor() as i32, game.player.y.floor() as i32, game.player.z.floor() as i32);
+                        let y0 = py - 1;
+                        for x in -7..=7 {
+                            for z in 1..=8 {
+                                for y in py..py + 6 {
+                                    game.set(px + x, y, pz + z, block::AIR, 0);
+                                }
+                                game.set(px + x, y0, pz + z, block::STONE, 0);
+                            }
+                        }
+                        let crops = [167u8, 168, 169, 219, 220, 221, 222, 223, 224, 225, 226, 227];
+                        for (i, c) in crops.iter().enumerate() {
+                            let x = px - 6 + i as i32;
+                            game.set(x, y0, pz + 2, block::FARMLAND, 0);
+                            game.set(x, y0 + 1, pz + 2, *c, 0);
+                        }
+                        let plants = [block::TORCH, block::TALL_GRASS, 26, 27, 163, 164, 242, block::SUGAR_CANE, block::TALL_GRASS, block::TORCH];
+                        for (i, c) in plants.iter().enumerate() {
+                            let x = px - 5 + i as i32 * 1;
+                            game.set(x, y0, pz + 4, block::GRASS, 0);
+                            game.set(x, y0 + 1, pz + 4, *c, 0);
+                        }
+                        for x in -7..=7 {
+                            for y in 1..=4 {
+                                game.set(px + x, y0 + y, pz + 7, block::STONE, 0);
+                            }
+                        }
+                        for y in 1..=4 {
+                            game.set(px - 4, y0 + y, pz + 6, block::LADDER, 0);
+                            game.set(px - 3, y0 + y, pz + 6, block::LADDER, 0);
+                        }
+                        game.set(px - 1, y0 + 2, pz + 6, block::WALL_TORCH_BASE, 0);
+                        game.set(px + 1, y0 + 2, pz + 6, block::WALL_TORCH_BASE, 0);
+                        // escada de mão e tocha nas paredes de lado (as outras direções)
+                        game.set(px + 4, y0 + 1, pz + 6, block::STONE, 0);
+                        game.set(px + 3, y0 + 1, pz + 6, block::LADDER + 3, 0);
+                        game.set(px + 4, y0 + 2, pz + 6, block::STONE, 0);
+                        game.set(px + 3, y0 + 2, pz + 6, block::WALL_TORCH_BASE + 3, 0);
+                        game.set(px + 6, y0 + 4, pz + 6, block::STONE, 0);
+                        game.set(px + 6, y0 + 3, pz + 6, block::ICICLE, 0);
+                        game.player.yaw = 0.0;
+                        game.player.y += 1.5;
+                        game.player.z -= 1.5;
+                        // VITRINE_CAM="dx dy dz pitch": câmera em outro lugar (para fotos de perto)
+                        if let Ok(c) = std::env::var("VITRINE_CAM") {
+                            let v: Vec<f64> = c.split_whitespace().filter_map(|s| s.parse().ok()).collect();
+                            if v.len() == 4 {
+                                game.player.x += v[0];
+                                game.player.y += v[1];
+                                game.player.z += v[2];
+                                game.player.pitch = v[3];
+                            }
+                        }
                     }
                     if zoo && frame_no == 100 {
                         // teste: um de cada criatura em duas filas na frente da câmera

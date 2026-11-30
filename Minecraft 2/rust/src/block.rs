@@ -59,7 +59,6 @@ pub const CHERRY_LOG: u8 = 239;
 pub const CHERRY_LEAVES: u8 = 240;
 pub const CHERRY_PLANKS: u8 = 241;
 pub const CHERRY_SAPLING: u8 = 242;
-#[cfg(test)]
 pub const LADDER: u8 = 243;
 pub const PATH: u8 = 247;
 pub const BELL: u8 = 248;

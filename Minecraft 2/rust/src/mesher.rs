@@ -208,6 +208,41 @@ pub fn build(reg: &Region) -> Mesh {
                 let flags = if block::light(b) > 0 && b != TORCH && b != FURNACE_LIT { FLAG_EMISSIVE } else { 0 };
                 let (ox, oy, oz) = (lx * 16, y * 16, lz * 16);
 
+                // tocha, plantações, flores, escada de mão...: modelo de caixas com cores próprias
+                if let Some(parts) = crate::block_model::parts(b, x, y, z) {
+                    let s = reg.sky(x, y, z) as u32;
+                    let bl = reg.blk(x, y, z) as u32;
+                    let base = block::count() as i32 * 6;
+                    for p in &parts {
+                        let (p0, p1) = (p.lo, p.hi);
+                        let lit = l(base + p.sw as i32) | s << 10 | bl << 14 | if p.glow { FLAG_EMISSIVE << 18 } else { 0 };
+                        for f in 0..6 {
+                            let n = N[f];
+                            let axis = if n[0] != 0 { 0 } else if n[1] != 0 { 1 } else { 2 };
+                            let on_edge = if n[axis] > 0 { p1[axis] >= 16 } else { p0[axis] <= 0 };
+                            if on_edge && block::opaque_cube(reg.at(x + n[0], y + n[1], z + n[2])) {
+                                continue;
+                            }
+                            for k in 0..4 {
+                                let mut c = [0i32; 3];
+                                for i in 0..3 {
+                                    let m = n[i] + SR[k] * R[f][i] + SU[k] * U[f][i];
+                                    c[i] = if m > 0 { p1[i] } else { p0[i] };
+                                }
+                                let (r, u) = (R[f], U[f]);
+                                let tu = ((c[0] - 8) * r[0] + (c[1] - 8) * r[1] + (c[2] - 8) * r[2] + 8).clamp(0, 31);
+                                let tv = ((c[0] - 8) * u[0] + (c[1] - 8) * u[1] + (c[2] - 8) * u[2] + 8).clamp(0, 31);
+                                if c[1] == p1[1] {
+                                    c[0] += p.lean[0];
+                                    c[2] += p.lean[1];
+                                }
+                                add(&mut opaque, pos(ox + c[0], oy + c[1], oz + c[2]), lit, uv(tu, tv, f as i32, 0, k as i32));
+                            }
+                        }
+                    }
+                    continue;
+                }
+
                 if shape == CROSS {
                     let s = reg.sky(x, y, z) as u32;
                     let bl = reg.blk(x, y, z) as u32;
