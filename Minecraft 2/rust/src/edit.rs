@@ -113,6 +113,15 @@ impl Game {
                 continue;
             }
             let below = self.get(x, y - 1, z);
+            // caiu em cima de um cristal: a areia (ou o cascalho) se desfaz e vira item, e o cristal fica
+            if block::is_crystal(below) {
+                self.set(x, y, z, AIR, 0);
+                let d = block::info(b).drop;
+                if d != 0 {
+                    self.drop_at_block(d, x, y, z);
+                }
+                continue;
+            }
             if below != AIR && block::shape(below) != LIQUID && block::shape(below) != CROSS {
                 continue;
             }

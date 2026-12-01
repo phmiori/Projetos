@@ -1956,6 +1956,8 @@ fn main() {
                                     game.set(px + 1 - n as i32, y0 + 1, pz + 1 + g as i32, c, n);
                                 }
                             }
+                            // areia caindo em cima de um cristal: tem de se desfazer em item, sem apagar o cristal
+                            game.set(px + 1, y0 + 4, pz + 1, block::SAND, 0);
                         }
                         game.player.yaw = 0.0;
                         game.player.y += 1.5;

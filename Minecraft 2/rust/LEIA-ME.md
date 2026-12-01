@@ -137,7 +137,7 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
   até 3 — 1 é um cristalzinho, 2 um grupinho de três, 3 um grupo de cinco maiores. A quantidade fica guardada na
   rotação do bloco (0, 1 ou 2), então vale para os mundos salvos e para o multijogador; quebrar solta uma gema por
   cristal. Nas cavernas eles já nascem com 1 a 3. Cada prisma tem corpo, ombro mais fino e ponta clara que brilha,
-  com textura de facetas (colunas de tons, faixa de brilho e reflexos). Teste: `VITRINE_CRISTAIS=1` com `--vitrine`.
+  com textura de facetas (colunas de tons, faixa de brilho e reflexos). Areia ou cascalho que cai em cima de um cristal se desfaz e vira item (o cristal fica). Teste: `VITRINE_CRISTAIS=1` com `--vitrine` (solta uma areia em cima de um rubi).
 - **Balanceamento das ferramentas e armaduras** (`dados/itens.txt`): do mais fraco ao mais forte — madeira, ouro
   (o mais rápido de todos, mas quebra logo), pedra, cobre, ferro, ametista, rubi, safira, esmeralda e diamante. O
   diamante é o mais forte (nível 4 de picareta, dano maior, 1600 de durabilidade, velocidade 10) e o mais raro: nos
