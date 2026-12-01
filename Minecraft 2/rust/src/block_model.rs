@@ -119,6 +119,18 @@ pub fn paint_swatch(i: usize, size: u32) -> Vec<u8> {
             let (cx, cy) = ((x / cell) as i32, (y / cell) as i32);
             let step = [-1.0f32, 0.0, 0.0, 1.0][(hash(cx, cy, 7, i as u32) & 3) as usize];
             let mut k = 1.0 + 0.06 * step;
+            if (RUBY as usize..=AMETHYST_LIGHT as usize).contains(&i) {
+                // cristal: facetas (colunas de tons diferentes), uma faixa de brilho, pontinhos de reflexo e o pé
+                // mais escuro (a imagem tem o alto em cima)
+                k = [1.18, 1.0, 0.78, 0.92][(cx & 3) as usize] + 0.04 * step;
+                k += (8 - cy) as f32 * 0.025;
+                if (cx & 3) == 0 && hash(cx, cy, 11, i as u32) % 3 == 0 {
+                    k += 0.25;
+                }
+                if hash(cx, cy, 13, i as u32) % 23 == 0 {
+                    k = 1.7;
+                }
+            }
             if wood {
                 // veios: colunas mais escuras que correm por alguns pixels
                 if hash(cx, cy / 5, 3, i as u32) % 4 == 0 {
@@ -350,33 +362,43 @@ pub fn crystal_attach(opaque: impl Fn(i32, i32, i32) -> bool) -> u8 {
     0
 }
 
-/// Cristais de gema: 3 a 5 prismas (corpo e ponta mais clara e brilhante) saindo da pedra do lado `attach`.
-/// São feitos em pé (no chão) e depois virados para o teto ou para a parede.
-pub fn crystal(b: u8, x: i32, y: i32, z: i32, attach: u8) -> Vec<MBox> {
+/// Cristais de gema, como os pepinos-do-mar: o bloco guarda 1 a 3 cristais (`count`). 1 = um cristalzinho,
+/// 2 = um grupinho de três, 3 = um grupo de cinco, maiores. Cada prisma tem corpo, ombro mais fino e ponta clara
+/// que brilha. São feitos em pé (no chão) e depois virados para o teto ou para a parede (lado `attach`).
+pub fn crystal(b: u8, x: i32, y: i32, z: i32, attach: u8, count: u8) -> Vec<MBox> {
     let (body, tip) = match b {
         RUBY_ORE => (RUBY, RUBY_LIGHT),
         SAPPHIRE_ORE => (SAPPHIRE, SAPPHIRE_LIGHT),
         _ => (AMETHYST, AMETHYST_LIGHT),
     };
-    let rnd = |k: u32| hash(x, y, z, 500 + k) as i32;
-    let n = 3 + rnd(0).rem_euclid(3);
+    let rnd = |k: u32, n: i32| (hash(x, y, z, 500 + k) as i32).rem_euclid(n);
+    // (centro x, centro z, largura, altura do corpo) de cada prisma; o primeiro é o maior, no meio
+    let set: &[(i32, i32, i32, i32)] = match count {
+        0 | 1 => &[(8, 8, 3, 4 + rnd(1, 2))],
+        2 => &[(8, 8, 3, 7 + rnd(1, 2)), (5, 6, 2, 3 + rnd(2, 2)), (11, 10, 2, 4 + rnd(3, 2))],
+        _ => &[(8, 8, 4, 9 + rnd(1, 2)), (4, 5, 3, 5 + rnd(2, 3)), (12, 6, 3, 6 + rnd(3, 2)), (5, 12, 2, 4 + rnd(4, 2)), (11, 12, 3, 5 + rnd(5, 2))],
+    };
     let mut v = Vec::with_capacity(16);
-    // o maior no meio e os outros em volta, mais baixos e tortos para fora
-    let spots = [(8, 8), (4, 5), (12, 6), (5, 12), (11, 12)];
-    for i in 0..n as usize {
-        let (mut cx, mut cz) = spots[i];
-        cx += rnd(10 + i as u32).rem_euclid(3) - 1;
-        cz += rnd(20 + i as u32).rem_euclid(3) - 1;
-        let w = if i == 0 { 4 } else { 2 + rnd(30 + i as u32).rem_euclid(2) };
-        let h = if i == 0 { 9 + rnd(40).rem_euclid(4) } else { 4 + rnd(40 + i as u32).rem_euclid(5) };
-        // inclinação para fora do centro (só no chão: no teto e na parede ficam retos)
-        let lean = if i == 0 || attach != 0 { [0, 0] } else { [(cx - 8).signum() * 2, (cz - 8).signum() * 2] };
+    for (i, &(cx, cz, w, h)) in set.iter().enumerate() {
+        let (cx, cz) = if i == 0 { (cx, cz) } else { (cx + rnd(10 + i as u32, 3) - 1, cz + rnd(20 + i as u32, 3) - 1) };
+        // os de volta tortos para fora do centro (só no chão: no teto e na parede ficam retos)
+        let lean = if i == 0 || attach != 0 { [0, 0] } else { [(cx - 8).signum(), (cz - 8).signum()] };
         let (x0, z0) = (cx - w / 2, cz - w / 2);
         v.push(MBox { lo: [x0, 0, z0], hi: [x0 + w, h, z0 + w], sw: body, glow: false, lean });
-        let t = (w - 2).max(1);
-        let (tx, tz) = (x0 + lean[0] + (w - t) / 2, z0 + lean[1] + (w - t) / 2);
-        let th = if w > 2 { 3 } else { 2 };
-        v.push(MBox { lo: [tx, h, tz], hi: [tx + t, h + th, tz + t], sw: tip, glow: true, lean: [lean[0] / 2, lean[1] / 2] });
+        let (mut top, mut ow, mut ox, mut oz) = (h, w, x0 + lean[0], z0 + lean[1]);
+        // ombro: um degrau mais fino, ainda da cor do corpo (só nos largos)
+        if w >= 3 {
+            let t = w - 1 - (w & 1 == 0) as i32;
+            let (sx, sz) = (ox + (w - t) / 2, oz + (w - t) / 2);
+            let sh = if w >= 4 { 2 } else { 1 };
+            v.push(MBox { lo: [sx, top, sz], hi: [sx + t, top + sh, sz + t], sw: body, glow: false, lean: [0, 0] });
+            top += sh;
+            (ow, ox, oz) = (t, sx, sz);
+        }
+        // ponta clara que brilha
+        let t = (ow - 1).max(1).min(2);
+        let (tx, tz) = (ox + (ow - t) / 2, oz + (ow - t) / 2);
+        v.push(MBox { lo: [tx, top, tz], hi: [tx + t, top + 2, tz + t], sw: tip, glow: true, lean: [0, 0] });
     }
     if attach == 0 {
         return v;
@@ -426,10 +448,12 @@ mod tests {
         for b in [RUBY_ORE, SAPPHIRE_ORE, AMETHYST_ORE] {
             for attach in 0..6 {
                 for (x, z) in [(0, 0), (5, -3), (-100, 77)] {
-                    for p in crystal(b, x, 20, z, attach) {
+                    for n in 1..=3 {
+                    for p in crystal(b, x, 20, z, attach, n) {
                         for i in 0..3 {
                             assert!(p.lo[i] < p.hi[i] && p.lo[i] >= 0 && p.hi[i] <= 16, "cristal {b} lado {attach}: {:?} {:?}", p.lo, p.hi);
                         }
+                    }
                     }
                 }
             }

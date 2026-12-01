@@ -201,6 +201,8 @@ impl Game {
         self.block_bits(b, x, y, z, 16);
         self.break_progress = 0.0;
         let broken = self.get(x, y, z);
+        // cristais empilhados: uma gema por cristal do bloco
+        let extra = if block::is_crystal(broken) { self.rotation_at(x, y, z).min(2) } else { 0 };
         if !self.destroy(x, y, z) {
             return;
         }
@@ -208,6 +210,9 @@ impl Game {
             self.xp_for_block(broken);
             let before = self.drops.len();
             self.drop_loot(broken, x, y, z);
+            for _ in 0..extra {
+                self.drop_loot(broken, x, y, z);
+            }
             if self.drops.len() > before {
                 self.sfx("drop", [x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5], 0.8);
             }

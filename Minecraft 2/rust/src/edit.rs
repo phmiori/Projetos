@@ -240,6 +240,15 @@ impl Game {
         if held == AIR {
             return;
         }
+        // cristal sobre cristal igual: o bloco ganha mais um cristal (até 3, como os pepinos-do-mar)
+        if block::is_crystal(held) && target == held {
+            let n = self.rotation_at(hx, hy, hz);
+            if n < 2 {
+                self.set(hx, hy, hz, held, n + 1);
+                self.pay();
+            }
+            return;
+        }
         let hi = block::info(held);
         let [bx, by, bz] = h.prev;
         // ponto exato do clique, para saber se foi na metade de cima

@@ -133,6 +133,11 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
 - **Desenho dos minérios**: em vez das pedrinhas em losango, cada tipo tem a sua forma — ferro, ouro e cobre são
   pepitas arredondadas e irregulares (com volume e brilho), o carvão são lascas escuras e angulosas, e o diamante e
   a esmeralda são grupinhos de cristais compridos com ponta, saindo da pedra.
+- **Cristais empilháveis** (como os pepinos-do-mar): clicar com um cristal num cristal igual põe mais um no bloco,
+  até 3 — 1 é um cristalzinho, 2 um grupinho de três, 3 um grupo de cinco maiores. A quantidade fica guardada na
+  rotação do bloco (0, 1 ou 2), então vale para os mundos salvos e para o multijogador; quebrar solta uma gema por
+  cristal. Nas cavernas eles já nascem com 1 a 3. Cada prisma tem corpo, ombro mais fino e ponta clara que brilha,
+  com textura de facetas (colunas de tons, faixa de brilho e reflexos). Teste: `VITRINE_CRISTAIS=1` com `--vitrine`.
 - **Balanceamento das ferramentas e armaduras** (`dados/itens.txt`): do mais fraco ao mais forte — madeira, ouro
   (o mais rápido de todos, mas quebra logo), pedra, cobre, ferro, ametista, rubi, safira, esmeralda e diamante. O
   diamante é o mais forte (nível 4 de picareta, dano maior, 1600 de durabilidade, velocidade 10) e o mais raro: nos

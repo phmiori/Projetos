@@ -477,6 +477,12 @@ impl Generator {
                         continue;
                     }
                     c.blocks[idx(lx, y, lz)] = gem;
+                    // quantos cristais no bloco (1 a 3, guardado na rotação: 0, 1 ou 2)
+                    let more = hash3(x, y, z, self.sd(334));
+                    let n = if more < 0.45 { 0 } else if more < 0.8 { 1 } else { 2 };
+                    if n > 0 {
+                        c.rot.insert(idx(lx, y, lz) as u16, n);
+                    }
                 }
             }
         }

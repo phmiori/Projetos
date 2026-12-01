@@ -1949,6 +1949,14 @@ fn main() {
                             game.set(px - 7, y0 + 2, pz + 5, block::AMETHYST_ORE, 0);
                             game.set(px - 5, y0 + 1, pz + 4, block::RUBY_ORE, 0);
                         }
+                        // VITRINE_CRISTAIS=1: 1, 2 e 3 cristais (da esquerda para a direita) de cada gema, no chão
+                        if std::env::var("VITRINE_CRISTAIS").is_ok() {
+                            for (g, &c) in [block::RUBY_ORE, block::SAPPHIRE_ORE, block::AMETHYST_ORE].iter().enumerate() {
+                                for n in 0..3u8 {
+                                    game.set(px + 1 - n as i32, y0 + 1, pz + 1 + g as i32, c, n);
+                                }
+                            }
+                        }
                         game.player.yaw = 0.0;
                         game.player.y += 1.5;
                         game.player.z -= 1.5;
