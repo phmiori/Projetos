@@ -341,6 +341,8 @@ struct Game {
     particles: Vec<particles::Particle>,
     /// neblina do bioma onde o jogador está (cor e força), que muda devagar
     mist: [f32; 4],
+    /// já avisou que o Vigia de Casca só morre quebrando o Cerne
+    vigia_hint: bool,
     /// mão: golpe (0,3 s) e quanto andou (balanço)
     swing: f64,
     walk_dist: f64,
@@ -495,6 +497,7 @@ impl Game {
             settings_return: Screen::Pause,
             particles: Vec::new(),
             mist: [0.0; 4],
+            vigia_hint: false,
             swing: 0.0,
             walk_dist: 0.0,
             persona: [0; 4],
@@ -1918,6 +1921,17 @@ fn main() {
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
                         }
+                        if std::env::var("VITRINE_MADEIRAS").is_ok() {
+                            // peças das madeiras novas: escada, laje, laje vertical e porta de cada uma
+                            for (k, mat) in (6..10u8).enumerate() {
+                                let x = px - 6 + k as i32 * 4;
+                                game.set(x, y0 + 1, pz + 3, block::variant(block::K_STAIR, mat, 2, 0, 0), 0);
+                                game.set(x + 1, y0 + 1, pz + 3, block::variant(block::K_SLAB, mat, 0, 0, 0), 0);
+                                game.set(x + 2, y0 + 1, pz + 3, block::variant(block::K_VSLAB, mat, 0, 0, 0), 0);
+                                game.set(x + 1, y0 + 1, pz + 5, block::variant(block::K_DOOR, mat - 4, 2, 0, 0), 0);
+                                game.set(x + 1, y0 + 2, pz + 5, block::variant(block::K_DOOR, mat - 4, 2, 0, 1), 0);
+                            }
+                        }
                         for x in -7..=7 {
                             for y in 1..=4 {
                                 game.set(px + x, y0 + y, pz + 7, block::STONE, 0);
@@ -1986,8 +2000,20 @@ fn main() {
                         // teste: um de cada criatura em duas filas na frente da câmera
                         let (fx, fz) = (game.player.yaw.sin(), game.player.yaw.cos());
                         let (rx, rz) = (-fz, fx);
-                        for t in 0..mob::TYPES {
-                            let (row, col) = ((t / 14) as f64, (t % 14) as f64 - 6.5);
+                        // ZOO_TIPOS="31 32r 9a 0c1 ...": só esses (r enrolado, a com armadura, cN variante de clima)
+                        let picks: Vec<(usize, String)> = match std::env::var("ZOO_TIPOS") {
+                            Ok(v) => v.split_whitespace().filter_map(|w| {
+                                let n: String = w.chars().take_while(|c| c.is_ascii_digit()).collect();
+                                Some((n.parse().ok()?, w[n.len()..].to_string()))
+                            }).collect(),
+                            Err(_) => (0..mob::TYPES).map(|t| (t, String::new())).collect(),
+                        };
+                        let per_row = if picks.len() <= 8 { picks.len() } else { 14 };
+                        for (k, (t, flags)) in picks.into_iter().enumerate() {
+                            if t >= mob::TYPES {
+                                continue;
+                            }
+                            let (row, col) = ((k / per_row) as f64, (k % per_row) as f64 - (per_row as f64 - 1.0) / 2.0);
                             let (x, z) = (game.player.x + fx * (7.0 + row * 4.0) + rx * col * 2.2, game.player.z + fz * (7.0 + row * 4.0) + rz * col * 2.2);
                             let mut y = game.gen.build_top() - 1;
                             while y > 0 && !block::solid(game.get(x.floor() as i32, y, z.floor() as i32)) {
@@ -1997,6 +2023,15 @@ fn main() {
                             game.mob_id += 1;
                             let mut m = mob::Mob::new(t, x, y as f64 + 1.0, z, id, &mut game.rng);
                             m.yaw = game.player.yaw + std::f64::consts::PI;
+                            if flags.contains('r') {
+                                m.rolled = 1e9;
+                            }
+                            if flags.contains('a') {
+                                (m.tamed, m.armor) = (true, mob::WOLF_ARMOR_HP);
+                            }
+                            if let Some(c) = flags.split('c').nth(1).and_then(|c| c.get(..1)).and_then(|c| c.parse().ok()) {
+                                m.climate = c;
+                            }
                             game.mobs.push(m);
                         }
                     }

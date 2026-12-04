@@ -32,7 +32,7 @@ pub fn food_of(t: usize) -> Option<i32> {
         PIG | DEER => APPLE,
         SHEEP | COW => WHEAT,
         MUSKOX => BREAD,
-        CHICKEN | BIRD | FISH | TROPICAL | SALMON => SEEDS,
+        CHICKEN | BIRD | FISH | TROPICAL | SALMON | ARMADILLO => SEEDS,
         RABBIT => YELLOW_FLOWER,
         FOX | SCORPION | EMPEROR => RAW_CHICKEN,
         BEAR | POLAR_BEAR | PENGUIN | SEAL | NARWHAL | CAT => RAW_FISH,
@@ -238,7 +238,7 @@ mod tests {
             for i in 0..2 {
                 choose_goal(&mut mobs, i, &[]);
                 mobs[i].tick_breeding(dt, &w);
-                let sight = Sight { w: &w, p: [100.0, 0.0, 100.0], can_target: false, owner: None, target: None, line_of_sight: false };
+                let sight = Sight { w: &w, p: [100.0, 0.0, 100.0], can_target: false, owner: None, target: None, line_of_sight: false, watched: false };
                 mobs[i].update(dt, &sight, &mut r);
             }
             births = mate(&mut mobs, dt);
@@ -274,7 +274,7 @@ mod tests {
         let player = [6.0, 0.0, 0.0];
         for _ in 0..240 {
             choose_goal(&mut mobs, 0, &[(player, APPLE)]);
-            let sight = Sight { w: &w, p: player, can_target: true, owner: None, target: None, line_of_sight: false };
+            let sight = Sight { w: &w, p: player, can_target: true, owner: None, target: None, line_of_sight: false, watched: false };
             mobs[0].update(1.0 / 60.0, &sight, &mut r);
         }
         assert!(mobs[0].body.x > 2.0, "o cervo devia chegar perto: x = {}", mobs[0].body.x);

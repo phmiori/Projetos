@@ -170,3 +170,8 @@
 371|Botas de rubi|1|380|-1|-1|1.0|0|3|2|170
 372|Botas de safira|1|450|-1|-1|1.0|0|3|2|171
 373|Botas de ametista|1|300|-1|-1|1.0|0|3|2|172
+# --- Grande Atualização, fase 1 ---
+457|Escama de tatu|64|0|-1|-1|1.0|0|-1|0|173
+458|Armadura de lobo|1|0|-1|-1|1.0|0|-1|0|174
+459|Ovo de vigia de casca|64|0|-1|-1|1.0|0|-1|0|175
+460|Ovo de tatu|64|0|-1|-1|1.0|0|-1|0|176

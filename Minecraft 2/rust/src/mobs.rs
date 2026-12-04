@@ -12,6 +12,20 @@ use crate::world::SY;
 use crate::{Game, Loaded};
 
 pub const SPAWN_EGG: i32 = 265;
+/// Ovos das criaturas da Grande Atualização (os de 265 a 295 já estavam todos usados)
+const NEW_EGGS: i32 = 459;
+
+/// A criatura que sai de um ovo.
+pub fn egg_type(item: i32) -> Option<usize> {
+    let old = mob::VIGIA as i32;
+    if (SPAWN_EGG..SPAWN_EGG + old).contains(&item) {
+        Some((item - SPAWN_EGG) as usize)
+    } else if (NEW_EGGS..NEW_EGGS + mob::TYPES as i32 - old).contains(&item) {
+        Some((item - NEW_EGGS + old) as usize)
+    } else {
+        None
+    }
+}
 const ARROW_SPEED: f64 = 24.0;
 const ARROW_DAMAGE: f64 = 3.0;
 const ARROW_GRAVITY: f64 = 20.0;
@@ -52,9 +66,25 @@ impl Game {
         id
     }
 
+    /// Variante de clima de quem nasce em (x, z): 1 no frio (tundra, gelo, montanhas), 2 no calor (deserto,
+    /// savana), 0 no resto. Só porco, vaca, galinha e lobo têm.
+    pub fn climate_at(&self, t: usize, x: f64, z: f64) -> u8 {
+        if !matches!(t, mob::PIG | mob::COW | mob::CHICKEN | mob::WOLF) {
+            return 0;
+        }
+        let (x, z) = (x.floor() as i32, z.floor() as i32);
+        use crate::world::*;
+        match self.gen.biome_at(x, z, self.gen.height_at(x, z) - 1) {
+            TUNDRA | ICE_FIELD | MOUNTAINS => 1,
+            DESERT | SAVANNA => 2,
+            _ => 0,
+        }
+    }
+
     pub fn add_mob(&mut self, t: usize, x: f64, y: f64, z: f64) -> Option<usize> {
         let id = self.next_mob_id();
-        let m = Mob::new(t, x, y, z, id, &mut self.rng);
+        let mut m = Mob::new(t, x, y, z, id, &mut self.rng);
+        m.climate = self.climate_at(t, x, z);
         if m.body.collides(&Loaded(&self.chunks)) {
             return None;
         }
@@ -87,6 +117,8 @@ impl Game {
             let mut next = || extra.next().and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
             m.set_baby(next());
             m.rest = next();
+            m.armor = next() as i32;
+            m.climate = self.climate_at(mob::WOLF, m.body.x, m.body.z);
             m.health = f(4).clamp(1.0, mob::TAMED_HP);
             m.owner_name = p[5].to_string();
             self.mobs.push(m);
@@ -104,8 +136,11 @@ impl Game {
             .filter(|m| m.t == mob::WOLF && m.tamed && m.health > 0.0)
             .map(|m| {
                 let mut state = ((m.sitting || m.sit_after) as i32).to_string();
-                if m.is_baby() || m.rest > 0.0 {
+                if m.is_baby() || m.rest > 0.0 || m.armor > 0 {
                     state += &format!(",{},{}", m.baby.ceil(), m.rest.ceil());
+                }
+                if m.armor > 0 {
+                    state += &format!(",{}", m.armor);
                 }
                 format!("{:.2};{:.2};{:.2};{};{:.1};{}", m.body.x, m.body.y, m.body.z, state, m.health, m.owner_name)
             })
@@ -145,8 +180,9 @@ impl Game {
         let awake: Vec<(i32, i32)> = self.sleeping.keys().filter(|k| self.chunks.contains_key(k)).cloned().collect();
         for k in awake {
             for s in self.sleeping.remove(&k).unwrap_or_default() {
-                if let Some(m) = Mob::load(&s, &mut self.rng) {
+                if let Some(mut m) = Mob::load(&s, &mut self.rng) {
                     if !self.mobs.iter().any(|o| o.id == m.id) {
+                        m.climate = self.climate_at(m.t, m.body.x, m.body.z);
                         self.mobs.push(m);
                     }
                 }
@@ -233,13 +269,24 @@ impl Game {
             if target.is_none() {
                 mobs[i].target = None;
             }
+            // Vigia de Casca: congela se o jogador estiver olhando para ele (e enxergando)
+            let watched = mobs[i].t == mob::VIGIA && {
+                let m = &mobs[i];
+                let mid = [m.body.x, m.body.y + m.body.h * 0.6, m.body.z];
+                let e = self.eye();
+                let f = self.forward();
+                let d = [mid[0] - e[0] as f64, mid[1] - e[1] as f64, mid[2] - e[2] as f64];
+                let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(0.01);
+                let dot = (d[0] * f[0] as f64 + d[1] * f[1] as f64 + d[2] * f[2] as f64) / len;
+                self.health > 0.0 && len < 48.0 && dot > 0.6 && self.line_of_sight([e[0] as f64, e[1] as f64, e[2] as f64], mid)
+            };
             let los = mobs[i].t == mob::SKELETON && {
                 let m = &mobs[i];
                 self.line_of_sight([m.body.x, m.body.y + 1.5, m.body.z], [tp[0], tp[1] + 1.1, tp[2]])
             };
             {
                 let w = Loaded(&self.chunks);
-                let sight = Sight { w: &w, p: tp, can_target: survival, owner, target, line_of_sight: los };
+                let sight = Sight { w: &w, p: tp, can_target: survival, owner, target, line_of_sight: los, watched };
                 let mut rng = std::mem::replace(&mut self.rng, crate::survival::Rng::new());
                 let fuse0 = mobs[i].fuse;
                 mobs[i].update(dt, &sight, &mut rng);
@@ -298,6 +345,28 @@ impl Game {
                     }
                 }
             }
+            if let Some(item) = mobs[i].drop_now.take() {
+                let b = &mobs[i].body;
+                let pos = [b.x, b.y + 0.3, b.z];
+                self.spawn_drop(Stack::new(item, 1, 0), pos, [0.0, 2.0, 0.0], 0.5);
+                self.sfx("coletar", pos, 0.5);
+            }
+            if mobs[i].t == mob::VIGIA {
+                // sem o Cerne (quebrado) ele se desfaz; de dia volta para dentro da árvore
+                let m = &mobs[i];
+                let heart_gone = m.heart.is_some_and(|h| self.loaded_at(h[0] as f64, h[2] as f64) && self.get(h[0], h[1], h[2]) != block::HEART);
+                if heart_gone || (m.heart.is_some() && daylight > 0.6) {
+                    let (x, y, z) = (m.body.x.floor() as i32, m.body.y.floor() as i32, m.body.z.floor() as i32);
+                    self.block_bits(block::PALE_LOG, x, y, z, 14);
+                    self.block_bits(block::PALE_LOG, x, y + 1, z, 14);
+                    self.sfx("quebrar_madeira", [m.body.x, m.body.y + 1.0, m.body.z], 0.9);
+                    if heart_gone {
+                        self.add_xp(8);
+                    }
+                    mobs.swap_remove(i);
+                    continue;
+                }
+            }
             let m = &mobs[i];
             if m.exploding {
                 explosions.push([m.body.x, m.body.y + 0.8, m.body.z]);
@@ -317,7 +386,7 @@ impl Game {
             let dist = (dx * dx + dz * dz).sqrt();
             // monstros queimam/somem sob o sol
             let mut gone = false;
-            if m.hostile() && m.t != mob::CREEPER && m.t != mob::ENDERMAN && daylight > 0.75 && self.sky_light(m.body.x.floor() as i32, (m.body.y + 1.0).floor() as i32, m.body.z.floor() as i32) >= 14 {
+            if m.hostile() && m.t != mob::CREEPER && m.t != mob::ENDERMAN && m.t != mob::VIGIA && daylight > 0.75 && self.sky_light(m.body.x.floor() as i32, (m.body.y + 1.0).floor() as i32, m.body.z.floor() as i32) >= 14 {
                 mobs[i].burn += dt;
                 gone = mobs[i].burn > 4.0;
             }
@@ -336,6 +405,7 @@ impl Game {
             baby.set_baby(GROW_TIME);
             baby.bred = true;
             (baby.tamed, baby.owner_name, baby.yaw) = (mobs[parent].tamed, mobs[parent].owner_name.clone(), mobs[parent].yaw);
+            baby.climate = mobs[parent].climate;
             if baby.tamed {
                 baby.health = mob::TAMED_HP;
             }
@@ -417,6 +487,9 @@ impl Game {
         if hostile < 10 * n {
             self.spawn_hostile(daylight);
         }
+        if self.gen.climate && daylight < 0.35 && self.rng.next() < 0.3 {
+            self.spawn_vigia();
+        }
     }
 
     pub fn int(&mut self, n: i32) -> i32 {
@@ -436,7 +509,8 @@ impl Game {
             if b == block::AIR || block::shape(b) == block::CROSS {
                 continue;
             }
-            return if (b == block::GRASS || b == block::SNOW || b == block::SAND) && y >= self.gen.sea() { y } else { -1 };
+            let ground = matches!(b, block::GRASS | block::SNOW | block::SAND | block::PALE_MOSS | block::MUD);
+            return if ground && y >= self.gen.sea() { y } else { -1 };
         }
         -1
     }
@@ -474,7 +548,7 @@ impl Game {
         } else if biome == PALE_GARDEN {
             &[RABBIT, RABBIT, FOX, DEER]
         } else if biome == SAVANNA {
-            &[COW, COW, SHEEP, RABBIT, DEER, CHICKEN, PIG]
+            &[COW, COW, SHEEP, RABBIT, ARMADILLO, ARMADILLO, CHICKEN, PIG]
         } else if biome == SWAMP {
             &[PIG, CHICKEN, RABBIT, FOX, CAT, COW]
         } else {
@@ -582,6 +656,44 @@ impl Game {
 
     fn spawn_height(&self) -> i32 {
         self.player.y.floor() as i32
+    }
+
+    /// Vigia de Casca: de noite, no Bosque Cinzento, sai de perto de um Cerne (um por Cerne).
+    fn spawn_vigia(&mut self) {
+        let (x, z, _) = self.around(8.0, 30.0);
+        if !self.loaded_at(x as f64, z as f64) {
+            return;
+        }
+        let top = self.gen.height_at(x, z);
+        if self.gen.biome_at(x, z, top - 1) != crate::world::PALE_GARDEN {
+            return;
+        }
+        let mut heart = None;
+        'busca: for dx in -6..=6 {
+            for dz in -6..=6 {
+                for y in top..top + 10 {
+                    if self.get(x + dx, y, z + dz) == block::HEART {
+                        heart = Some([x + dx, y, z + dz]);
+                        break 'busca;
+                    }
+                }
+            }
+        }
+        let Some(h) = heart else { return };
+        if self.mobs.iter().any(|m| m.heart == Some(h)) || self.mobs.iter().filter(|m| m.t == mob::VIGIA).count() >= 4 {
+            return;
+        }
+        for _ in 0..8 {
+            let (sx, sz) = (h[0] + self.int(13) - 6, h[2] + self.int(13) - 6);
+            let gy = self.grass_top(sx, sz);
+            if gy < 0 || (sx - h[0]).abs() + (sz - h[2]).abs() < 3 {
+                continue;
+            }
+            if let Some(i) = self.add_mob(mob::VIGIA, sx as f64 + 0.5, gy as f64 + 1.01, sz as f64 + 0.5) {
+                self.mobs[i].heart = Some(h);
+                return;
+            }
+        }
     }
 
     /// Monstros: num lugar escuro com chão firme e duas células livres.
@@ -962,6 +1074,21 @@ impl Game {
             return;
         }
         m.damage(dmg);
+        if let (mob::VIGIA, Some(h)) = (m.t, m.heart) {
+            // não sente o golpe: um rastro laranja mostra onde está o Cerne
+            let from = [m.body.x, m.body.y + 1.6, m.body.z];
+            for k in 0..24 {
+                let t = k as f64 / 24.0;
+                let p = [from[0] + (h[0] as f64 + 0.5 - from[0]) * t, from[1] + (h[1] as f64 + 0.5 - from[1]) * t, from[2] + (h[2] as f64 + 0.5 - from[2]) * t];
+                self.hit_bits(p, 0xFF8A1E, 1);
+            }
+            self.sfx("criatura_dano", from, 0.5);
+            if !self.vigia_hint {
+                self.vigia_hint = true;
+                self.notice("O Vigia não sente o golpe... quebre o Cerne dele (o rastro laranja mostra onde está)".into());
+            }
+            return;
+        }
         if m.t == mob::VILLAGER {
             // bater num aldeão chama a atenção dos golems
             let (x, z) = (m.body.x, m.body.z);
@@ -1005,6 +1132,22 @@ impl Game {
         }
         if m.hostile() || m.t == mob::IRON_GOLEM {
             return false;
+        }
+        if m.t == mob::WOLF && m.tamed && held == mob::WOLF_ARMOR && !self.is_client() {
+            if m.armor > 0 {
+                self.notice("Esse lobo já está de armadura".into());
+            } else if m.owner_name != self.player_name {
+                self.notice(format!("Esse lobo é de {}", m.owner_name));
+            } else {
+                let at = [m.body.x, m.body.y + 0.6, m.body.z];
+                self.mobs[i].armor = mob::WOLF_ARMOR_HP;
+                if !self.creative {
+                    self.inv.take_one(self.slot);
+                }
+                self.sfx("colocar", at, 0.9);
+                self.notice("O lobo vestiu a armadura de escamas".into());
+            }
+            return true;
         }
         let eats = if m.t != mob::WOLF {
             m.wants(held)
@@ -1109,10 +1252,8 @@ impl Game {
     /// Ovo de criatura: nasce na célula de frente para o bloco mirado.
     pub fn use_egg(&mut self) -> bool {
         let st = self.inv.s[self.slot];
-        let t = st.id - SPAWN_EGG;
-        if st.empty() || t < 0 || t >= mob::TYPES as i32 {
-            return false;
-        }
+        let Some(t) = egg_type(st.id).filter(|_| !st.empty()) else { return false };
+        let t = t as i32;
         let Some(h) = self.aim else { return true };
         let [x, y, z] = h.prev;
         self.sfx(mob::voice(t as usize).unwrap_or("colocar"), [x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5], 0.8);
@@ -1360,7 +1501,7 @@ mod tests {
         let mut bites = 0;
         for _ in 0..600 {
             let t = mobs[0].target.and_then(|id| mobs.iter().find(|o| o.id == id)).map(|t| ([t.body.x, t.body.y, t.body.z], t.body.hw, false));
-            let sight = Sight { w: &w, p: [100.0, 0.0, 100.0], can_target: false, owner: None, target: t, line_of_sight: false };
+            let sight = Sight { w: &w, p: [100.0, 0.0, 100.0], can_target: false, owner: None, target: t, line_of_sight: false, watched: false };
             mobs[0].update(1.0 / 60.0, &sight, &mut r);
             if mobs[0].wants_bite {
                 bites += 1;
@@ -1405,7 +1546,7 @@ mod tests {
             for i in 0..2 {
                 mobs[i].tick_breeding(dt, &w);
                 choose_goal(&mut mobs, i, &[]);
-                let sight = Sight { w: &w, p: owner, can_target: true, owner: Some(owner), target: None, line_of_sight: false };
+                let sight = Sight { w: &w, p: owner, can_target: true, owner: Some(owner), target: None, line_of_sight: false, watched: false };
                 mobs[i].update(dt, &sight, &mut r);
             }
             separate(&mut mobs, dt, &w);
@@ -1460,4 +1601,37 @@ mod tests {
         assert!((mob::info(mob::MUSKOX).hw - 0.65).abs() < 1e-9 && (mob::info(mob::MUSKOX).h - 1.69).abs() < 1e-9);
         assert_eq!(mob::info(mob::SEAL).name, "Foca");
     }
+
+    #[test]
+    fn pecas_das_madeiras_novas() {
+        use crate::block::{self, K_DOOR, K_SLAB, K_STAIR, K_VSLAB};
+        for mat in 6..10u8 {
+            for (kind, faces, flags) in [(K_STAIR, 4, 2), (K_SLAB, 1, 2), (K_VSLAB, 4, 1)] {
+                for face in 0..faces {
+                    for flag in 0..flags {
+                        let b = block::variant(kind, mat, face, flag, 0);
+                        assert!(b > 272, "falta peça {kind} do material {mat}");
+                        assert_eq!(block::texture(b), block::SHAPE_MATS[mat as usize]);
+                        assert!(block::block_of_item(block::info(b).drop) != block::AIR);
+                    }
+                }
+            }
+            for half in 0..2 {
+                let d = block::variant(K_DOOR, mat - 4, 3, 1, half);
+                assert!(d > 272 && block::texture(d) > 272, "porta {mat} sem textura própria");
+            }
+        }
+    }
+
+    #[test]
+    fn ovos_novos_e_antigos() {
+        assert_eq!(egg_type(265), Some(mob::PIG));
+        assert_eq!(egg_type(295), Some(mob::ENDERMAN));
+        assert_eq!(egg_type(459), Some(mob::VIGIA));
+        assert_eq!(egg_type(460), Some(mob::ARMADILLO));
+        for i in [264, 296, 297, 440, 458, 461] {
+            assert_eq!(egg_type(i), None, "item {i}");
+        }
+    }
+
 }

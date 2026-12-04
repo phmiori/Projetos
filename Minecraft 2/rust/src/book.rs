@@ -25,7 +25,7 @@ fn needs_table(r: &Recipe) -> bool {
 /// Os itens que servem para o ingrediente (tábuas de bétula e de cerejeira valem como as comuns, menos nas
 /// peças de madeira).
 fn variants(r: &Recipe, item: i32) -> Vec<i32> {
-    if item == 8 && !r.wood_piece { vec![8, 171, 425] } else { vec![item] }
+    if item == 8 && !r.wood_piece { vec![8, 171, 425, 442, 446, 449] } else { vec![item] }
 }
 
 /// O que a receita gasta: (item, quantidade), na ordem em que aparecem.

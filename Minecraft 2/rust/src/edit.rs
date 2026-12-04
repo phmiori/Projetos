@@ -269,7 +269,7 @@ impl Game {
         let upper_half = clicked_bottom || (!clicked_top && hit_y - hit_y.floor() > 0.5);
 
         // laje sobre laje (pela face livre): mesmo material vira bloco inteiro; materiais diferentes ficam empilhados
-        if hi.kind == K_SLAB && ti.kind == K_SLAB && ((clicked_top && ti.flag == 0) || (clicked_bottom && ti.flag == 1)) {
+        if hi.kind == K_SLAB && ti.kind == K_SLAB && (ti.mat == hi.mat || ti.mat.max(hi.mat) < 6) && ((clicked_top && ti.flag == 0) || (clicked_bottom && ti.flag == 1)) {
             let (a, m) = (ti.mat, hi.mat);
             let result = if a == m { SHAPE_MATS[m as usize] } else if ti.flag == 1 { block::mixed_slab(m, a) } else { block::mixed_slab(a, m) };
             self.set(hx, hy, hz, result, 0);

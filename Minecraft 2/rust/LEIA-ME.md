@@ -207,8 +207,25 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
 - Ambiente (`particles.rs`): folhas caindo das copas (mais nas pálidas e nas cerejeiras), vaga-lumes de noite
   perto dos arbustos e a neblina do bioma (`uMist`/`uMistCol` nos shaders), que muda devagar ao andar.
 - Texturas novas em `ferramentas/estilizar-texturas.py` (`WOODS`, `NEW_SOLIDS`, `plant_sprite`).
-- Falta da fase 1: Vigia de Casca e o Cerne, tatu e armadura de lobo, variantes de clima dos animais, escadas,
-  lajes e portas das madeiras novas e da cerejeira.
+
+**Fase 1, segunda parte** (também só nos mundos novos):
+- **Vigia de Casca** (bicho 31) e o **Cerne** (bloco 272): em 1 de cada 4 árvores pálidas há um Cerne no tronco. De
+  noite um vigia nasce perto dele (no máximo um por Cerne e 4 no mundo). Ele congela enquanto o jogador olha para ele
+  (`Sight.watched`: olhar a menos de ~53°, até 48 blocos, com visão livre) e não leva dano enquanto o Cerne existe;
+  bater nele mostra um rastro laranja até o Cerne. Quebrar o Cerne desfaz o vigia (8 de XP); de dia ele volta para a
+  árvore.
+- **Tatu** (bicho 32, savana): se enrola com o jogador a menos de 4 blocos (leva só 1/4 do dano enrolado), solta uma
+  **escama** (item 457) a cada 5–15 min e come sementes. 6 escamas fazem a **armadura de lobo** (item 458), que se
+  coloca no lobo domado com o botão direito e aguenta 64 de dano por ele (salva junto com o lobo).
+- **Variantes de clima** (`Mob::climate`: 0 normal, 1 frio, 2 quente, pelo bioma onde nasce; os filhotes herdam):
+  muda a cor do lobo, porco, vaca e galinha (`mob::climate_color`); vai pela LAN no `mob_anim`.
+- **Peças de madeira**: escada, laje, laje vertical e porta das madeiras pálida, de acácia, de bambu e da cerejeira
+  (blocos 273 a 400, itens 461 a 476; materiais 6 a 9 de `SHAPE_MATS`, portas de madeira 2 a 5). As lajes dessas
+  madeiras só juntam com a mesma madeira. As texturas das portas novas são a da porta de bétula recolorida pela cor
+  média das tábuas.
+- Ovos de criação 459 (vigia) e 460 (tatu). Testes: `vigia_so_morre_sem_o_cerne_e_tatu_enrolado_aguenta`,
+  `pecas_das_madeiras_novas`, `ovos_novos_e_antigos`. Vitrine das peças: `VITRINE_MADEIRAS=1 ... --vitrine`;
+  zoológico só de alguns bichos: `ZOO_TIPOS="31 32r 9a 0c1" ... --zoologico` (r enrolado, a armadura, cN clima).
 
 ## Próximos passos (na ordem sugerida)
 

@@ -402,7 +402,8 @@ impl Ui {
             }
             if info.kind == block::K_DOOR {
                 // porta: as duas metades da textura, uma em cima da outra
-                let (lo, up) = (block::tex_base(if info.mat == 1 { 214 } else { 108 }) as f32, block::tex_base(if info.mat == 1 { 215 } else { 109 }) as f32);
+                let half = |h| block::tex_base(block::texture(block::variant(block::K_DOOR, info.mat, 0, 0, h))) as f32;
+                let (lo, up) = (half(0), half(1));
                 let (x0, x1) = (x + s * 0.25, x + s * 0.75);
                 self.quad2(x0, y, x1, y + s / 2.0, [0.0, 0.0, 1.0, 1.0], up + 4.0, [1.0; 4]);
                 self.quad2(x0, y + s / 2.0, x1, y + s, [0.0, 0.0, 1.0, 1.0], lo + 4.0, [1.0; 4]);

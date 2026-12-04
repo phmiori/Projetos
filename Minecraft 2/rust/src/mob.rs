@@ -38,7 +38,15 @@ pub const SEAL: usize = 27;
 pub const VILLAGER: usize = 28;
 pub const IRON_GOLEM: usize = 29;
 pub const ENDERMAN: usize = 30;
-pub const TYPES: usize = 31;
+// Grande Atualização, fase 1
+pub const VIGIA: usize = 31;
+pub const ARMADILLO: usize = 32;
+pub const TYPES: usize = 33;
+/// Escama de tatu e armadura de lobo (6 escamas)
+pub const SCUTE: i32 = 457;
+pub const WOLF_ARMOR: i32 = 458;
+/// Golpes que a armadura de lobo aguenta
+pub const WOLF_ARMOR_HP: i32 = 64;
 
 pub const TAMED_HP: f64 = 20.0;
 pub const FUSE_TIME: f64 = 1.5;
@@ -134,12 +142,13 @@ pub fn data() -> &'static Data {
 }
 
 /// A voz de cada criatura (Mob.SOUNDS), na ordem dos tipos.
-const SOUNDS: [Option<&str>; 31] = [
+const SOUNDS: [Option<&str>; TYPES] = [
     Some("porco"), Some("ovelha"), Some("galinha"), Some("morto_vivo"), Some("aranha"), None, Some("vaca"), None,
     Some("esqueleto"), Some("lobo"), Some("raposa"), None, None, Some("urso"), Some("passaro"), None, None, None,
     Some("rugido"), Some("rugido"), Some("miau"), Some("aranha"), Some("aranha"), Some("urso"), Some("pinguim"),
     Some("boi"), None, None,
     None, None, None,
+    None, None,
 ];
 
 pub fn voice(t: usize) -> Option<&'static str> {
@@ -209,6 +218,18 @@ pub struct Mob {
     pub home: Option<[f64; 2]>,
     /// Enderman: espera até o próximo teleporte
     tp_cd: f64,
+    /// Vigia de Casca: o Cerne de que ele depende (enquanto existir, o vigia não morre)
+    pub heart: Option<[i32; 3]>,
+    /// tatu: segundos enrolado (com medo)
+    pub rolled: f64,
+    /// tatu: segundos até soltar uma escama
+    scute_cd: f64,
+    /// item que a criatura soltou agora (escama do tatu), para o jogo pôr no chão
+    pub drop_now: Option<i32>,
+    /// lobo: golpes que a armadura ainda aguenta (0 = sem armadura)
+    pub armor: i32,
+    /// variante de clima de porco, vaca, galinha e lobo: 0 temperado, 1 frio, 2 quente
+    pub climate: u8,
 }
 
 /// O que a criatura enxerga do mundo e dos outros a cada passo.
@@ -222,6 +243,8 @@ pub struct Sight<'a, W: Blocks> {
     /// posição e meia largura do alvo (lobo, tubarão, narval)
     pub target: Option<([f64; 3], f64, bool)>,
     pub line_of_sight: bool,
+    /// algum jogador está olhando para a criatura (o Vigia de Casca congela)
+    pub watched: bool,
 }
 
 fn atan2(y: f64, x: f64) -> f64 {
@@ -277,6 +300,12 @@ impl Mob {
             calm: false,
             home: None,
             tp_cd: 0.0,
+            heart: None,
+            rolled: 0.0,
+            scute_cd: 300.0 + rng.next() * 600.0,
+            drop_now: None,
+            armor: 0,
+            climate: 0,
         }
     }
 
@@ -308,7 +337,7 @@ impl Mob {
         self.t == WOLF || self.bear() || self.tiger() || self.t == MUSKOX || self.t == IRON_GOLEM
     }
     pub fn hostile(&self) -> bool {
-        matches!(self.t, ZOMBIE | SPIDER | CREEPER | SKELETON | ENDERMAN)
+        matches!(self.t, ZOMBIE | SPIDER | CREEPER | SKELETON | ENDERMAN | VIGIA)
     }
     pub fn attacks_player(&self) -> bool {
         (self.hostile() && (self.t != ENDERMAN || self.angry > 0.0)) || (!self.calm && (self.t == SHARK || self.scorpion() || (self.fighter() && self.angry > 0.0 && !self.tamed)))
@@ -318,7 +347,7 @@ impl Mob {
             8.0
         } else if self.t == ENDERMAN {
             4.0
-        } else if self.t == ZOMBIE || self.t == WOLF {
+        } else if self.t == ZOMBIE || self.t == WOLF || self.t == VIGIA {
             3.0
         } else if self.bear() {
             5.0
@@ -350,6 +379,15 @@ impl Mob {
         }
         let w = s.w;
         self.body.update_fluids(w);
+        if self.t == VIGIA && s.watched {
+            // alguém está olhando: vira estátua (nem anda, nem vira, nem bate)
+            self.hurt -= dt;
+            self.body.vx = 0.0;
+            self.body.vz = 0.0;
+            self.body.vy = (self.body.vy - 28.0 * dt).max(-50.0);
+            self.body.do_move(dt, w, false);
+            return;
+        }
         self.hurt -= dt;
         self.attack_cd -= dt;
         self.ai_timer -= dt;
@@ -364,6 +402,21 @@ impl Mob {
         let (px, pz, py) = (s.p[0] - self.body.x, s.p[2] - self.body.z, s.p[1] - self.body.y);
         let dist = (px * px + pz * pz).sqrt();
         let (mut tx, mut tz, mut speed) = (0.0, 0.0, info(self.t).speed);
+        if self.t == ARMADILLO {
+            // tatu: enrola quando alguém chega perto (ou bate nele) e só desenrola com tudo calmo
+            if !self.calm && dist < 4.0 && py.abs() < 3.0 && s.can_target {
+                self.rolled = self.rolled.max(2.5);
+            }
+            self.rolled = (self.rolled - dt).max(0.0);
+            self.flee = 0.0;
+            self.scute_cd -= dt;
+            if self.scute_cd <= 0.0 {
+                self.scute_cd = 300.0 + r.next() * 600.0;
+                if !self.is_baby() {
+                    self.drop_now = Some(SCUTE);
+                }
+            }
+        }
         if self.t == POLAR_BEAR && !self.calm && s.can_target && dist < 18.0 && py.abs() < 8.0 && self.sees(px, pz) {
             self.angry = self.angry.max(3.0); // o urso-polar caça o jogador que vê pela frente
         }
@@ -560,6 +613,9 @@ impl Mob {
             }
         }
 
+        if self.t == ARMADILLO && self.rolled > 0.0 {
+            (tx, tz, face) = (0.0, 0.0, false);
+        }
         if face || tx != 0.0 || tz != 0.0 {
             let target = if face { atan2(px, pz) } else { atan2(tx, tz) };
             self.turn_to(target, dt, 8.0);
@@ -837,6 +893,16 @@ impl Mob {
     }
 
     pub fn damage(&mut self, d: f64) {
+        let d = if self.t == VIGIA && self.heart.is_some() {
+            0.0 // o Vigia só morre quando o Cerne dele é quebrado
+        } else if self.t == ARMADILLO && self.rolled > 0.0 {
+            d * 0.25 // enrolado, a casca segura quase tudo
+        } else if self.t == WOLF && self.armor > 0 {
+            self.armor = (self.armor - d.ceil() as i32).max(0); // a armadura aguenta o golpe
+            0.0
+        } else {
+            d
+        };
         self.health -= d;
         self.hurt = 0.35;
         // apanhar acaba com o namoro e com a calma
@@ -851,6 +917,8 @@ impl Mob {
                 self.angry = 25.0; // lobo selvagem, urso, tigre e boi revidam
             }
         } else if self.t == NARWHAL && self.target.is_some() {
+        } else if self.t == ARMADILLO {
+            self.rolled = 4.0;
         } else if !self.hostile() && self.t != SHARK && !self.scorpion() {
             self.flee = 4.0;
         }
@@ -866,6 +934,8 @@ impl Mob {
             VILLAGER => vec![],
             IRON_GOLEM => vec![(IRON_INGOT, 3 + n(r, 3))],
             ENDERMAN => vec![(crate::combat::ENDER_PEARL, n(r, 2))],
+            VIGIA => vec![],
+            ARMADILLO => vec![(SCUTE, n(r, 2))],
             PIG => vec![(RAW_PORK, 1 + n(r, 2))],
             SHEEP => vec![(block::WOOL as i32, 1), (RAW_MUTTON, 1 + n(r, 2))],
             CHICKEN => vec![(RAW_CHICKEN, 1), (FEATHER, n(r, 3))],
@@ -974,6 +1044,8 @@ impl Mob {
                 _ => "9",
             })
             .to_string()
+        } else if self.t == ARMADILLO && self.rolled > 0.0 {
+            "ARMADILLO_ROLL".to_string()
         } else if self.t == DEER && !self.is_baby() && self.id.rem_euclid(2) == 0 {
             "DEER_STAG".to_string()
         } else {
@@ -999,7 +1071,13 @@ impl Mob {
         const FACES: [[usize; 4]; 6] = [[1, 3, 7, 5], [0, 4, 6, 2], [2, 6, 7, 3], [0, 1, 5, 4], [4, 5, 7, 6], [0, 2, 3, 1]];
         let spider = self.t == SPIDER || self.scorpion();
         let scale = if self.t == MUSKOX { 1.3f32 } else { 1.0 } * if self.is_baby() { crate::breeding::BABY_SCALE as f32 } else { 1.0 };
-        for bx in self.current_model() {
+        let model = self.current_model();
+        // lobo com armadura: uma capa de escamas por cima do corpo (a maior caixa sem perna)
+        let armor_box = (self.t == WOLF && self.armor > 0)
+            .then(|| model.iter().filter(|b| b.leg == 0).max_by(|a, b| (a.s[0] * a.s[1] * a.s[2]).total_cmp(&(b.s[0] * b.s[1] * b.s[2]))))
+            .flatten()
+            .map(|b| MBox { s: [b.s[0] + 0.07, b.s[1] + 0.07, b.s[2] * 0.85], color: 0xA8705C, ..*b });
+        for bx in model.iter().chain(armor_box.iter()) {
             let mut oz = 0.0;
             let mut mode = 0;
             let mut angle = 0.0f32;
@@ -1051,6 +1129,9 @@ impl Mob {
                     col = p[col as usize - 1];
                 }
             }
+            if self.climate != 0 && !bx.glow {
+                col = climate_color(self.t, self.climate, col);
+            }
             for (f, face) in FACES.iter().enumerate() {
                 let l = if bx.glow { 1.0 } else { SHADE[f] * light };
                 let (mut r, mut g, mut b) = (((col >> 16) & 255) as f32 / 255.0 * l, ((col >> 8) & 255) as f32 / 255.0 * l, (col & 255) as f32 / 255.0 * l);
@@ -1093,7 +1174,28 @@ impl Mob {
             }
         }
     }
+}
 
+/// Cor de uma parte do bicho na variante de clima (1 frio, 2 quente): o porco do frio é mais escuro e peludo, o
+/// do calor alaranjado; a vaca do frio é marrom-escura, a do calor avermelhada; o lobo do frio quase branco e o do
+/// calor cor de areia. Os olhos e o que é bem escuro ficam como estão.
+pub fn climate_color(t: usize, climate: u8, col: u32) -> u32 {
+    let c = [((col >> 16) & 255) as f32 / 255.0, ((col >> 8) & 255) as f32 / 255.0, (col & 255) as f32 / 255.0];
+    if c[0] + c[1] + c[2] < 0.45 {
+        return col;
+    }
+    let out = match (t, climate) {
+        (WOLF, 1) => [c[0] * 0.5 + 0.5, c[1] * 0.5 + 0.5, c[2] * 0.5 + 0.52],
+        (WOLF, _) => [c[0] * 1.1, c[1] * 0.92, c[2] * 0.68],
+        (_, 1) => [c[0] * 0.62, c[1] * 0.52, c[2] * 0.46],
+        (CHICKEN, _) => [c[0] * 1.05, c[1] * 0.8, c[2] * 0.52],
+        _ => [c[0] * 1.08, c[1] * 0.74, c[2] * 0.56],
+    };
+    let b = |v: f32| (v.clamp(0.0, 1.0) * 255.0) as u32;
+    b(out[0]) << 16 | b(out[1]) << 8 | b(out[2])
+}
+
+impl Mob {
     /// Texto no formato do Java (Mobs.save): tipo;x;y;z;direção;vida;id. Quem foi alimentado ou nasceu de um par
     /// ganha mais três campos (filhote;descanso;criado), que o Java ignora.
     pub fn save(&self) -> String {
@@ -1151,7 +1253,7 @@ mod tests {
         for t in 0..TYPES {
             assert!(!d.models[&t.to_string()].is_empty(), "modelo {t} vazio");
         }
-        for v in ["SKELETON_AIM", "WOLF_SIT", "WOLF_TAMED", "WOLF_SIT_TAMED", "DEER_STAG"] {
+        for v in ["SKELETON_AIM", "WOLF_SIT", "WOLF_TAMED", "WOLF_SIT_TAMED", "DEER_STAG", "ARMADILLO_ROLL"] {
             assert!(!d.models[v].is_empty(), "{v} vazio");
         }
         assert_eq!(info(PENGUIN).name, "Pinguim");
@@ -1166,4 +1268,30 @@ mod tests {
         assert_eq!((m.t, m.id, m.health), (MUSKOX, 1, 20.0));
         assert_eq!(m.save(), "25;-39.84;24.00;-52.13;2.31;20.0;1");
     }
+
+    #[test]
+    fn vigia_so_morre_sem_o_cerne_e_tatu_enrolado_aguenta() {
+        let mut r = Rng::new();
+        let mut v = Mob::new(VIGIA, 0.0, 0.0, 0.0, 1, &mut r);
+        assert!(v.hostile());
+        v.heart = Some([3, 70, 4]);
+        v.damage(100.0);
+        assert_eq!(v.health, info(VIGIA).hp);
+        v.heart = None;
+        v.damage(5.0);
+        assert!(v.health < info(VIGIA).hp);
+        let mut t = Mob::new(ARMADILLO, 0.0, 0.0, 0.0, 2, &mut r);
+        t.damage(4.0); // apanhou: enrola
+        assert!(t.rolled > 0.0 && t.flee <= 0.0);
+        let h = t.health;
+        t.damage(4.0);
+        assert_eq!(h - t.health, 1.0);
+        let mut w = Mob::new(WOLF, 0.0, 0.0, 0.0, 3, &mut r);
+        w.armor = WOLF_ARMOR_HP;
+        w.damage(6.0);
+        assert_eq!((w.health, w.armor), (info(WOLF).hp, WOLF_ARMOR_HP - 6));
+        // cor de clima: o lobo do frio fica mais claro, o olho preto não muda
+        assert!(climate_color(WOLF, 1, 0x808080) > 0x808080 && climate_color(WOLF, 1, 0x101010) == 0x101010);
+    }
+
 }

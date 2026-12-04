@@ -1037,6 +1037,11 @@ pub fn tree_blocks(kind: u8, mut int: impl FnMut(i32) -> i32) -> Vec<(i32, i32, 
                     out.push((dx, i, dz, PALE_LOG, false));
                 }
             }
+            // uma em quatro esconde um Cerne no tronco (de onde sai o Vigia de Casca de noite)
+            if int(4) == 0 {
+                let (dx, dz) = [(0, 0), (1, 0), (0, 1), (1, 1)][int(4) as usize];
+                out.push((dx, 1 + int(2), dz, HEART, false));
+            }
         }
         4 => {
             // acácia: sobe reto, entorta para um lado e abre uma copa chata; às vezes um galho do outro lado

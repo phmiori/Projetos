@@ -575,8 +575,10 @@ fn mob_anim(m: &mob::Mob) -> f64 {
     (1024 * breeding) as f64 + match m.t {
         mob::CREEPER => m.fuse,
         mob::SKELETON => m.aim,
-        _ if m.fighter() => (m.tamed as i32 + if m.sitting { 2 } else { 0 } + if m.angry > 0.0 { 4 } else { 0 }) as f64,
+        _ if m.fighter() => (m.tamed as i32 + if m.sitting { 2 } else { 0 } + if m.angry > 0.0 { 4 } else { 0 } + if m.armor > 0 { 8 } else { 0 } + 16 * m.climate as i32) as f64,
         mob::BIRD => m.flying as i32 as f64,
+        mob::ARMADILLO => (m.rolled > 0.0) as i32 as f64,
+        mob::PIG | mob::COW | mob::CHICKEN => m.climate as f64,
         _ => 0.0,
     }
 }
@@ -597,7 +599,11 @@ fn apply_mob_anim(m: &mut mob::Mob, a: f64) {
             m.tamed = f & 1 != 0;
             m.sitting = f & 2 != 0;
             m.angry = if f & 4 != 0 { 1.0 } else { 0.0 };
+            m.armor = if f & 8 != 0 { 1 } else { 0 };
+            m.climate = ((f >> 4) & 3) as u8;
         }
+        mob::ARMADILLO => m.rolled = a,
+        mob::PIG | mob::COW | mob::CHICKEN => m.climate = (a as i32).clamp(0, 2) as u8,
         mob::BIRD => m.flying = a > 0.5,
         _ => {}
     }

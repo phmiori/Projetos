@@ -72,17 +72,22 @@ pub const HAY: Block = 249;
 // Grande Atualização, fase 1 (biomas): só existem nos mundos novos (formato 3)
 pub const PALE_LOG: Block = 256;
 pub const PALE_LEAVES: Block = 257;
+pub const PALE_PLANKS: Block = 258;
 pub const PALE_MOSS: Block = 259;
 pub const ACACIA_LOG: Block = 260;
 pub const ACACIA_LEAVES: Block = 261;
+pub const ACACIA_PLANKS: Block = 262;
 pub const DRY_GRASS: Block = 263;
 pub const BAMBOO: Block = 264;
+pub const BAMBOO_PLANKS: Block = 265;
 pub const FIREFLY_BUSH: Block = 266;
 pub const WILDFLOWERS: Block = 267;
 pub const VINE: Block = 268;
 pub const MUD: Block = 269;
 pub const PALE_SAPLING: Block = 270;
 pub const ACACIA_SAPLING: Block = 271;
+/// Cerne de vigia: fica no tronco de algumas árvores pálidas; o Vigia de Casca só morre quando ele é quebrado
+pub const HEART: Block = 272;
 pub const K_LADDER: u8 = 8;
 
 pub const CUBE: u8 = 0;
@@ -306,7 +311,8 @@ pub const K_VSLAB: u8 = 3;
 pub const K_DOOR: u8 = 4;
 pub const WALL_TORCH_BASE: Block = 132;
 /// Bloco inteiro de cada material de escada/laje (Block.SHAPE_MATS do Java).
-pub const SHAPE_MATS: [Block; 6] = [8, 4, 31, 9, 17, 171];
+/// 6..9: madeira pálida, acácia, bambu e cerejeira (só no Rust; não se misturam com outras lajes).
+pub const SHAPE_MATS: [Block; 10] = [8, 4, 31, 9, 17, 171, PALE_PLANKS, ACACIA_PLANKS, BAMBOO_PLANKS, CHERRY_PLANKS];
 pub const DIR_X: [i32; 4] = [0, -1, 0, 1];
 pub const DIR_Z: [i32; 4] = [1, 0, -1, 0];
 

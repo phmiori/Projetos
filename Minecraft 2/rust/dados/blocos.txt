@@ -302,6 +302,7 @@
 269|0|269|0|0|lama|Lama||0|0|0|0|0|0|1|453|0.5|1|-1
 270|2|270|0|0|muda_palida|Muda pálida||0|0|0|0|0|1|1|454|0.05|4|-1
 271|2|271|0|0|muda_acacia|Muda de acácia||0|0|0|0|0|1|1|455|0.05|4|-1
+272|0|272|3|0|cerne|Cerne de vigia||0|0|0|0|0|0|1|456|3.0|2|-1
 @item|440|256
 @item|441|257
 @item|442|258
@@ -318,3 +319,149 @@
 @item|453|269
 @item|454|270
 @item|455|271
+@item|456|272
+# --- Grande Atualização, Fase 1: peças das madeiras novas ---
+273|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0,0,1,0.5,1;0,0.5,0.5,1,1,1|1|6|0|0|0|0|0|461|1.4|2|-1
+274|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0.5,0,1,1,1;0,0,0.5,1,0.5,1|1|6|0|1|0|0|0|461|1.4|2|-1
+275|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0,0,1,0.5,1;0,0.5,0,0.5,1,1|1|6|1|0|0|0|0|461|1.4|2|-1
+276|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0.5,0,1,1,1;0,0,0,0.5,0.5,1|1|6|1|1|0|0|0|461|1.4|2|-1
+277|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0,0,1,0.5,1;0,0.5,0,1,1,0.5|1|6|2|0|0|0|0|461|1.4|2|-1
+278|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0.5,0,1,1,1;0,0,0,1,0.5,0.5|1|6|2|1|0|0|0|461|1.4|2|-1
+279|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0,0,1,0.5,1;0.5,0.5,0,1,1,1|1|6|3|0|0|0|0|461|1.4|2|-1
+280|4|258|0|0|tabuas_palidas|Escada de madeira pálida|0,0.5,0,1,1,1;0.5,0,0,1,0.5,1|1|6|3|1|0|0|0|461|1.4|2|-1
+281|4|258|0|0|tabuas_palidas|Laje de madeira pálida|0,0,0,1,0.5,1|2|6|0|0|0|0|0|462|1.4|2|-1
+282|4|258|0|0|tabuas_palidas|Laje de madeira pálida|0,0.5,0,1,1,1|2|6|0|1|0|0|0|462|1.4|2|-1
+283|4|258|0|0|tabuas_palidas|Laje vertical de madeira pálida|0,0,0.5,1,1,1|3|6|0|0|0|0|0|463|1.4|2|-1
+284|4|258|0|0|tabuas_palidas|Laje vertical de madeira pálida|0,0,0,0.5,1,1|3|6|1|0|0|0|0|463|1.4|2|-1
+285|4|258|0|0|tabuas_palidas|Laje vertical de madeira pálida|0,0,0,1,1,0.5|3|6|2|0|0|0|0|463|1.4|2|-1
+286|4|258|0|0|tabuas_palidas|Laje vertical de madeira pálida|0.5,0,0,1,1,1|3|6|3|0|0|0|0|463|1.4|2|-1
+287|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0,0,0.8125,1,1,1|4|2|0|0|0|0|0|464|1.4|2|-1
+288|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0,0,0,0.1875,1,1|4|2|0|1|0|0|0|464|1.4|2|-1
+289|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0,0,0,0.1875,1,1|4|2|1|0|0|0|0|464|1.4|2|-1
+290|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0,0,0,1,1,0.1875|4|2|1|1|0|0|0|464|1.4|2|-1
+291|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0,0,0,1,1,0.1875|4|2|2|0|0|0|0|464|1.4|2|-1
+292|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0.8125,0,0,1,1,1|4|2|2|1|0|0|0|464|1.4|2|-1
+293|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0.8125,0,0,1,1,1|4|2|3|0|0|0|0|464|1.4|2|-1
+294|4|303|0|0|porta_palida_baixo|Porta de madeira pálida|0,0,0.8125,1,1,1|4|2|3|1|0|0|0|464|1.4|2|-1
+295|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0,0,0.8125,1,1,1|4|2|0|0|1|0|0|464|1.4|2|-1
+296|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0,0,0,0.1875,1,1|4|2|0|1|1|0|0|464|1.4|2|-1
+297|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0,0,0,0.1875,1,1|4|2|1|0|1|0|0|464|1.4|2|-1
+298|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0,0,0,1,1,0.1875|4|2|1|1|1|0|0|464|1.4|2|-1
+299|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0,0,0,1,1,0.1875|4|2|2|0|1|0|0|464|1.4|2|-1
+300|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0.8125,0,0,1,1,1|4|2|2|1|1|0|0|464|1.4|2|-1
+301|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0.8125,0,0,1,1,1|4|2|3|0|1|0|0|464|1.4|2|-1
+302|4|304|0|0|porta_palida_cima|Porta de madeira pálida|0,0,0.8125,1,1,1|4|2|3|1|1|0|0|464|1.4|2|-1
+303|0|303|0|1|porta_palida_baixo|Porta de madeira pálida (textura de baixo)||0|0|0|0|0|0|0|0|1.0|2|-1
+304|0|304|0|1|porta_palida_cima|Porta de madeira pálida (textura de cima)||0|0|0|0|0|0|0|0|1.0|2|-1
+305|4|262|0|0|tabuas_acacia|Escada de acácia|0,0,0,1,0.5,1;0,0.5,0.5,1,1,1|1|7|0|0|0|0|0|465|1.4|2|-1
+306|4|262|0|0|tabuas_acacia|Escada de acácia|0,0.5,0,1,1,1;0,0,0.5,1,0.5,1|1|7|0|1|0|0|0|465|1.4|2|-1
+307|4|262|0|0|tabuas_acacia|Escada de acácia|0,0,0,1,0.5,1;0,0.5,0,0.5,1,1|1|7|1|0|0|0|0|465|1.4|2|-1
+308|4|262|0|0|tabuas_acacia|Escada de acácia|0,0.5,0,1,1,1;0,0,0,0.5,0.5,1|1|7|1|1|0|0|0|465|1.4|2|-1
+309|4|262|0|0|tabuas_acacia|Escada de acácia|0,0,0,1,0.5,1;0,0.5,0,1,1,0.5|1|7|2|0|0|0|0|465|1.4|2|-1
+310|4|262|0|0|tabuas_acacia|Escada de acácia|0,0.5,0,1,1,1;0,0,0,1,0.5,0.5|1|7|2|1|0|0|0|465|1.4|2|-1
+311|4|262|0|0|tabuas_acacia|Escada de acácia|0,0,0,1,0.5,1;0.5,0.5,0,1,1,1|1|7|3|0|0|0|0|465|1.4|2|-1
+312|4|262|0|0|tabuas_acacia|Escada de acácia|0,0.5,0,1,1,1;0.5,0,0,1,0.5,1|1|7|3|1|0|0|0|465|1.4|2|-1
+313|4|262|0|0|tabuas_acacia|Laje de acácia|0,0,0,1,0.5,1|2|7|0|0|0|0|0|466|1.4|2|-1
+314|4|262|0|0|tabuas_acacia|Laje de acácia|0,0.5,0,1,1,1|2|7|0|1|0|0|0|466|1.4|2|-1
+315|4|262|0|0|tabuas_acacia|Laje vertical de acácia|0,0,0.5,1,1,1|3|7|0|0|0|0|0|467|1.4|2|-1
+316|4|262|0|0|tabuas_acacia|Laje vertical de acácia|0,0,0,0.5,1,1|3|7|1|0|0|0|0|467|1.4|2|-1
+317|4|262|0|0|tabuas_acacia|Laje vertical de acácia|0,0,0,1,1,0.5|3|7|2|0|0|0|0|467|1.4|2|-1
+318|4|262|0|0|tabuas_acacia|Laje vertical de acácia|0.5,0,0,1,1,1|3|7|3|0|0|0|0|467|1.4|2|-1
+319|4|335|0|0|porta_acacia_baixo|Porta de acácia|0,0,0.8125,1,1,1|4|3|0|0|0|0|0|468|1.4|2|-1
+320|4|335|0|0|porta_acacia_baixo|Porta de acácia|0,0,0,0.1875,1,1|4|3|0|1|0|0|0|468|1.4|2|-1
+321|4|335|0|0|porta_acacia_baixo|Porta de acácia|0,0,0,0.1875,1,1|4|3|1|0|0|0|0|468|1.4|2|-1
+322|4|335|0|0|porta_acacia_baixo|Porta de acácia|0,0,0,1,1,0.1875|4|3|1|1|0|0|0|468|1.4|2|-1
+323|4|335|0|0|porta_acacia_baixo|Porta de acácia|0,0,0,1,1,0.1875|4|3|2|0|0|0|0|468|1.4|2|-1
+324|4|335|0|0|porta_acacia_baixo|Porta de acácia|0.8125,0,0,1,1,1|4|3|2|1|0|0|0|468|1.4|2|-1
+325|4|335|0|0|porta_acacia_baixo|Porta de acácia|0.8125,0,0,1,1,1|4|3|3|0|0|0|0|468|1.4|2|-1
+326|4|335|0|0|porta_acacia_baixo|Porta de acácia|0,0,0.8125,1,1,1|4|3|3|1|0|0|0|468|1.4|2|-1
+327|4|336|0|0|porta_acacia_cima|Porta de acácia|0,0,0.8125,1,1,1|4|3|0|0|1|0|0|468|1.4|2|-1
+328|4|336|0|0|porta_acacia_cima|Porta de acácia|0,0,0,0.1875,1,1|4|3|0|1|1|0|0|468|1.4|2|-1
+329|4|336|0|0|porta_acacia_cima|Porta de acácia|0,0,0,0.1875,1,1|4|3|1|0|1|0|0|468|1.4|2|-1
+330|4|336|0|0|porta_acacia_cima|Porta de acácia|0,0,0,1,1,0.1875|4|3|1|1|1|0|0|468|1.4|2|-1
+331|4|336|0|0|porta_acacia_cima|Porta de acácia|0,0,0,1,1,0.1875|4|3|2|0|1|0|0|468|1.4|2|-1
+332|4|336|0|0|porta_acacia_cima|Porta de acácia|0.8125,0,0,1,1,1|4|3|2|1|1|0|0|468|1.4|2|-1
+333|4|336|0|0|porta_acacia_cima|Porta de acácia|0.8125,0,0,1,1,1|4|3|3|0|1|0|0|468|1.4|2|-1
+334|4|336|0|0|porta_acacia_cima|Porta de acácia|0,0,0.8125,1,1,1|4|3|3|1|1|0|0|468|1.4|2|-1
+335|0|335|0|1|porta_acacia_baixo|Porta de acácia (textura de baixo)||0|0|0|0|0|0|0|0|1.0|2|-1
+336|0|336|0|1|porta_acacia_cima|Porta de acácia (textura de cima)||0|0|0|0|0|0|0|0|1.0|2|-1
+337|4|265|0|0|tabuas_bambu|Escada de bambu|0,0,0,1,0.5,1;0,0.5,0.5,1,1,1|1|8|0|0|0|0|0|469|1.4|2|-1
+338|4|265|0|0|tabuas_bambu|Escada de bambu|0,0.5,0,1,1,1;0,0,0.5,1,0.5,1|1|8|0|1|0|0|0|469|1.4|2|-1
+339|4|265|0|0|tabuas_bambu|Escada de bambu|0,0,0,1,0.5,1;0,0.5,0,0.5,1,1|1|8|1|0|0|0|0|469|1.4|2|-1
+340|4|265|0|0|tabuas_bambu|Escada de bambu|0,0.5,0,1,1,1;0,0,0,0.5,0.5,1|1|8|1|1|0|0|0|469|1.4|2|-1
+341|4|265|0|0|tabuas_bambu|Escada de bambu|0,0,0,1,0.5,1;0,0.5,0,1,1,0.5|1|8|2|0|0|0|0|469|1.4|2|-1
+342|4|265|0|0|tabuas_bambu|Escada de bambu|0,0.5,0,1,1,1;0,0,0,1,0.5,0.5|1|8|2|1|0|0|0|469|1.4|2|-1
+343|4|265|0|0|tabuas_bambu|Escada de bambu|0,0,0,1,0.5,1;0.5,0.5,0,1,1,1|1|8|3|0|0|0|0|469|1.4|2|-1
+344|4|265|0|0|tabuas_bambu|Escada de bambu|0,0.5,0,1,1,1;0.5,0,0,1,0.5,1|1|8|3|1|0|0|0|469|1.4|2|-1
+345|4|265|0|0|tabuas_bambu|Laje de bambu|0,0,0,1,0.5,1|2|8|0|0|0|0|0|470|1.4|2|-1
+346|4|265|0|0|tabuas_bambu|Laje de bambu|0,0.5,0,1,1,1|2|8|0|1|0|0|0|470|1.4|2|-1
+347|4|265|0|0|tabuas_bambu|Laje vertical de bambu|0,0,0.5,1,1,1|3|8|0|0|0|0|0|471|1.4|2|-1
+348|4|265|0|0|tabuas_bambu|Laje vertical de bambu|0,0,0,0.5,1,1|3|8|1|0|0|0|0|471|1.4|2|-1
+349|4|265|0|0|tabuas_bambu|Laje vertical de bambu|0,0,0,1,1,0.5|3|8|2|0|0|0|0|471|1.4|2|-1
+350|4|265|0|0|tabuas_bambu|Laje vertical de bambu|0.5,0,0,1,1,1|3|8|3|0|0|0|0|471|1.4|2|-1
+351|4|367|0|0|porta_bambu_baixo|Porta de bambu|0,0,0.8125,1,1,1|4|4|0|0|0|0|0|472|1.4|2|-1
+352|4|367|0|0|porta_bambu_baixo|Porta de bambu|0,0,0,0.1875,1,1|4|4|0|1|0|0|0|472|1.4|2|-1
+353|4|367|0|0|porta_bambu_baixo|Porta de bambu|0,0,0,0.1875,1,1|4|4|1|0|0|0|0|472|1.4|2|-1
+354|4|367|0|0|porta_bambu_baixo|Porta de bambu|0,0,0,1,1,0.1875|4|4|1|1|0|0|0|472|1.4|2|-1
+355|4|367|0|0|porta_bambu_baixo|Porta de bambu|0,0,0,1,1,0.1875|4|4|2|0|0|0|0|472|1.4|2|-1
+356|4|367|0|0|porta_bambu_baixo|Porta de bambu|0.8125,0,0,1,1,1|4|4|2|1|0|0|0|472|1.4|2|-1
+357|4|367|0|0|porta_bambu_baixo|Porta de bambu|0.8125,0,0,1,1,1|4|4|3|0|0|0|0|472|1.4|2|-1
+358|4|367|0|0|porta_bambu_baixo|Porta de bambu|0,0,0.8125,1,1,1|4|4|3|1|0|0|0|472|1.4|2|-1
+359|4|368|0|0|porta_bambu_cima|Porta de bambu|0,0,0.8125,1,1,1|4|4|0|0|1|0|0|472|1.4|2|-1
+360|4|368|0|0|porta_bambu_cima|Porta de bambu|0,0,0,0.1875,1,1|4|4|0|1|1|0|0|472|1.4|2|-1
+361|4|368|0|0|porta_bambu_cima|Porta de bambu|0,0,0,0.1875,1,1|4|4|1|0|1|0|0|472|1.4|2|-1
+362|4|368|0|0|porta_bambu_cima|Porta de bambu|0,0,0,1,1,0.1875|4|4|1|1|1|0|0|472|1.4|2|-1
+363|4|368|0|0|porta_bambu_cima|Porta de bambu|0,0,0,1,1,0.1875|4|4|2|0|1|0|0|472|1.4|2|-1
+364|4|368|0|0|porta_bambu_cima|Porta de bambu|0.8125,0,0,1,1,1|4|4|2|1|1|0|0|472|1.4|2|-1
+365|4|368|0|0|porta_bambu_cima|Porta de bambu|0.8125,0,0,1,1,1|4|4|3|0|1|0|0|472|1.4|2|-1
+366|4|368|0|0|porta_bambu_cima|Porta de bambu|0,0,0.8125,1,1,1|4|4|3|1|1|0|0|472|1.4|2|-1
+367|0|367|0|1|porta_bambu_baixo|Porta de bambu (textura de baixo)||0|0|0|0|0|0|0|0|1.0|2|-1
+368|0|368|0|1|porta_bambu_cima|Porta de bambu (textura de cima)||0|0|0|0|0|0|0|0|1.0|2|-1
+369|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0,0,1,0.5,1;0,0.5,0.5,1,1,1|1|9|0|0|0|0|0|473|1.4|2|-1
+370|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0.5,0,1,1,1;0,0,0.5,1,0.5,1|1|9|0|1|0|0|0|473|1.4|2|-1
+371|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0,0,1,0.5,1;0,0.5,0,0.5,1,1|1|9|1|0|0|0|0|473|1.4|2|-1
+372|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0.5,0,1,1,1;0,0,0,0.5,0.5,1|1|9|1|1|0|0|0|473|1.4|2|-1
+373|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0,0,1,0.5,1;0,0.5,0,1,1,0.5|1|9|2|0|0|0|0|473|1.4|2|-1
+374|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0.5,0,1,1,1;0,0,0,1,0.5,0.5|1|9|2|1|0|0|0|473|1.4|2|-1
+375|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0,0,1,0.5,1;0.5,0.5,0,1,1,1|1|9|3|0|0|0|0|473|1.4|2|-1
+376|4|241|0|0|tabuas_cerejeira|Escada de cerejeira|0,0.5,0,1,1,1;0.5,0,0,1,0.5,1|1|9|3|1|0|0|0|473|1.4|2|-1
+377|4|241|0|0|tabuas_cerejeira|Laje de cerejeira|0,0,0,1,0.5,1|2|9|0|0|0|0|0|474|1.4|2|-1
+378|4|241|0|0|tabuas_cerejeira|Laje de cerejeira|0,0.5,0,1,1,1|2|9|0|1|0|0|0|474|1.4|2|-1
+379|4|241|0|0|tabuas_cerejeira|Laje vertical de cerejeira|0,0,0.5,1,1,1|3|9|0|0|0|0|0|475|1.4|2|-1
+380|4|241|0|0|tabuas_cerejeira|Laje vertical de cerejeira|0,0,0,0.5,1,1|3|9|1|0|0|0|0|475|1.4|2|-1
+381|4|241|0|0|tabuas_cerejeira|Laje vertical de cerejeira|0,0,0,1,1,0.5|3|9|2|0|0|0|0|475|1.4|2|-1
+382|4|241|0|0|tabuas_cerejeira|Laje vertical de cerejeira|0.5,0,0,1,1,1|3|9|3|0|0|0|0|475|1.4|2|-1
+383|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0,0,0.8125,1,1,1|4|5|0|0|0|0|0|476|1.4|2|-1
+384|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0,0,0,0.1875,1,1|4|5|0|1|0|0|0|476|1.4|2|-1
+385|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0,0,0,0.1875,1,1|4|5|1|0|0|0|0|476|1.4|2|-1
+386|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0,0,0,1,1,0.1875|4|5|1|1|0|0|0|476|1.4|2|-1
+387|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0,0,0,1,1,0.1875|4|5|2|0|0|0|0|476|1.4|2|-1
+388|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0.8125,0,0,1,1,1|4|5|2|1|0|0|0|476|1.4|2|-1
+389|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0.8125,0,0,1,1,1|4|5|3|0|0|0|0|476|1.4|2|-1
+390|4|399|0|0|porta_cerejeira_baixo|Porta de cerejeira|0,0,0.8125,1,1,1|4|5|3|1|0|0|0|476|1.4|2|-1
+391|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0,0,0.8125,1,1,1|4|5|0|0|1|0|0|476|1.4|2|-1
+392|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0,0,0,0.1875,1,1|4|5|0|1|1|0|0|476|1.4|2|-1
+393|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0,0,0,0.1875,1,1|4|5|1|0|1|0|0|476|1.4|2|-1
+394|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0,0,0,1,1,0.1875|4|5|1|1|1|0|0|476|1.4|2|-1
+395|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0,0,0,1,1,0.1875|4|5|2|0|1|0|0|476|1.4|2|-1
+396|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0.8125,0,0,1,1,1|4|5|2|1|1|0|0|476|1.4|2|-1
+397|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0.8125,0,0,1,1,1|4|5|3|0|1|0|0|476|1.4|2|-1
+398|4|400|0|0|porta_cerejeira_cima|Porta de cerejeira|0,0,0.8125,1,1,1|4|5|3|1|1|0|0|476|1.4|2|-1
+399|0|399|0|1|porta_cerejeira_baixo|Porta de cerejeira (textura de baixo)||0|0|0|0|0|0|0|0|1.0|2|-1
+400|0|400|0|1|porta_cerejeira_cima|Porta de cerejeira (textura de cima)||0|0|0|0|0|0|0|0|1.0|2|-1
+@item|461|273
+@item|462|281
+@item|463|283
+@item|464|287
+@item|465|305
+@item|466|313
+@item|467|315
+@item|468|319
+@item|469|337
+@item|470|345
+@item|471|347
+@item|472|351
+@item|473|369
+@item|474|377
+@item|475|379
+@item|476|383

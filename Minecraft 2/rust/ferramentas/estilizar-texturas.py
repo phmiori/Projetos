@@ -723,6 +723,7 @@ NEW_SOLIDS = {
     "tronco_acacia": ("log", "acacia"), "folhas_acacia": ("leaves", "acacia"), "tabuas_acacia": ("planks", "acacia"),
     "tabuas_bambu": ("planks", C(0.86, 0.76, 0.38)), "musgo_palido": ("moss", C(0.6, 0.64, 0.58)),
     "lama": ("mud", C(0.27, 0.23, 0.22)),
+    "cerne": ("heart", "palido"),
 }
 NEW_PLANTS = {"grama_seca", "bambu", "arbusto_vagalumes", "flores_silvestres", "cipo", "muda_palida", "muda_acacia"}
 
@@ -842,6 +843,24 @@ def new_faces(name):
     elif kind == "moss":
         for f in CELLS:
             out[f] = rgba(grass_top(rng_for(name, f), what))
+    elif kind == "heart":
+        # o Cerne: tronco pálido com uma rachadura que brilha laranja (olhos e boca) em cada lado
+        bark_c, core, _, _ = WOODS[what]
+        for f in SIDES:
+            col = bark(rng_for("tronco_palido", f), bark_c, "oak")
+            glow, dark = C(1.0, 0.55, 0.12), C(0.12, 0.08, 0.06)
+            for ex in (22, 42):
+                m = (np.abs(xx - ex) < 5) & (np.abs(yy - 26) < 2.5 - np.abs(xx - ex) * 0.25)
+                col[(np.abs(xx - ex) < 6.5) & (np.abs(yy - 26) < 4)] = dark
+                col[m] = glow
+            mouth = (np.abs(xx - 32) < 11) & (np.abs(yy - 42 - np.sin(xx * 0.9) * 1.2) < 1.2)
+            col[(np.abs(xx - 32) < 12) & (np.abs(yy - 42) < 3.2)] = dark
+            col[mouth] = glow * 0.9
+            out[f] = rgba(col)
+        for f in ("top", "bottom"):
+            r_ = rings(rng_for(name, f), core, bark_c)
+            r_[np.hypot(xx - 31.5, yy - 31.5) < 6] = C(1.0, 0.55, 0.12)
+            out[f] = rgba(r_)
     elif kind == "mud":
         for f in CELLS:
             d = dirt(rng_for(name, f), what)
