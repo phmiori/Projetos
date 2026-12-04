@@ -4,66 +4,71 @@
 use std::sync::OnceLock;
 
 // ids usados pelo gerador de mundo (os mesmos do Block.java)
-pub const AIR: u8 = 0;
-pub const GRASS: u8 = 1;
-pub const DIRT: u8 = 2;
-pub const STONE: u8 = 3;
-pub const SAND: u8 = 5;
-pub const LOG: u8 = 6;
-pub const LEAVES: u8 = 7;
-pub const SNOW: u8 = 10;
-pub const WATER: u8 = 11;
-pub const COAL_ORE: u8 = 12;
-pub const IRON_ORE: u8 = 13;
-pub const GOLD_ORE: u8 = 14;
-pub const CRYSTAL_ORE: u8 = 15;
-pub const GRAVEL: u8 = 16;
-pub const SANDSTONE: u8 = 17;
-pub const TORCH: u8 = 19;
-pub const TABLE: u8 = 20;
-pub const FURNACE: u8 = 21;
-pub const BIRCH_LOG: u8 = 22;
-pub const BIRCH_LEAVES: u8 = 23;
-pub const CACTUS: u8 = 24;
-pub const TALL_GRASS: u8 = 25;
-pub const FLOWER_YELLOW: u8 = 26;
-pub const FLOWER_RED: u8 = 27;
-pub const ICE: u8 = 28;
-pub const LAVA: u8 = 29;
-pub const WOOL: u8 = 30;
-pub const BEDROCK: u8 = 34;
-pub const WATER_FLOW: u8 = 35; // 35..41
-pub const BED: u8 = 162;
-pub const CHEST: u8 = 165;
-pub const FURNACE_LIT: u8 = 170;
-pub const PACKED_ICE: u8 = 216;
-pub const BLUE_ICE: u8 = 217;
-pub const ICICLE: u8 = 218;
-pub const GLASS: u8 = 18;
-pub const FARMLAND: u8 = 166;
+/// Id de bloco. Era u8 (256 blocos, todos usados); desde o formato v3 dos mundos são 2 bytes.
+pub type Block = u16;
+/// Quantos ids de bloco a tabela comporta.
+pub const MAX_BLOCKS: usize = 1024;
+
+pub const AIR: Block = 0;
+pub const GRASS: Block = 1;
+pub const DIRT: Block = 2;
+pub const STONE: Block = 3;
+pub const SAND: Block = 5;
+pub const LOG: Block = 6;
+pub const LEAVES: Block = 7;
+pub const SNOW: Block = 10;
+pub const WATER: Block = 11;
+pub const COAL_ORE: Block = 12;
+pub const IRON_ORE: Block = 13;
+pub const GOLD_ORE: Block = 14;
+pub const CRYSTAL_ORE: Block = 15;
+pub const GRAVEL: Block = 16;
+pub const SANDSTONE: Block = 17;
+pub const TORCH: Block = 19;
+pub const TABLE: Block = 20;
+pub const FURNACE: Block = 21;
+pub const BIRCH_LOG: Block = 22;
+pub const BIRCH_LEAVES: Block = 23;
+pub const CACTUS: Block = 24;
+pub const TALL_GRASS: Block = 25;
+pub const FLOWER_YELLOW: Block = 26;
+pub const FLOWER_RED: Block = 27;
+pub const ICE: Block = 28;
+pub const LAVA: Block = 29;
+pub const WOOL: Block = 30;
+pub const BEDROCK: Block = 34;
+pub const WATER_FLOW: Block = 35; // 35..41
+pub const BED: Block = 162;
+pub const CHEST: Block = 165;
+pub const FURNACE_LIT: Block = 170;
+pub const PACKED_ICE: Block = 216;
+pub const BLUE_ICE: Block = 217;
+pub const ICICLE: Block = 218;
+pub const GLASS: Block = 18;
+pub const FARMLAND: Block = 166;
 // blocos da atualização das vilas (só na versão Rust)
-pub const SUGAR_CANE: u8 = 228;
-pub const PUMPKIN: u8 = 229;
-pub const MELON: u8 = 230;
-pub const COPPER_ORE: u8 = 231;
-pub const EMERALD_ORE: u8 = 232;
+pub const SUGAR_CANE: Block = 228;
+pub const PUMPKIN: Block = 229;
+pub const MELON: Block = 230;
+pub const COPPER_ORE: Block = 231;
+pub const EMERALD_ORE: Block = 232;
 // cristais de gemas (rubi, safira e ametista), que nascem nas paredes, no chão e no teto das cavernas, e os
 // blocos delas (os ids eram dos minérios de gemas; o nome no código ficou)
-pub const RUBY_ORE: u8 = 250;
-pub const SAPPHIRE_ORE: u8 = 251;
-pub const AMETHYST_ORE: u8 = 252;
-pub const DEEPSLATE: u8 = 233;
-pub const GRANITE: u8 = 234;
-pub const DIORITE: u8 = 235;
-pub const ANDESITE: u8 = 236;
-pub const CHERRY_LOG: u8 = 239;
-pub const CHERRY_LEAVES: u8 = 240;
-pub const CHERRY_PLANKS: u8 = 241;
-pub const CHERRY_SAPLING: u8 = 242;
-pub const LADDER: u8 = 243;
-pub const PATH: u8 = 247;
-pub const BELL: u8 = 248;
-pub const HAY: u8 = 249;
+pub const RUBY_ORE: Block = 250;
+pub const SAPPHIRE_ORE: Block = 251;
+pub const AMETHYST_ORE: Block = 252;
+pub const DEEPSLATE: Block = 233;
+pub const GRANITE: Block = 234;
+pub const DIORITE: Block = 235;
+pub const ANDESITE: Block = 236;
+pub const CHERRY_LOG: Block = 239;
+pub const CHERRY_LEAVES: Block = 240;
+pub const CHERRY_PLANKS: Block = 241;
+pub const CHERRY_SAPLING: Block = 242;
+pub const LADDER: Block = 243;
+pub const PATH: Block = 247;
+pub const BELL: Block = 248;
+pub const HAY: Block = 249;
 pub const K_LADDER: u8 = 8;
 
 pub const CUBE: u8 = 0;
@@ -114,7 +119,11 @@ pub const M_PLANT: i32 = 4;
 pub struct Table {
     pub blocks: Vec<Info>,
     /// itens que colocam blocos de id 200+ (o gelo do campo de gelo): item -> bloco
-    pub placers: Vec<(i32, u8)>,
+    pub placers: Vec<(i32, Block)>,
+    /// lugar de cada textura no atlas (índice = id do bloco dono da textura; u16::MAX = não usada)
+    pub slots: Vec<u16>,
+    /// quantas texturas diferentes os blocos usam (o atlas tem 6 camadas por textura)
+    pub slot_count: usize,
 }
 
 static BLOCKS: OnceLock<Table> = OnceLock::new();
@@ -122,7 +131,7 @@ static BLOCKS: OnceLock<Table> = OnceLock::new();
 pub fn table() -> &'static Table {
     BLOCKS.get_or_init(|| {
         let text = include_str!("../dados/blocos.txt");
-        let mut blocks = vec![Info::default(); 256];
+        let mut blocks = vec![Info::default(); MAX_BLOCKS];
         let mut placers = Vec::new();
         for line in text.lines() {
             if line.starts_with('#') || line.trim().is_empty() {
@@ -176,11 +185,27 @@ pub fn table() -> &'static Table {
                     }
                 }
             }
-            if id < 256 {
+            if id < MAX_BLOCKS {
                 blocks[id] = info;
             }
         }
-        Table { blocks, placers }
+        // as texturas usadas (a do bloco e as das caixas), cada uma uma vez, na ordem dos ids
+        let mut used = vec![false; MAX_BLOCKS];
+        for b in blocks.iter().filter(|b| !b.name.is_empty()) {
+            used[b.texture as usize] = true;
+            for (_, t) in &b.boxes {
+                used[*t as usize] = true;
+            }
+        }
+        let mut slots = vec![u16::MAX; MAX_BLOCKS];
+        let mut slot_count = 0;
+        for (t, u) in used.iter().enumerate() {
+            if *u {
+                slots[t] = slot_count as u16;
+                slot_count += 1;
+            }
+        }
+        Table { blocks, placers, slots, slot_count }
     })
 }
 
@@ -190,25 +215,37 @@ pub fn count() -> usize {
     t.blocks.iter().rposition(|b| !b.name.is_empty()).map(|i| i + 1).unwrap_or(0)
 }
 
+/// Primeira camada do atlas (face 0) da textura `t` (o id do bloco dono dela, como `texture()` devolve).
 #[inline]
-pub fn shape(b: u8) -> u8 {
+pub fn tex_base(t: u16) -> i32 {
+    let s = table().slots[t as usize];
+    if s == u16::MAX { 0 } else { s as i32 * 6 }
+}
+
+/// Camadas de faces de blocos no atlas (depois delas vêm as amostras dos modelos e os minérios na ardósia).
+pub fn tex_layers() -> usize {
+    table().slot_count * 6
+}
+
+#[inline]
+pub fn shape(b: Block) -> u8 {
     table().blocks[b as usize].shape
 }
 #[inline]
-pub fn texture(b: u8) -> u16 {
+pub fn texture(b: Block) -> u16 {
     table().blocks[b as usize].texture
 }
 #[inline]
-pub fn light(b: u8) -> u8 {
+pub fn light(b: Block) -> u8 {
     table().blocks[b as usize].light
 }
 #[inline]
-pub fn is_water(b: u8) -> bool {
+pub fn is_water(b: Block) -> bool {
     b == WATER || (WATER_FLOW..WATER_FLOW + 7).contains(&b)
 }
 /// 0 = fonte, 1..7 = água corrente, -1 = não é água.
 #[inline]
-pub fn water_level(b: u8) -> i32 {
+pub fn water_level(b: Block) -> i32 {
     if b == WATER {
         0
     } else if (WATER_FLOW..WATER_FLOW + 7).contains(&b) {
@@ -218,28 +255,28 @@ pub fn water_level(b: u8) -> i32 {
     }
 }
 #[inline]
-pub fn opaque_cube(b: u8) -> bool {
+pub fn opaque_cube(b: Block) -> bool {
     b != AIR && shape(b) == CUBE
 }
 #[inline]
-pub fn is_leaves(b: u8) -> bool {
+pub fn is_leaves(b: Block) -> bool {
     b == LEAVES || b == BIRCH_LEAVES || b == CHERRY_LEAVES
 }
 
 #[inline]
-pub fn info(b: u8) -> &'static Info {
+pub fn info(b: Block) -> &'static Info {
     &table().blocks[b as usize]
 }
 
 /// Cristal de rubi, safira ou ametista (preso na pedra; a água e os blocos colocados não o tiram do lugar).
 #[inline]
-pub fn is_crystal(b: u8) -> bool {
+pub fn is_crystal(b: Block) -> bool {
     (RUBY_ORE..=AMETHYST_ORE).contains(&b)
 }
 
 /// Tem colisão (o jogador não atravessa): tudo menos ar, líquidos e plantas/tochas.
 #[inline]
-pub fn solid(b: u8) -> bool {
+pub fn solid(b: Block) -> bool {
     b != AIR && shape(b) != LIQUID && shape(b) != CROSS
 }
 
@@ -247,24 +284,25 @@ pub const K_STAIR: u8 = 1;
 pub const K_SLAB: u8 = 2;
 pub const K_VSLAB: u8 = 3;
 pub const K_DOOR: u8 = 4;
-pub const WALL_TORCH_BASE: u8 = 132;
+pub const WALL_TORCH_BASE: Block = 132;
 /// Bloco inteiro de cada material de escada/laje (Block.SHAPE_MATS do Java).
-pub const SHAPE_MATS: [u8; 6] = [8, 4, 31, 9, 17, 171];
+pub const SHAPE_MATS: [Block; 6] = [8, 4, 31, 9, 17, 171];
 pub const DIR_X: [i32; 4] = [0, -1, 0, 1];
 pub const DIR_Z: [i32; 4] = [1, 0, -1, 0];
 
 /// A variante de um tipo de peça (escada, laje, porta...) com estes detalhes; procura na tabela do Java.
-pub fn variant(kind: u8, mat: u8, face: u8, flag: u8, half: u8) -> u8 {
+pub fn variant(kind: u8, mat: u8, face: u8, flag: u8, half: u8) -> Block {
     table()
         .blocks
         .iter()
         .position(|i| i.kind == kind && i.mat == mat && i.face == face && i.flag == flag && i.half == half && !i.name.is_empty())
-        .map(|i| i as u8)
+        .map(|i| i as Block)
         .unwrap_or(AIR)
 }
 
 /// Duas lajes de materiais diferentes no mesmo bloco (Block.mixedSlab do Java).
-pub fn mixed_slab(lower: u8, upper: u8) -> u8 {
+pub fn mixed_slab(lower: u8, upper: u8) -> Block {
+    let (lower, upper) = (lower as Block, upper as Block);
     if lower < 5 && upper < 5 {
         136 + lower * 5 + upper
     } else {
@@ -285,15 +323,15 @@ pub fn facing_from_yaw(yaw: f64) -> u8 {
 }
 
 /// O bloco que um item coloca (o próprio id para blocos; os itens 400+ colocam o gelo), ou 0.
-pub fn block_of_item(item: i32) -> u8 {
+pub fn block_of_item(item: i32) -> Block {
     if item > 0 && item < 200 && (item as usize) < count() {
-        return item as u8;
+        return item as Block;
     }
     table().placers.iter().find(|p| p.0 == item).map_or(AIR, |p| p.1)
 }
 
 /// O item que se pega com o botão do meio num bloco (variantes viram a forma de item).
-pub fn item_for_block(b: u8) -> i32 {
+pub fn item_for_block(b: Block) -> i32 {
     let i = info(b);
     if i.item_form {
         return b as i32;

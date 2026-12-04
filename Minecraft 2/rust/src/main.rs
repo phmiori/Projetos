@@ -257,7 +257,7 @@ impl Gl {
 /// Os pedaços carregados, vistos como um mundo só (para a física).
 struct Loaded<'a>(&'a HashMap<(i32, i32), Arc<Chunk>>);
 impl physics::Blocks for Loaded<'_> {
-    fn get(&self, x: i32, y: i32, z: i32) -> u8 {
+    fn get(&self, x: i32, y: i32, z: i32) -> block::Block {
         if !(0..world::SY).contains(&y) {
             return block::AIR;
         }
@@ -1269,7 +1269,7 @@ fn compare(path: &str) -> ! {
         let java = &data[p..p + world::CLASSIC_VOLUME];
         p += world::CLASSIC_VOLUME;
         let c = gen.generate(cx, cz);
-        let blocks: Vec<u8> = c.blocks.chunks(world::SY as usize).flat_map(|col| col[..world::CLASSIC_SY as usize].iter().copied()).collect();
+        let blocks: Vec<u8> = c.blocks.chunks(world::SY as usize).flat_map(|col| col[..world::CLASSIC_SY as usize].iter().map(|&b| b as u8)).collect();
         let d = blocks.iter().zip(java).filter(|(a, b)| a != b).count();
         if d > 0 {
             diff_chunks += 1;
@@ -1897,7 +1897,7 @@ fn main() {
                                 game.set(px + x, y0, pz + z, block::STONE, 0);
                             }
                         }
-                        let crops = [167u8, 168, 169, 219, 220, 221, 222, 223, 224, 225, 226, 227];
+                        let crops: [block::Block; 12] = [167, 168, 169, 219, 220, 221, 222, 223, 224, 225, 226, 227];
                         for (i, c) in crops.iter().enumerate() {
                             let x = px - 6 + i as i32;
                             game.set(x, y0, pz + 2, block::FARMLAND, 0);

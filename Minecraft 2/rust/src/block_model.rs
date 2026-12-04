@@ -190,7 +190,7 @@ fn spots(x: i32, y: i32, z: i32) -> [(i32, i32); 4] {
 }
 
 /// O modelo do bloco `b` na posição (x, y, z) do mundo, ou None se ele é desenhado do jeito normal.
-pub fn parts(b: u8, x: i32, y: i32, z: i32) -> Option<Vec<MBox>> {
+pub fn parts(b: Block, x: i32, y: i32, z: i32) -> Option<Vec<MBox>> {
     let mut v = Vec::with_capacity(32);
     let rnd = |k: u32| hash(x, y, z, k);
     match b {
@@ -202,7 +202,7 @@ pub fn parts(b: u8, x: i32, y: i32, z: i32) -> Option<Vec<MBox>> {
         }
         _ if (WALL_TORCH_BASE..WALL_TORCH_BASE + 4).contains(&b) => {
             // presa na parede (em +z no modelo) e inclinada para fora
-            let f = b - WALL_TORCH_BASE;
+            let f = (b - WALL_TORCH_BASE) as u8;
             v.push(turn(MBox { lean: [0, -3], ..bx([7, 3, 12], [9, 11, 14], STICK) }, f));
             v.push(turn(MBox { glow: true, ..bx([7, 11, 9], [9, 13, 11], EMBER) }, f));
             v.push(turn(MBox { glow: true, ..bx([7, 13, 9], [9, 14, 11], FLAME) }, f));
@@ -210,7 +210,7 @@ pub fn parts(b: u8, x: i32, y: i32, z: i32) -> Option<Vec<MBox>> {
             v.push(turn(bx([6, 4, 14], [10, 6, 16], STICK), f));
         }
         _ if (LADDER..LADDER + 4).contains(&b) => {
-            let f = b - LADDER;
+            let f = (b - LADDER) as u8;
             for x0 in [1, 13] {
                 v.push(turn(bx([x0, 0, 14], [x0 + 2, 16, 16], LADDER_WOOD), f));
             }
@@ -365,7 +365,7 @@ pub fn crystal_attach(opaque: impl Fn(i32, i32, i32) -> bool) -> u8 {
 /// Cristais de gema, como os pepinos-do-mar: o bloco guarda 1 a 3 cristais (`count`). 1 = um cristalzinho,
 /// 2 = um grupinho de três, 3 = um grupo de cinco, maiores. Cada prisma tem corpo, ombro mais fino e ponta clara
 /// que brilha. São feitos em pé (no chão) e depois virados para o teto ou para a parede (lado `attach`).
-pub fn crystal(b: u8, x: i32, y: i32, z: i32, attach: u8, count: u8) -> Vec<MBox> {
+pub fn crystal(b: Block, x: i32, y: i32, z: i32, attach: u8, count: u8) -> Vec<MBox> {
     let (body, tip) = match b {
         RUBY_ORE => (RUBY, RUBY_LIGHT),
         SAPPHIRE_ORE => (SAPPHIRE, SAPPHIRE_LIGHT),

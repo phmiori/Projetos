@@ -2,7 +2,7 @@
 //! (até 4 blocos; sem desnível, espalha até 7 blocos perdendo altura) e seca quando perde a fonte.
 //! Só as células perto de onde algo mudou são olhadas.
 
-use crate::block::{self, AIR, CROSS};
+use crate::block::{self, Block, AIR, CROSS};
 use crate::world::SY;
 use crate::Game;
 
@@ -10,13 +10,13 @@ const HX: [i32; 4] = [1, -1, 0, 0];
 const HZ: [i32; 4] = [0, 0, 1, -1]; // h ^ 1 = o lado oposto
 
 /// Ar, plantas e tochas: a água ocupa o lugar (e leva as plantas embora).
-fn flowable(b: u8) -> bool {
+fn flowable(b: Block) -> bool {
     b == AIR || (block::shape(b) == CROSS && !block::is_crystal(b))
 }
 
 /// Bloco de água do nível dado (0 = fonte, 1..7 = corrente).
-fn water_of_level(l: i32) -> u8 {
-    if l <= 0 { block::WATER } else { block::WATER_FLOW + (l - 1) as u8 }
+fn water_of_level(l: i32) -> Block {
+    if l <= 0 { block::WATER } else { block::WATER_FLOW + (l - 1) as Block }
 }
 
 impl Game {

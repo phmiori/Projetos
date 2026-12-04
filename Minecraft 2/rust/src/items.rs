@@ -168,7 +168,7 @@ pub fn damage(id: i32) -> f64 {
 }
 
 /// Velocidade de quebrar o bloco com o item na mão, e se o bloco dá algo (Items.mining do Java).
-pub fn mining(id: i32, b: u8) -> (f64, bool) {
+pub fn mining(id: i32, b: block::Block) -> (f64, bool) {
     let bi = block::info(b);
     let (mat, need) = (bi.material, bi.tier);
     let mut speed = 1.0;
@@ -193,7 +193,7 @@ pub fn mining(id: i32, b: u8) -> (f64, bool) {
 }
 
 /// O item que coloca um bloco de id 200 ou mais.
-pub fn item_of(b: u8) -> i32 {
+pub fn item_of(b: block::Block) -> i32 {
     block::table().placers.iter().find(|p| p.1 == b).map_or(0, |p| p.0)
 }
 
@@ -329,7 +329,7 @@ pub fn match_recipe(grid: &[i32], size: usize) -> Option<&'static Recipe> {
 
 /// Tudo o que aparece na paleta do criativo: os blocos (só a forma de item), o gelo e depois os itens.
 pub fn palette() -> Vec<i32> {
-    let mut l: Vec<i32> = (1..block::count()).filter(|&b| block::info(b as u8).item_form && b < 200).map(|b| b as i32).collect();
+    let mut l: Vec<i32> = (1..block::count()).filter(|&b| block::info(b as block::Block).item_form && b < 200).map(|b| b as i32).collect();
     l.extend(block::table().placers.iter().map(|p| p.0));
     l.extend(tables().order.iter().cloned());
     l

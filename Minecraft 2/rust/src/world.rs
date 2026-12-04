@@ -49,7 +49,7 @@ fn from_classic(i: usize) -> usize {
 pub struct Chunk {
     pub cx: i32,
     pub cz: i32,
-    pub blocks: Vec<u8>,
+    pub blocks: Vec<Block>,
     /// y do bloco mais alto que tapa a luz em cada coluna (lx*16+lz), -1 se nenhum
     pub sky_top: [i8; 256],
     /// direção dos blocos que têm frente (fornalha, baú...): índice -> 0..3
@@ -127,13 +127,20 @@ impl Chunk {
         self.sky_top[(lx * 16 + lz) as usize] = y as i8;
     }
 
+    /// Tem algum bloco de id 256 ou mais (só cabe no formato v3, que o Java não lê)?
+    pub fn needs_v3(&self) -> bool {
+        self.blocks.iter().any(|&b| b > 255)
+    }
+
     /// Grava o pedaço (gzip: versão, direções, blocos). Se nada passa de 64 de altura, sai no formato do
-    /// Chunk.toBytes do Java (versão 1); os mundos fundos usam a versão 2, com os 128 de altura.
+    /// Chunk.toBytes do Java (versão 1); os mundos fundos usam a versão 2, com os 128 de altura. Com blocos
+    /// novos (id 256+), a versão 3: igual à 2, mas cada bloco em 2 bytes (big-endian).
     pub fn to_bytes(&self) -> Vec<u8> {
         use std::io::Write;
-        let classic = self.blocks.chunks(SY as usize).all(|col| col[CLASSIC_SY as usize..].iter().all(|&b| b == AIR));
-        let mut raw = Vec::with_capacity(VOLUME + 16);
-        raw.push(if classic { 1u8 } else { 2u8 });
+        let wide = self.needs_v3();
+        let classic = !wide && self.blocks.chunks(SY as usize).all(|col| col[CLASSIC_SY as usize..].iter().all(|&b| b == AIR));
+        let mut raw = Vec::with_capacity(VOLUME * if wide { 2 } else { 1 } + 16);
+        raw.push(if wide { 3u8 } else if classic { 1u8 } else { 2u8 });
         let rots: Vec<(usize, u8)> = self.rot.iter().filter(|(i, r)| **r != 0 && (!classic || coords(**i as usize).1 < CLASSIC_SY)).map(|(i, r)| (*i as usize, *r)).collect();
         raw.extend_from_slice(&(rots.len() as i32).to_be_bytes());
         for (i, r) in rots {
@@ -146,26 +153,32 @@ impl Chunk {
             raw.extend_from_slice(&(i as u16).to_be_bytes());
             raw.push(r);
         }
-        if classic {
+        if wide {
+            for &b in &self.blocks {
+                raw.extend_from_slice(&b.to_be_bytes());
+            }
+        } else if classic {
             for col in self.blocks.chunks(SY as usize) {
-                raw.extend_from_slice(&col[..CLASSIC_SY as usize]);
+                raw.extend(col[..CLASSIC_SY as usize].iter().map(|&b| b as u8));
             }
         } else {
-            raw.extend_from_slice(&self.blocks);
+            raw.extend(self.blocks.iter().map(|&b| b as u8));
         }
         let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
         enc.write_all(&raw).unwrap();
         enc.finish().unwrap()
     }
 
-    /// Lê um pedaço salvo (worlds/<mundo>/chunks/cx_cz.dat), do Java (versão 1) ou de um mundo fundo (versão 2).
+    /// Lê um pedaço salvo (worlds/<mundo>/chunks/cx_cz.dat), do Java (versão 1), de um mundo fundo (versão 2) ou
+    /// com blocos novos (versão 3, blocos em 2 bytes).
     pub fn from_bytes(cx: i32, cz: i32, data: &[u8]) -> Option<Chunk> {
         use std::io::Read;
         let mut raw = Vec::new();
         flate2::read::GzDecoder::new(data).read_to_end(&mut raw).ok()?;
-        let classic = match raw.first() {
-            Some(1) => true,
-            Some(2) => false,
+        let (classic, wide) = match raw.first() {
+            Some(1) => (true, false),
+            Some(2) => (false, false),
+            Some(3) => (false, true),
             _ => return None,
         };
         let volume = if classic { CLASSIC_VOLUME } else { VOLUME };
@@ -183,13 +196,27 @@ impl Chunk {
                 c.rot.insert(if classic { from_classic(i) } else { i } as u16, r);
             }
         }
-        let blocks = raw.get(p..p + volume)?;
-        if classic {
-            for (col, old) in c.blocks.chunks_mut(SY as usize).zip(blocks.chunks(CLASSIC_SY as usize)) {
-                col[..CLASSIC_SY as usize].copy_from_slice(old);
+        if wide {
+            let blocks = raw.get(p..p + volume * 2)?;
+            for (b, two) in c.blocks.iter_mut().zip(blocks.chunks_exact(2)) {
+                *b = u16::from_be_bytes([two[0], two[1]]);
+            }
+            if c.blocks.iter().any(|&b| b as usize >= MAX_BLOCKS) {
+                return None;
             }
         } else {
-            c.blocks.copy_from_slice(blocks);
+            let blocks = raw.get(p..p + volume)?;
+            if classic {
+                for (col, old) in c.blocks.chunks_mut(SY as usize).zip(blocks.chunks(CLASSIC_SY as usize)) {
+                    for (b, &o) in col[..CLASSIC_SY as usize].iter_mut().zip(old) {
+                        *b = o as Block;
+                    }
+                }
+            } else {
+                for (b, &o) in c.blocks.iter_mut().zip(blocks) {
+                    *b = o as Block;
+                }
+            }
         }
         c.from_store = true;
         Some(c)
@@ -321,7 +348,7 @@ impl Generator {
     }
 
     /// Coluna (x, z): pedra, minérios, solo, água, gelo e cavernas. Devolve (altura, bioma).
-    fn column(&self, x: i32, z: i32, out: &mut [u8]) -> (i32, i32) {
+    fn column(&self, x: i32, z: i32, out: &mut [Block]) -> (i32, i32) {
         let h = self.height_at(x, z);
         let top = h - 1;
         let biome = self.biome_at(x, z, top);
@@ -413,7 +440,7 @@ impl Generator {
         (h, biome)
     }
 
-    fn ore(&self, x: i32, y: i32, z: i32) -> u8 {
+    fn ore(&self, x: i32, y: i32, z: i32) -> Block {
         let cluster = hash3(x >> 1, y >> 1, z >> 1, self.sd(30));
         if hash3(x, y, z, self.sd(31)) < 0.6 {
             // como no Java: a chance só soma quando a altura passa no teste (o && para antes)
@@ -442,7 +469,7 @@ impl Generator {
     /// subsolo (y 8 a 56), ametista lá no fundo (abaixo de 36, junto da ardósia).
     fn grow_crystals(&self, c: &mut Chunk) {
         let (x0, z0) = (c.cx * 16, c.cz * 16);
-        let rock = |b: u8| matches!(b, STONE | DEEPSLATE | GRANITE | DIORITE | ANDESITE);
+        let rock = |b: Block| matches!(b, STONE | DEEPSLATE | GRANITE | DIORITE | ANDESITE);
         for lx in 0..16 {
             for lz in 0..16 {
                 let (x, z) = (x0 + lx, z0 + lz);
@@ -490,7 +517,7 @@ impl Generator {
 
     /// Nos mundos novos, onde não há minério clássico: cobre, esmeralda (nas montanhas), ardósia-abismo no fundo
     /// e bolsões de granito, diorito e andesito.
-    fn stone_kind(&self, x: i32, y: i32, z: i32, biome: i32) -> u8 {
+    fn stone_kind(&self, x: i32, y: i32, z: i32, biome: i32) -> Block {
         let vein = hash3(x >> 1, y >> 1, z >> 1, self.sd(321));
         if (32..=104).contains(&y) && vein < 0.009 && hash3(x, y, z, self.sd(322)) < 0.65 {
             return COPPER_ORE;
@@ -519,7 +546,7 @@ impl Generator {
         a.min(b) - 0.012 * noise(fx / 5.0, fz / 5.0, self.sd(162))
     }
 
-    fn ice_field(&self, x: i32, z: i32, top: i32, out: &mut [u8]) {
+    fn ice_field(&self, x: i32, z: i32, top: i32, out: &mut [Block]) {
         let (fx, fz) = (x as f64, z as f64);
         let sea = self.sea();
         let t = self.temperature(x, z);
@@ -668,7 +695,7 @@ impl Generator {
         }
         c.blocks[idx(ox - 4, fy + 1, oz)] = ICE;
         c.blocks[idx(ox + 4, fy + 1, oz)] = ICE;
-        let mut put = |lx: i32, y: i32, lz: i32, b: u8, rot: u8| {
+        let mut put = |lx: i32, y: i32, lz: i32, b: Block, rot: u8| {
             let i = idx(lx, y, lz);
             c.blocks[i] = b;
             if rot != 0 {
@@ -716,7 +743,7 @@ impl Generator {
                 let mut r = self.column_random(x, z);
                 let roll = r.next_double();
                 let (h, biome);
-                let col: &[u8];
+                let col: &[Block];
                 if inside {
                     let i = ((x - x0) * 16 + (z - z0)) as usize;
                     h = heights[i];
@@ -770,7 +797,7 @@ impl Generator {
     }
 
     /// Cana na beira d'água, abóboras na planície e melancias na floresta. Retorna true se plantou algo.
-    fn wild_plant(&self, c: &mut Chunk, x: i32, top: i32, z: i32, ground: u8, biome: i32) -> bool {
+    fn wild_plant(&self, c: &mut Chunk, x: i32, top: i32, z: i32, ground: Block, biome: i32) -> bool {
         let (lx, lz) = (x - c.cx * 16, z - c.cz * 16);
         let shore = top == self.sea() - 1 && matches!(ground, GRASS | DIRT | SAND) && biome != TUNDRA && biome != ICE_FIELD;
         if shore && hash(x, z, self.sd(330)) < 0.22 && [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dz)| self.height_at(x + dx, z + dz) < self.sea()) {
@@ -917,6 +944,40 @@ mod tests {
             }
             let back = Chunk::from_bytes(3, -2, &bytes).unwrap();
             assert!(back.blocks == c.blocks && back.rot == c.rot);
+        }
+    }
+
+    #[test]
+    fn bloco_novo_grava_no_formato_v3_e_volta_igual() {
+        let g = Generator { seed: 7, biome_scale: 2.0, lift: DEEP, modern: true };
+        let mut c = g.generate(1, 1);
+        assert!(!c.needs_v3());
+        // um bloco de id acima de 255 (os que a fase 1 em diante vão usar)
+        c.blocks[idx(4, 70, 4)] = 300;
+        c.blocks[idx(15, 127, 15)] = (MAX_BLOCKS - 1) as Block;
+        c.rot.insert(idx(4, 70, 4) as u16, 200);
+        assert!(c.needs_v3());
+        let bytes = c.to_bytes();
+        let mut raw = Vec::new();
+        std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&bytes[..]), &mut raw).unwrap();
+        assert_eq!(raw[0], 3);
+        let back = Chunk::from_bytes(1, 1, &bytes).unwrap();
+        assert!(back.blocks == c.blocks && back.rot == c.rot);
+        // id fora da tabela: o pedaço é recusado (e gerado de novo), em vez de quebrar o jogo
+        c.blocks[0] = MAX_BLOCKS as Block;
+        assert!(Chunk::from_bytes(1, 1, &c.to_bytes()).is_none());
+    }
+
+    #[test]
+    fn atlas_cabe_no_limite_de_camadas() {
+        // 11 bits de camada no vértice: até 2048 camadas para faces, amostras e minérios na ardósia
+        let total = block::tex_layers() + crate::block_model::SWATCH_COUNT + crate::textures::SLATE_ORES.len() * 6;
+        assert!(total < 2048, "{total} camadas");
+        // todo bloco com nome tem a sua textura no atlas
+        for (b, i) in block::table().blocks.iter().enumerate() {
+            if !i.name.is_empty() {
+                assert!(block::table().slots[i.texture as usize] != u16::MAX, "bloco {b} sem textura no atlas");
+            }
         }
     }
 }

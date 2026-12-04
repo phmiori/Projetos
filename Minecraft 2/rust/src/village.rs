@@ -178,7 +178,7 @@ impl Generator {
         // (parede, canto, telhado, piso) de cada bioma
         let (wall, post, roof, floor) = match v.biome {
             DESERT => (SANDSTONE, SANDSTONE, SANDSTONE, SANDSTONE),
-            TUNDRA => (8u8, LOG, SNOW, 8),
+            TUNDRA => (8 as Block, LOG, SNOW, 8),
             CHERRY => (CHERRY_PLANKS, CHERRY_LOG, 9, 8),
             _ => (8, LOG, 4, 8),
         };
@@ -207,7 +207,7 @@ impl Generator {
         s.put(px, y - 1, pz, PATH);
         if b.kind == Kind::Farm {
             // canteiros cercados de troncos, com um canal de água no meio
-            let crops = [167u8, 219, 222, 225];
+            let crops: [Block; 4] = [167, 219, 222, 225];
             for a in -3..=3i32 {
                 for d in 0..=6 {
                     let (x, z) = at(a, d);
@@ -219,7 +219,7 @@ impl Generator {
                         s.put(x, y - 1, z, FARMLAND);
                         let row = (hash(b.x + a / 2, b.z, self.seed.wrapping_add(310)) * 4.0) as usize;
                         let stage = (hash(x, z, self.seed.wrapping_add(311)) * 3.0) as u8;
-                        s.put(x, y, z, crops[row.min(3)] + stage.min(2));
+                        s.put(x, y, z, crops[row.min(3)] + stage.min(2) as Block);
                     }
                 }
             }
@@ -256,7 +256,7 @@ impl Generator {
         s.put(x, y + 1, z, block::variant(K_DOOR, 0, face, 0, 1));
         let (x, z) = at(0, 3);
         s.put(x, y + 2, z, AIR);
-        let mut put = |a: i32, d: i32, dy: i32, blk: u8| {
+        let mut put = |a: i32, d: i32, dy: i32, blk: Block| {
             let (x, z) = at(a, d);
             s.put(x, y + dy, z, blk);
         };
@@ -307,13 +307,13 @@ impl Stamp<'_> {
     fn inside(&self, x: i32, z: i32) -> bool {
         x >= self.x0 && x < self.x0 + 16 && z >= self.z0 && z < self.z0 + 16
     }
-    fn get(&self, x: i32, y: i32, z: i32) -> u8 {
+    fn get(&self, x: i32, y: i32, z: i32) -> Block {
         if !self.inside(x, z) || !(0..SY).contains(&y) {
             return AIR;
         }
         self.c.blocks[idx(x - self.x0, y, z - self.z0)]
     }
-    fn put(&mut self, x: i32, y: i32, z: i32, b: u8) {
+    fn put(&mut self, x: i32, y: i32, z: i32, b: Block) {
         if self.inside(x, z) && (0..SY).contains(&y) {
             self.c.blocks[idx(x - self.x0, y, z - self.z0)] = b;
         }

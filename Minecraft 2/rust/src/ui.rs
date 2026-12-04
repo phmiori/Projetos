@@ -393,21 +393,21 @@ impl Ui {
         let b = block::block_of_item(id);
         if b != AIR {
             let info = block::info(b);
-            let tex = block::texture(b) as f32;
+            let tex = block::tex_base(block::texture(b)) as f32;
             if block::shape(b) == CROSS {
-                self.quad2(x, y, x + s, y + s, [0.0, 0.0, 1.0, 1.0], tex * 6.0 + 4.0, [1.0; 4]);
+                self.quad2(x, y, x + s, y + s, [0.0, 0.0, 1.0, 1.0], tex + 4.0, [1.0; 4]);
                 return;
             }
             if info.kind == block::K_DOOR {
                 // porta: as duas metades da textura, uma em cima da outra
-                let (lo, up) = (if info.mat == 1 { 214.0 } else { 108.0 }, if info.mat == 1 { 215.0 } else { 109.0 });
+                let (lo, up) = (block::tex_base(if info.mat == 1 { 214 } else { 108 }) as f32, block::tex_base(if info.mat == 1 { 215 } else { 109 }) as f32);
                 let (x0, x1) = (x + s * 0.25, x + s * 0.75);
-                self.quad2(x0, y, x1, y + s / 2.0, [0.0, 0.0, 1.0, 1.0], up * 6.0 + 4.0, [1.0; 4]);
-                self.quad2(x0, y + s / 2.0, x1, y + s, [0.0, 0.0, 1.0, 1.0], lo * 6.0 + 4.0, [1.0; 4]);
+                self.quad2(x0, y, x1, y + s / 2.0, [0.0, 0.0, 1.0, 1.0], up + 4.0, [1.0; 4]);
+                self.quad2(x0, y + s / 2.0, x1, y + s, [0.0, 0.0, 1.0, 1.0], lo + 4.0, [1.0; 4]);
                 return;
             }
             // cubinho isométrico feito das caixas do modelo (escadas, lajes, lajes verticais, cama...)
-            let mut boxes: Vec<([f32; 6], f32)> = info.boxes.iter().map(|(c, t)| (*c, *t as f32)).collect();
+            let mut boxes: Vec<([f32; 6], f32)> = info.boxes.iter().map(|(c, t)| (*c, block::tex_base(*t) as f32)).collect();
             if boxes.is_empty() {
                 boxes.push(([0.0, 0.0, 0.0, 1.0, 1.0, 1.0], tex));
             }
@@ -420,11 +420,11 @@ impl Ui {
             for (b, t) in boxes {
                 let [x0, y0, z0, x1, y1, z1] = b;
                 // topo (+Y)
-                self.quad([pt(x0, y1, z0), pt(x1, y1, z0), pt(x1, y1, z1), pt(x0, y1, z1)], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], t * 6.0 + 2.0, [1.0, 1.0, 1.0, 1.0]);
+                self.quad([pt(x0, y1, z0), pt(x1, y1, z0), pt(x1, y1, z1), pt(x0, y1, z1)], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], t + 2.0, [1.0, 1.0, 1.0, 1.0]);
                 // lado esquerdo (+Z)
-                self.quad([pt(x0, y1, z1), pt(x1, y1, z1), pt(x1, y0, z1), pt(x0, y0, z1)], [[x0, 1.0 - y1], [x1, 1.0 - y1], [x1, 1.0 - y0], [x0, 1.0 - y0]], t * 6.0 + 4.0, [0.8, 0.8, 0.8, 1.0]);
+                self.quad([pt(x0, y1, z1), pt(x1, y1, z1), pt(x1, y0, z1), pt(x0, y0, z1)], [[x0, 1.0 - y1], [x1, 1.0 - y1], [x1, 1.0 - y0], [x0, 1.0 - y0]], t + 4.0, [0.8, 0.8, 0.8, 1.0]);
                 // lado direito (+X)
-                self.quad([pt(x1, y1, z1), pt(x1, y1, z0), pt(x1, y0, z0), pt(x1, y0, z1)], [[1.0 - z1, 1.0 - y1], [1.0 - z0, 1.0 - y1], [1.0 - z0, 1.0 - y0], [1.0 - z1, 1.0 - y0]], t * 6.0, [0.62, 0.62, 0.62, 1.0]);
+                self.quad([pt(x1, y1, z1), pt(x1, y1, z0), pt(x1, y0, z0), pt(x1, y0, z1)], [[1.0 - z1, 1.0 - y1], [1.0 - z0, 1.0 - y1], [1.0 - z0, 1.0 - y0], [1.0 - z1, 1.0 - y0]], t, [0.62, 0.62, 0.62, 1.0]);
             }
             return;
         }

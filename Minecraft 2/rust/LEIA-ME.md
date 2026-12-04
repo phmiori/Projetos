@@ -183,6 +183,16 @@ os mundos, as texturas, os sons e as configurações são os mesmos, e as duas v
 **Cuidados**: não abra o mesmo mundo no Java e no Rust ao mesmo tempo (um gravaria por cima do outro). Os itens
 soltos no chão não são gravados (no Java também não).
 
+**Ids de bloco em 2 bytes (Fase 0 da Grande Atualização)**: o jogo aceita até 1024 blocos (`block::MAX_BLOCKS`).
+- Mundo: um pedaço só é gravado no **formato 3** (cada bloco em 2 bytes) se tiver algum bloco de id 256 ou mais;
+  os outros continuam no formato 1/2 de antes. Quando um pedaço formato 3 é gravado, o `meta.properties` ganha
+  `formato=3` e a versão Java passa a **esconder esse mundo** da lista (ela não conhece os blocos novos). Mundos sem
+  blocos novos continuam abrindo nos dois.
+- LAN: o pacote de bloco leva o byte de cima do id nos bits 16–23 (`net::pack_block`); ids até 255 saem iguais ao
+  Java. Um amigo na versão Java não vê blocos novos.
+- Texturas: o atlas reserva 6 camadas por **textura usada** (`block::tex_base`), não mais por id, para caber no
+  limite de 2048 camadas mesmo com muitos blocos.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

@@ -70,6 +70,12 @@ final class Saves {
         try (Reader r = new InputStreamReader(new FileInputStream(f), "UTF-8")) {
             p.load(r);
         }
+        // formato 3: o mundo tem blocos novos da versão Rust (ids 256+), que esta versão não lê; abrir aqui
+        // geraria esses pedaços de novo por cima. Só a versão Rust abre.
+        if (Integer.parseInt(p.getProperty("formato", "1").trim()) >= 3) {
+            System.out.println("Mundo ignorado (" + d.getName() + "): tem blocos novos, abra na versão Rust");
+            return null;
+        }
         Info i = new Info();
         i.id = d.getName();
         i.name = p.getProperty("nome", d.getName());

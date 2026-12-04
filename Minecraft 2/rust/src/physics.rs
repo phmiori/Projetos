@@ -1,11 +1,11 @@
 //! Física do jogador, traduzida do Entity.java e do Player.java: gravidade, pulo, colisão com caixas
 //! (cubos, lajes, escadas), subida sozinha de degraus de meio bloco, nado e voo.
 
-use crate::block::{self, CROSS, LIQUID};
+use crate::block::{self, Block, CROSS, LIQUID};
 
 /// O que a física precisa saber do mundo.
 pub trait Blocks {
-    fn get(&self, x: i32, y: i32, z: i32) -> u8;
+    fn get(&self, x: i32, y: i32, z: i32) -> Block;
 }
 
 pub const HW: f64 = 0.3;
@@ -56,7 +56,7 @@ pub struct Input {
     pub sprint: bool,
 }
 
-fn solid(b: u8) -> bool {
+fn solid(b: Block) -> bool {
     b != block::AIR && block::shape(b) != LIQUID && block::shape(b) != CROSS
 }
 
@@ -307,7 +307,7 @@ impl Player {
     }
 
     /// Encosta em algum bloco do tipo b (com uma folguinha)? Para o cacto espetar.
-    pub fn touching<W: Blocks>(&self, w: &W, b: u8) -> bool {
+    pub fn touching<W: Blocks>(&self, w: &W, b: Block) -> bool {
         let e = 0.05;
         for bx in fl(self.x - self.hw - e)..=fl(self.x + self.hw + e) {
             for by in fl(self.y - e)..=fl(self.y + self.h) {
@@ -331,7 +331,7 @@ mod tests {
         pillar_top: i32,
     }
     impl Blocks for Pool {
-        fn get(&self, x: i32, y: i32, _z: i32) -> u8 {
+        fn get(&self, x: i32, y: i32, _z: i32) -> Block {
             if y < 0 || (x >= 5 && y <= self.pillar_top) {
                 block::STONE
             } else if y <= 9 {
@@ -377,13 +377,13 @@ mod tests {
 
     #[test]
     fn gelo_escorrega() {
-        struct Floor(u8);
+        struct Floor(Block);
         impl Blocks for Floor {
-            fn get(&self, _x: i32, y: i32, _z: i32) -> u8 {
+            fn get(&self, _x: i32, y: i32, _z: i32) -> Block {
                 if y < 0 { self.0 } else { block::AIR }
             }
         }
-        let slide = |floor: u8| {
+        let slide = |floor: Block| {
             let w = Floor(floor);
             let mut p = Player::new();
             p.y = 0.0;
@@ -425,7 +425,7 @@ mod testes_exploracao {
     /// chão só até x = 2; uma parede em z = 3 com uma escada de mão encostada nela (célula z = 2)
     struct Cenario;
     impl Blocks for Cenario {
-        fn get(&self, x: i32, y: i32, z: i32) -> u8 {
+        fn get(&self, x: i32, y: i32, z: i32) -> Block {
             if y == 9 && x <= 2 {
                 block::STONE
             } else if y >= 10 && y < 16 && z == 3 {

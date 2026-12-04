@@ -1,7 +1,7 @@
 //! Reprodução dos animais: cada espécie tem a sua comida. Dois adultos alimentados se aproximam e nasce um
 //! filhote, com o mesmo modelo do adulto em tamanho menor, que cresce com o tempo.
 
-use crate::block;
+use crate::block::{self, Block};
 use crate::mob::*;
 use crate::physics::Blocks;
 
@@ -198,7 +198,7 @@ pub fn mate(mobs: &mut [Mob], dt: f64) -> Vec<(usize, [f64; 3], usize)> {
 pub fn hint(m: &Mob) -> Option<String> {
     let name = &info(m.t).name;
     let food = food_of(m.t)?;
-    let food = if food < 200 { block::info(food as u8).name.to_string() } else { crate::items::name(food) };
+    let food = if food < 200 { block::info(food as Block).name.to_string() } else { crate::items::name(food) };
     Some(format!("{name}: come {}", food.to_lowercase()))
 }
 
@@ -209,7 +209,7 @@ mod tests {
 
     struct Flat;
     impl Blocks for Flat {
-        fn get(&self, _x: i32, y: i32, _z: i32) -> u8 {
+        fn get(&self, _x: i32, y: i32, _z: i32) -> crate::block::Block {
             if y < 0 { block::SNOW } else { block::AIR }
         }
     }

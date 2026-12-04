@@ -66,7 +66,7 @@ impl Game {
     }
 
     /// A primeira água parada ou lava na linha do olhar, antes de qualquer bloco sólido.
-    fn aimed_liquid(&self, reach: f64) -> Option<([i32; 3], u8)> {
+    fn aimed_liquid(&self, reach: f64) -> Option<([i32; 3], crate::block::Block)> {
         let (o, d) = self.view_ray();
         let mut t = 0.0;
         while t < reach {

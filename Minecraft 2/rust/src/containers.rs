@@ -123,7 +123,7 @@ impl Game {
     }
 
     /// Botão direito num baú ou fornalha: abre a tela dele.
-    pub fn open_container(&mut self, x: i32, y: i32, z: i32, b: u8) {
+    pub fn open_container(&mut self, x: i32, y: i32, z: i32, b: crate::block::Block) {
         if self.is_client() {
             // no mundo de outro, o conteúdo está com o anfitrião: ele manda e a tela abre quando chegar
             let t = if b == CHEST { crate::net::CHEST_OPEN } else { crate::net::FURNACE_OPEN };
@@ -145,7 +145,7 @@ impl Game {
     }
 
     /// O baú ou a fornalha foi quebrado: o que havia dentro cai no chão.
-    pub fn spill_container(&mut self, x: i32, y: i32, z: i32, b: u8) {
+    pub fn spill_container(&mut self, x: i32, y: i32, z: i32, b: crate::block::Block) {
         if self.is_client() {
             return; // quem espalha o conteúdo é o anfitrião
         }

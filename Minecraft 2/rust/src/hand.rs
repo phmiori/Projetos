@@ -18,7 +18,7 @@ pub fn keep_cross_masks(a: &crate::textures::Atlas) {
     // no máximo 32 x 32 "pixels" de espessura: as texturas de 64 px ficariam com bordas demais
     let n = a.size.min(32);
     for b in 1..block::count() {
-        let b = b as u8;
+        let b = b as crate::block::Block;
         if block::shape(b) != block::CROSS {
             continue;
         }
@@ -26,7 +26,7 @@ pub fn keep_cross_masks(a: &crate::textures::Atlas) {
         if out.contains_key(&t) {
             continue;
         }
-        let o = (t as usize * 6 + 4) * layer;
+        let o = (block::tex_base(t) as usize + 4) * layer;
         if o + layer > a.pixels.len() {
             continue;
         }
@@ -232,7 +232,7 @@ impl Game {
         if b != AIR && block::shape(b) != block::CROSS && item != crate::tools::BOW {
             // cubinho com as texturas de verdade
             let r = 0.5;
-            let tex = block::texture(b) as f32;
+            let tex = block::tex_base(block::texture(b)) as f32;
             let faces: [([[f32; 3]; 4], f32, f32); 6] = [
                 ([[-r, r, -r], [r, r, -r], [r, r, r], [-r, r, r]], 2.0, 1.0),
                 ([[-r, -r, r], [r, -r, r], [r, -r, -r], [-r, -r, -r]], 3.0, 0.5),
@@ -243,20 +243,21 @@ impl Game {
             ];
             for (pts, face, shade) in faces {
                 let l = item_light * shade;
-                ui.quad(pts.map(|p| apply(&t, p)), full, tex * 6.0 + face, [l, l, l, 1.0]);
+                ui.quad(pts.map(|p| apply(&t, p)), full, tex + face, [l, l, l, 1.0]);
             }
         } else if b != AIR {
             // planta, tocha...: a figura da textura com espessura
-            let tex = block::texture(b);
-            match CROSS_MASKS.get().and_then(|m| m.get(&tex)) {
+            let tid = block::texture(b);
+            let tex = block::tex_base(tid);
+            match CROSS_MASKS.get().and_then(|m| m.get(&tid)) {
                 Some((n, mask)) => {
                     let nf = *n as f32;
-                    extruded(ui, &t, *n, mask, &|x, y| [x / nf, y / nf], tex as f32 * 6.0 + 4.0, item_light);
+                    extruded(ui, &t, *n, mask, &|x, y| [x / nf, y / nf], tex as f32 + 4.0, item_light);
                 }
                 None => {
                     let r = 0.5;
                     let pts = [[-r, r, 0.0], [r, r, 0.0], [r, -r, 0.0], [-r, -r, 0.0]];
-                    ui.quad(pts.map(|p| apply(&t, p)), full, tex as f32 * 6.0 + 4.0, [item_light, item_light, item_light, 1.0]);
+                    ui.quad(pts.map(|p| apply(&t, p)), full, tex as f32 + 4.0, [item_light, item_light, item_light, 1.0]);
                 }
             }
         } else if crate::tool_model::draw(ui, &t, item, item_light) {

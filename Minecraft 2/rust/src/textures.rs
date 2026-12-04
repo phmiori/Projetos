@@ -47,7 +47,7 @@ const CELL: [(u32, u32); 6] = [(2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1)];
 
 /// Minérios que têm a versão na ardósia-abismo (textura "<arquivo>_ardosia.png"): camadas extras, nesta ordem,
 /// depois das amostras dos modelos.
-pub const SLATE_ORES: [u8; 6] = [
+pub const SLATE_ORES: [crate::block::Block; 6] = [
     block::COAL_ORE,
     block::IRON_ORE,
     block::GOLD_ORE,
@@ -57,9 +57,9 @@ pub const SLATE_ORES: [u8; 6] = [
 ];
 
 /// A primeira camada (face 0) do minério `b` na ardósia, se ele tiver essa versão.
-pub fn slate_layer(b: u8) -> Option<i32> {
+pub fn slate_layer(b: crate::block::Block) -> Option<i32> {
     let k = SLATE_ORES.iter().position(|&o| o == b)?;
-    Some((block::count() * 6 + crate::block_model::SWATCH_COUNT + k * 6) as i32)
+    Some((block::tex_layers() + crate::block_model::SWATCH_COUNT + k * 6) as i32)
 }
 
 pub struct Atlas {
@@ -97,14 +97,15 @@ pub fn load(dir: &Path) -> Atlas {
         size = size.max((img.width() / 4).min(128));
     }
     // depois das faces dos blocos, as amostras de cor dos modelos de caixas (tocha, plantações...)
-    let layers = (count * 6 + crate::block_model::SWATCH_COUNT + SLATE_ORES.len() * 6) as u32;
+    let faces = block::tex_layers();
+    let layers = (faces + crate::block_model::SWATCH_COUNT + SLATE_ORES.len() * 6) as u32;
     let mut pixels = vec![0u8; (size * size * 4 * layers) as usize];
     let layer_bytes = (size * size * 4) as usize;
     // (camada da face 0, arquivo): os blocos e, no fim, os minérios na ardósia (sem o arquivo, a do minério comum)
-    let mut jobs: Vec<(usize, &String)> = (1..count).map(|b| (b * 6, &table.blocks[b].file)).collect();
+    let mut jobs: Vec<(usize, &String)> = (0..count).filter(|&t| table.slots[t] != u16::MAX && !table.blocks[t].file.is_empty()).map(|t| (table.slots[t] as usize * 6, &table.blocks[t].file)).collect();
     for (k, &o) in SLATE_ORES.iter().enumerate() {
         let f = if images.contains_key(&slate_files[k]) { &slate_files[k] } else { &table.blocks[o as usize].file };
-        jobs.push((count * 6 + crate::block_model::SWATCH_COUNT + k * 6, f));
+        jobs.push((faces + crate::block_model::SWATCH_COUNT + k * 6, f));
     }
     let ores: Vec<&String> = SLATE_ORES.iter().map(|&o| &table.blocks[o as usize].file).collect();
     let mut relief = HashMap::new();
@@ -156,7 +157,7 @@ pub fn load(dir: &Path) -> Atlas {
         }
     }
     for i in 0..crate::block_model::SWATCH_COUNT {
-        let o = (count * 6 + i) * layer_bytes;
+        let o = (faces + i) * layer_bytes;
         pixels[o..o + layer_bytes].copy_from_slice(&crate::block_model::paint_swatch(i, size));
     }
     let _ = RELIEF.set(relief);

@@ -1,20 +1,20 @@
 //! Plantações: trigo, cenoura, batata e beterraba (três fases cada), cana-de-açúcar e farinha de osso.
 
-use crate::block::{self, AIR, DIRT, GRASS, SAND, SUGAR_CANE};
+use crate::block::{self, Block, AIR, DIRT, GRASS, SAND, SUGAR_CANE};
 use crate::Game;
 
 pub const BONE_MEAL: i32 = 303;
 
 /// (primeiro bloco da plantação, item que se planta, o que dá madura)
-pub const CROPS: [(u8, i32, i32); 4] = [(167, 237, 238), (219, 297, 297), (222, 298, 298), (225, 301, 300)];
+pub const CROPS: [(Block, i32, i32); 4] = [(167, 237, 238), (219, 297, 297), (222, 298, 298), (225, 301, 300)];
 
 /// Se é uma plantação: (índice em CROPS, fase 0..2).
-pub fn crop(b: u8) -> Option<(usize, u8)> {
-    CROPS.iter().position(|c| (c.0..c.0 + 3).contains(&b)).map(|i| (i, b - CROPS[i].0))
+pub fn crop(b: Block) -> Option<(usize, u8)> {
+    CROPS.iter().position(|c| (c.0..c.0 + 3).contains(&b)).map(|i| (i, (b - CROPS[i].0) as u8))
 }
 
 /// O bloco que o item planta na terra arada (0 = não é de plantar).
-pub fn crop_of_item(item: i32) -> u8 {
+pub fn crop_of_item(item: i32) -> Block {
     CROPS.iter().find(|c| c.1 == item).map_or(AIR, |c| c.0)
 }
 
@@ -29,7 +29,7 @@ impl Game {
     }
 
     /// O que sai a mais de uma plantação quebrada (a semente de volta já vem da tabela de blocos).
-    pub fn crop_loot(&mut self, b: u8, x: i32, y: i32, z: i32) {
+    pub fn crop_loot(&mut self, b: Block, x: i32, y: i32, z: i32) {
         if b == block::MELON {
             for _ in 0..3 + self.int(4) {
                 self.drop_at_block(305, x, y, z);
@@ -54,7 +54,7 @@ impl Game {
     }
 
     /// Farinha de osso: adianta a plantação, faz a muda virar árvore e espalha mato e flores na grama.
-    pub fn use_bone_meal(&mut self, b: u8, x: i32, y: i32, z: i32) -> bool {
+    pub fn use_bone_meal(&mut self, b: Block, x: i32, y: i32, z: i32) -> bool {
         let used = if let Some((_, stage)) = crop(b) {
             if stage < 2 {
                 self.set(x, y, z, b + 1, 0);
@@ -105,7 +105,7 @@ mod tests {
             assert!(crate::items::exists(seed) && crate::items::exists(product));
             assert_eq!(crop_of_item(seed), base);
             for stage in 0..3 {
-                assert_eq!(crop(base + stage).map(|c| c.1), Some(stage));
+                assert_eq!(crop(base + stage).map(|c| c.1), Some(stage as u8));
                 assert!(!block::info(base + stage).name.is_empty() && block::shape(base + stage) == block::CROSS);
             }
         }

@@ -49,7 +49,7 @@ impl Region {
         Some(&self.c[(dx * 3 + dz) as usize])
     }
     #[inline]
-    fn at(&self, x: i32, y: i32, z: i32) -> u8 {
+    fn at(&self, x: i32, y: i32, z: i32) -> Block {
         if y < 0 || y >= SY {
             return AIR;
         }
@@ -166,7 +166,7 @@ fn random_rot(x: i32, y: i32, z: i32) -> i32 {
     h & 3
 }
 
-fn visible(b: u8, nb: u8) -> bool {
+fn visible(b: Block, nb: Block) -> bool {
     if nb == AIR {
         return true;
     }
@@ -287,7 +287,7 @@ pub fn build(reg: &Region) -> Mesh {
                 if let Some(parts) = model {
                     let s = reg.sky(x, y, z) as u32;
                     let bl = reg.blk(x, y, z) as u32;
-                    let base = block::count() as i32 * 6;
+                    let base = block::tex_layers() as i32;
                     for p in &parts {
                         let (p0, p1) = (p.lo, p.hi);
                         let lit = l(base + p.sw as i32) | s << 10 | bl << 14 | if p.glow { FLAG_EMISSIVE << 18 } else { 0 };
@@ -321,7 +321,7 @@ pub fn build(reg: &Region) -> Mesh {
                 if shape == CROSS {
                     let s = reg.sky(x, y, z) as u32;
                     let bl = reg.blk(x, y, z) as u32;
-                    let b2 = l(block::texture(b) as i32 * 6 + 4) | s << 10 | bl << 14 | FLAG_PLANT << 18;
+                    let b2 = l(block::tex_base(block::texture(b)) + 4) | s << 10 | bl << 14 | FLAG_PLANT << 18;
                     for q in 0..4 {
                         let f = if q < 2 { 6 } else { 7 };
                         let (a, c) = (CROSS_Q[q][0], CROSS_Q[q][1]);
@@ -348,7 +348,7 @@ pub fn build(reg: &Region) -> Mesh {
                             if on_edge && block::opaque_cube(reg.at(x + n[0], y + n[1], z + n[2])) {
                                 continue;
                             }
-                            let layer = *tex as i32 * 6 + f as i32;
+                            let layer = block::tex_base(*tex) + f as i32;
                             for k in 0..4 {
                                 let mut c = [0i32; 3];
                                 for i in 0..3 {
@@ -406,7 +406,7 @@ pub fn build(reg: &Region) -> Mesh {
                         blk[k] = (nl + cnt / 2) / cnt;
                     }
                     let lf = if rot == 0 { f } else { local_face(f, rot) };
-                    let mut layer = block::texture(b) as i32 * 6 + lf as i32;
+                    let mut layer = block::tex_base(block::texture(b)) + lf as i32;
                     if let Some(slate) = crate::textures::slate_layer(b) {
                         // minério no meio da ardósia-abismo: a versão com o fundo de ardósia
                         if in_slate(reg, x, y, z) {

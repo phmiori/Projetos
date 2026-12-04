@@ -160,7 +160,7 @@ fn draw_one(ui: &mut Ui, r: &Remote, light: f32) {
         let full = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
         if b != crate::block::AIR && crate::block::shape(b) != crate::block::CROSS {
             let t = mul(&mul(&mul(&t, &translate(0.0, -0.1, 0.14)), &rot_y(0.6)), &scale(0.36));
-            let tex = crate::block::texture(b) as f32;
+            let tex = crate::block::tex_base(crate::block::texture(b)) as f32;
             let s = 0.5;
             let faces: [([[f32; 3]; 4], f32, f32); 6] = [
                 ([[-s, s, -s], [s, s, -s], [s, s, s], [-s, s, s]], 2.0, 1.0),
@@ -172,7 +172,7 @@ fn draw_one(ui: &mut Ui, r: &Remote, light: f32) {
             ];
             for (pts, face, shade) in faces {
                 let l = light * shade;
-                ui.quad(pts.map(|p| apply(&t, p)), full, tex * 6.0 + face, [l, l, l, 1.0]);
+                ui.quad(pts.map(|p| apply(&t, p)), full, tex + face, [l, l, l, 1.0]);
             }
         } else {
             if let Some((kind, _)) = crate::tool_model::model_of(r.held) {
@@ -192,7 +192,7 @@ fn draw_one(ui: &mut Ui, r: &Remote, light: f32) {
                 return;
             }
             let (layer, uv) = if b != crate::block::AIR {
-                (crate::block::texture(b) as f32 * 6.0 + 4.0, full)
+                (crate::block::tex_base(crate::block::texture(b)) as f32 + 4.0, full)
             } else {
                 let icon = crate::items::info(r.held).map_or(0, |i| i.icon);
                 let (u0, v0) = crate::ui::item_uv(icon);

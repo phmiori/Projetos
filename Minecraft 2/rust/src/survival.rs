@@ -223,7 +223,7 @@ impl Game {
     }
 
     /// O que o bloco solta ao ser quebrado (mesmas chances do Java).
-    fn drop_loot(&mut self, b: u8, x: i32, y: i32, z: i32) {
+    fn drop_loot(&mut self, b: block::Block, x: i32, y: i32, z: i32) {
         let mut drop = block::info(b).drop;
         if b == block::GRAVEL && self.rng.next() < 0.1 {
             drop = items::FLINT; // às vezes o cascalho dá sílex
@@ -403,12 +403,12 @@ impl Game {
 }
 
 /// Material da metade de cima das lajes empilhadas (Block.mixedSlab ao contrário).
-fn upper_mat(b: u8) -> u8 {
+fn upper_mat(b: block::Block) -> u8 {
     if (136..161).contains(&b) {
-        (b - 136) % 5
+        ((b - 136) % 5) as u8
     } else if b >= 187 {
         let k = b - 187;
-        if k < 6 { k } else { 5 }
+        if k < 6 { k as u8 } else { 5 }
     } else {
         0
     }
@@ -431,7 +431,7 @@ impl Game {
                 let rot = |x: f32, y: f32, z: f32| [cx + x * ca - z * sa, cy + y, cz + x * sa + z * ca];
                 if b != AIR && block::shape(b) != block::CROSS {
                     let r = 0.13;
-                    let tex = block::texture(b) as f32;
+                    let tex = block::tex_base(block::texture(b)) as f32;
                     let c = |k: f32| [light * k, light * k, light * k, 1.0];
                     // cubinho: em cima, embaixo e os quatro lados
                     let faces: [([[f32; 3]; 4], f32, f32); 6] = [
@@ -444,7 +444,7 @@ impl Game {
                     ];
                     for (pts, face, shade) in faces {
                         let p = pts.map(|q| rot(q[0], q[1], q[2]));
-                        ui.quad(p, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], tex * 6.0 + face, c(shade));
+                        ui.quad(p, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], tex + face, c(shade));
                     }
                 } else {
                     // figura plana, dos dois lados
@@ -452,7 +452,7 @@ impl Game {
                     let p = [rot(-r, r, 0.0), rot(r, r, 0.0), rot(r, -r, 0.0), rot(-r, -r, 0.0)];
                     let c = [light, light, light, 1.0];
                     let (layer, uv) = if b != AIR {
-                        (block::texture(b) as f32 * 6.0 + 4.0, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+                        (block::tex_base(block::texture(b)) as f32 + 4.0, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
                     } else {
                         let icon = crate::items::info(d.st.id).map_or(0, |i| i.icon);
                         let (u0, v0) = crate::ui::item_uv(icon);

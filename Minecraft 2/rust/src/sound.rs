@@ -256,7 +256,7 @@ mod tests {
 }
 
 /// Som de quebrar o bloco (BlockGame.breakSound).
-pub fn break_sound(b: u8) -> &'static str {
+pub fn break_sound(b: crate::block::Block) -> &'static str {
     use crate::block::*;
     if b == 18 || b == ICE || b == PACKED_ICE || b == BLUE_ICE || b == 218 {
         return "quebrar_vidro";
@@ -276,7 +276,7 @@ pub fn break_sound(b: u8) -> &'static str {
 }
 
 /// Som do passo sobre o bloco (BlockGame.stepSound).
-pub fn step_sound(b: u8) -> &'static str {
+pub fn step_sound(b: crate::block::Block) -> &'static str {
     use crate::block::*;
     if b == SAND || b == GRAVEL || b == SNOW {
         return "passo_areia";

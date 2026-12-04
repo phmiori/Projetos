@@ -1,15 +1,15 @@
 //! Arco do jogador, dinamite, cama, enxada e trigo, e a vida do mundo (folhas sem tronco somem, mudas viram
 //! árvores, o trigo cresce, a grama se espalha): traduzidos do BlockGame.java e do World.tickGrowth.
 
-use crate::block::{self, AIR, DIRT, FARMLAND, GRASS, STONE};
+use crate::block::{self, Block, AIR, DIRT, FARMLAND, GRASS, STONE};
 use crate::items;
 use crate::mobs::Arrow;
 use crate::world::SY;
 use crate::Game;
 
-pub const TNT: u8 = 161;
-const SAPLING: u8 = 163;
-const BIRCH_SAPLING: u8 = 164;
+pub const TNT: Block = 161;
+const SAPLING: Block = 163;
+const BIRCH_SAPLING: Block = 164;
 pub const FLINT_STEEL: i32 = 250;
 pub const ARROW: i32 = 251;
 pub const BOW: i32 = 264;
@@ -133,7 +133,7 @@ impl Game {
 
     // ------------------------------------------------------------------ botão direito em blocos especiais
     /// Cama, dinamite, osso no trigo, enxada e sementes. Retorna true se usou o clique.
-    pub fn use_farm(&mut self, b: u8, x: i32, y: i32, z: i32) -> bool {
+    pub fn use_farm(&mut self, b: Block, x: i32, y: i32, z: i32) -> bool {
         let held = self.inv.s[self.slot].id;
         if b == block::BED {
             self.use_bed(x, y, z);
@@ -154,7 +154,7 @@ impl Game {
     }
 
     /// Osso como adubo, enxada e sementes (depois de comer/vestir, como no Java).
-    pub fn use_on_soil(&mut self, b: u8, x: i32, y: i32, z: i32) -> bool {
+    pub fn use_on_soil(&mut self, b: Block, x: i32, y: i32, z: i32) -> bool {
         let held = self.inv.s[self.slot].id;
         if held == crate::farm::BONE_MEAL {
             return self.use_bone_meal(b, x, y, z);
@@ -288,7 +288,7 @@ impl Game {
     }
 
     /// Há algum bloco que satisfaz `f` no cubo de raio r (e altura ±ry) em volta?
-    fn near(&self, x: i32, y: i32, z: i32, r: i32, ry: i32, f: impl Fn(u8) -> bool) -> bool {
+    fn near(&self, x: i32, y: i32, z: i32, r: i32, ry: i32, f: impl Fn(Block) -> bool) -> bool {
         for dx in -r..=r {
             for dz in -r..=r {
                 for dy in -ry..=ry {
@@ -315,7 +315,7 @@ impl Game {
     }
 
     /// Se o bloco é uma muda, tenta virar árvore.
-    pub fn grow_any_sapling(&mut self, b: u8, x: i32, y: i32, z: i32) -> bool {
+    pub fn grow_any_sapling(&mut self, b: Block, x: i32, y: i32, z: i32) -> bool {
         let kind = match b {
             SAPLING => 0,
             BIRCH_SAPLING => 1,
@@ -366,6 +366,6 @@ impl Game {
 
 }
 
-fn covers_grass(above: u8) -> bool {
+fn covers_grass(above: Block) -> bool {
     block::opaque_cube(above) || block::shape(above) == block::LIQUID
 }

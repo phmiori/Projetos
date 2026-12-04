@@ -60,6 +60,16 @@ pub const FURNACE_SET: u8 = 36;
 pub const BLOOD: u8 = 37;
 pub const CLOSED: u8 = 99;
 
+/// Bloco e estado num inteiro do pacote BLOCK. Os bits 0-7 e 8-15 são os mesmos do Java (id e direção); o byte
+/// de cima do id (blocos 256+) vai nos bits 16-23, que o Java ignora.
+pub fn pack_block(b: block::Block, rot: u8) -> i32 {
+    (b & 0xFF) as i32 | (rot as i32) << 8 | ((b >> 8) as i32) << 16
+}
+
+pub fn unpack_block(v: i32) -> (block::Block, u8) {
+    ((v & 0xFF) as block::Block | (((v >> 16) & 0xFF) as block::Block) << 8, ((v >> 8) & 0xFF) as u8)
+}
+
 // ------------------------------------------------------------------ montar e ler pacotes
 pub struct Out {
     t: u8,
@@ -350,7 +360,7 @@ pub struct Net {
     /// aplicando uma mudança que veio da rede (não manda de volta)
     pub applying: bool,
     /// mudanças em pedaços que ainda não carregaram aqui: valem quando carregarem
-    pub pending: HashMap<(i32, i32), Vec<(i32, i32, i32, u8, u8)>>,
+    pub pending: HashMap<(i32, i32), Vec<(i32, i32, i32, block::Block, u8)>>,
     /// anfitrião: estado salvo de cada amigo ("lan.<nome>" no meta.properties)
     pub lan_players: HashMap<String, String>,
     /// anfitrião: quem está com cada fornalha aberta
@@ -618,17 +628,17 @@ impl Game {
     }
 
     /// Um bloco mudou neste jogo: o anfitrião repassa a todos; o amigo avisa o anfitrião.
-    pub fn net_block(&self, x: i32, y: i32, z: i32, b: u8, rot: u8) {
+    pub fn net_block(&self, x: i32, y: i32, z: i32, b: block::Block, rot: u8) {
         if let Some(n) = &self.net {
             if n.applying && !n.is_host() {
                 return;
             }
-            n.send(Out::new(BLOCK).i(x).i(y).i(z).i(b as i32 | (rot as i32) << 8), None);
+            n.send(Out::new(BLOCK).i(x).i(y).i(z).i(pack_block(b, rot)), None);
         }
     }
 
     /// Mudança vinda da rede: aplica (ou guarda até o pedaço carregar).
-    fn remote_set(&mut self, x: i32, y: i32, z: i32, b: u8, rot: u8) {
+    fn remote_set(&mut self, x: i32, y: i32, z: i32, b: block::Block, rot: u8) {
         if !(0..self.gen.build_top()).contains(&y) || b as usize >= block::count() {
             return;
         }
@@ -819,7 +829,8 @@ impl Game {
             }
             BLOCK => {
                 let (x, y, z, v) = (d.i(), d.i(), d.i(), d.i());
-                self.remote_set(x, y, z, (v & 0xFF) as u8, ((v >> 8) & 3) as u8);
+                let (b, rot) = unpack_block(v);
+                self.remote_set(x, y, z, b, rot);
             }
             TIME => {
                 self.time = d.dbl();
@@ -1115,7 +1126,8 @@ impl Game {
             BLOCK => {
                 let (x, y, z, v) = (d.i(), d.i(), d.i(), d.i());
                 // o set repassa a todos (como o listener do Java)
-                self.remote_set(x, y, z, (v & 0xFF) as u8, ((v >> 8) & 3) as u8);
+                let (b, rot) = unpack_block(v);
+                self.remote_set(x, y, z, b, rot);
             }
             SHOOT => {
                 let p = [d.f(), d.f(), d.f()];
@@ -1343,5 +1355,20 @@ mod tests {
         let o = Out::new(0).i(-2).f(1.5).dbl(0.25).bo(true);
         let mut i = In::new(&o.b);
         assert_eq!((i.i(), i.f(), i.dbl(), i.bo()), (-2, 1.5, 0.25, true));
+    }
+}
+
+#[cfg(test)]
+mod testes_bloco {
+    use super::*;
+
+    #[test]
+    fn pacote_de_bloco_igual_ao_java_ate_255_e_leva_os_ids_novos() {
+        // até 255 fica igual ao Java (id nos bits 0-7, direção nos 8-15)
+        assert_eq!(pack_block(165, 2), 165 | 2 << 8);
+        assert_eq!(unpack_block(165 | 3 << 8), (165, 3));
+        for (b, r) in [(0, 0), (255, 1), (256, 0), (300, 200), (1023, 255)] {
+            assert_eq!(unpack_block(pack_block(b, r)), (b, r));
+        }
     }
 }

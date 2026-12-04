@@ -70,7 +70,7 @@ impl Game {
     }
 
     /// Experiência de minerar os minérios que já saem do bloco prontos.
-    pub fn xp_for_block(&mut self, b: u8) {
+    pub fn xp_for_block(&mut self, b: crate::block::Block) {
         let n = match b {
             crate::block::COAL_ORE => 1,
             crate::block::CRYSTAL_ORE => 5,

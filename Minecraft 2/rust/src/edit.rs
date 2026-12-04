@@ -15,7 +15,7 @@ pub struct Hit {
 }
 
 impl Game {
-    pub fn get(&self, x: i32, y: i32, z: i32) -> u8 {
+    pub fn get(&self, x: i32, y: i32, z: i32) -> Block {
         if !(0..SY).contains(&y) {
             return AIR;
         }
@@ -31,7 +31,7 @@ impl Game {
 
     /// Troca um bloco: refaz a luz da coluna, marca o pedaço para gravar e para redesenhar (e os vizinhos,
     /// se for na borda), e faz o que o Java faz em volta (plantas e tochas sem apoio caem, areia cai).
-    pub fn set(&mut self, x: i32, y: i32, z: i32, b: u8, rot: u8) {
+    pub fn set(&mut self, x: i32, y: i32, z: i32, b: Block, rot: u8) {
         if !(0..self.gen.build_top()).contains(&y) {
             return;
         }
@@ -85,7 +85,7 @@ impl Game {
             // tochas presas nesta parede também caem
             for f in 0..4 {
                 let (tx, tz) = (x - DIR_X[f], z - DIR_Z[f]);
-                if self.get(tx, y, tz) == WALL_TORCH_BASE + f as u8 {
+                if self.get(tx, y, tz) == WALL_TORCH_BASE + f as Block {
                     self.set(tx, y, tz, AIR, 0);
                 }
             }
@@ -295,7 +295,7 @@ impl Game {
             if !block::solid(target) || block::shape(target) == MODEL {
                 return; // precisa de parede firme
             }
-            self.set(bx, by, bz, WALL_TORCH_BASE + toward_hit, 0);
+            self.set(bx, by, bz, WALL_TORCH_BASE + toward_hit as Block, 0);
             self.pay();
             return;
         }
@@ -360,6 +360,7 @@ impl Game {
         let dir = dir.join("chunks");
         let _ = std::fs::create_dir_all(&dir);
         let keys: Vec<(i32, i32)> = self.modified.iter().cloned().collect();
+        let mut wrote_v3 = false;
         for k in keys {
             if let Some((pcx, pcz, r)) = only_far {
                 if (k.0 - pcx).abs() <= r && (k.1 - pcz).abs() <= r {
@@ -368,6 +369,7 @@ impl Game {
             }
             if let Some(c) = self.chunks.get(&k) {
                 let tmp = dir.join(format!("{}_{}.tmp", k.0, k.1));
+                wrote_v3 |= c.needs_v3();
                 if std::fs::write(&tmp, c.to_bytes()).is_ok() && std::fs::rename(&tmp, dir.join(format!("{}_{}.dat", k.0, k.1))).is_ok() {
                     self.modified.remove(&k);
                 }
@@ -375,15 +377,22 @@ impl Game {
                 self.modified.remove(&k);
             }
         }
+        // o mundo ganhou blocos novos (formato v3): marca no meta.properties, e o Java deixa de abri-lo
+        // (ele não lê esses pedaços e, se abrisse, geraria tudo de novo por cima)
+        if wrote_v3 {
+            if let Some(world) = self.save_dir.clone() {
+                let _ = crate::save::update_meta(&world, &[("formato", "3".to_string())], &[]);
+            }
+        }
     }
 }
 
-fn falls(b: u8) -> bool {
+fn falls(b: Block) -> bool {
     b == SAND || b == GRAVEL
 }
 
 /// O raio em si, separado do jogo para dar para testar. `get` devolve None onde o mundo não está carregado.
-pub fn raycast(get: impl Fn(i32, i32, i32) -> Option<u8>, o: [f64; 3], d: [f64; 3], reach: f64) -> Option<Hit> {
+pub fn raycast(get: impl Fn(i32, i32, i32) -> Option<Block>, o: [f64; 3], d: [f64; 3], reach: f64) -> Option<Hit> {
     let mut i = [o[0].floor() as i32, o[1].floor() as i32, o[2].floor() as i32];
     let s = [if d[0] > 0.0 { 1 } else { -1 }, if d[1] > 0.0 { 1 } else { -1 }, if d[2] > 0.0 { 1 } else { -1 }];
     let mut td = [0.0; 3];
@@ -428,7 +437,7 @@ mod tests {
     use super::*;
 
     /// Chão de pedra em y <= 24, ar em cima.
-    fn ground(_x: i32, y: i32, _z: i32) -> Option<u8> {
+    fn ground(_x: i32, y: i32, _z: i32) -> Option<Block> {
         Some(if y <= 24 { STONE } else { AIR })
     }
 

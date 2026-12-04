@@ -65,8 +65,8 @@ impl Game {
     }
 
     /// Pedaços do bloco (cores tiradas da textura dele) saltando da célula.
-    pub fn block_bits(&mut self, b: u8, x: i32, y: i32, z: i32, n: usize) {
-        let Some(pal) = PALETTE.get().and_then(|p| p.get(block::texture(b) as usize)) else { return };
+    pub fn block_bits(&mut self, b: crate::block::Block, x: i32, y: i32, z: i32, n: usize) {
+        let Some(pal) = PALETTE.get().and_then(|p| p.get(block::tex_base(block::texture(b)) as usize / 6)) else { return };
         if pal.is_empty() {
             return;
         }

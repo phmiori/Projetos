@@ -1324,7 +1324,7 @@ mod tests {
 
     struct Flat;
     impl Blocks for Flat {
-        fn get(&self, _x: i32, y: i32, _z: i32) -> u8 {
+        fn get(&self, _x: i32, y: i32, _z: i32) -> crate::block::Block {
             if y < 0 { block::SNOW } else { block::AIR }
         }
     }
