@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia do Mundo de Blocos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: o manual que vem na caixa de um jogo, completo e fácil de consultar
+   IDEA o livreto do jogo: capa com o corte do mundo em blocos, capítulos e tabelas de consulta
+   PICTURE corte do terreno em blocos (céu, grama, terra, pedra, ardósia, caverna com cristais, lava) com os minérios
+   COLOUR branco; verde-grama dominante, terra marrom de apoio, rubi como destaque; à noite, chão de caverna
+   TYPE Pixelify Sans (títulos, letra de jogo de blocos) + Nunito Sans (texto)
+   LAYOUT capa: título e números em cima, corte do mundo largo embaixo; depois capítulos em faixas, tabelas largas */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f130d);--ink:light-dark(#17200f,#edf2e6);--soft:light-dark(#4f5a46,#aab5a0);--line:light-dark(#dfe4d8,#2a3224);--panel:light-dark(#f3f6ee,#181e15);--grass:light-dark(#3d8b2f,#6cc456);--dirt:light-dark(#7a4e2b,#c08a5a);--ruby:light-dark(#c8213d,#ff5b72);--chip:light-dark(#e7efdf,#22301c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans","Nunito Sans",sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,6vw,64px)}
+h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:14px}
+h3{font-size:22px;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--grass)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.cover{background:var(--grass);color:#fff;padding-bottom:0}
+.cover .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.cover p{font-size:18px;color:#f1f8ea}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px}
+.nums div{background:rgba(0,0,0,.18);padding:10px 12px}
+.nums b{display:block;font:700 34px/1 "Pixelify Sans",sans-serif}
+.nums span{font-size:14px}
+.fig{position:relative;height:clamp(220px,30vw,340px);margin-top:28px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px max(5vw,16px);background:#3a2617;color:#f4e8d8;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);overflow-x:auto;white-space:nowrap}
+nav a{flex:none;padding:8px 12px;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--chip);outline:none}
+@media(max-width:899px){nav{position:static}}
+.alt{background:var(--panel)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 32px}
+.card{background:var(--bg);border:1px solid var(--line);padding:16px 18px}
+.alt .card{background:var(--bg)}
+.card h3{margin-top:0}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin:3px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;color:var(--soft);font-weight:800;background:var(--panel);position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+kbd{font:700 14px "Nunito Sans",sans-serif;background:var(--chip);border:1px solid var(--line);border-bottom-width:3px;padding:1px 7px;white-space:nowrap}
+.ic{display:inline-block;width:32px;height:32px;flex:none;background-image:url(data:image/png;base64,SPRITE_B64);image-rendering:pixelated;vertical-align:middle}
+.ic.x{background:var(--chip)}
+.nm{display:flex;align-items:center;gap:10px;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px}
+input[type=search]{font:16px "Nunito Sans",sans-serif;padding:10px 12px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);width:min(360px,100%);min-height:44px}
+input[type=search]:focus-visible{outline:3px solid var(--grass);outline-offset:1px}
+.count{color:var(--soft);font-size:14px}
+.box{max-height:640px;overflow:auto;border:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:6px 0}
+.bar .t{height:20px;background:var(--line)}
+.bar .t i{display:block;height:100%}
+.bar b{font-weight:700}
+.bar span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.rc{border:1px solid var(--line);background:var(--bg);padding:12px;display:flex;gap:12px;align-items:center}
+.g{display:grid;gap:2px;flex:none}
+.g span{width:36px;height:36px;background:var(--chip);display:grid;place-items:center}
+.arrow{font:700 22px "Pixelify Sans",sans-serif;color:var(--soft)}
+.rc .o{display:grid;gap:2px;justify-items:start}
+.rc small{color:var(--soft);font-size:13px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:1px 8px;background:var(--chip);white-space:nowrap}
+.tag.monstro{background:color-mix(in srgb,var(--ruby) 22%,transparent)}
+.tag.aquático{background:color-mix(in srgb,#2b7bd6 22%,transparent)}
+.tag.vila{background:color-mix(in srgb,var(--dirt) 25%,transparent)}
+.ladder td:first-child{font-weight:800}
+.note{color:var(--soft);font-size:14px}
+footer{padding:28px max(5vw,16px);background:#3a2617;color:#f4e8d8;font-size:14px}
+@media(max-width:760px){.cover .wrap{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:7em minmax(0,1fr) 4.8em}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:700;text-align:left}.stack td.nm{justify-content:flex-start;text-align:left}.stack td.nm::before{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band cover">
+  <div class="wrap">
+    <div>
+      <h1>Mundo de Blocos: o guia completo</h1>
+      <p>Tudo o que o jogo tem: o mundo e como ele é gerado, os controles, a sobrevivência, cada bloco, item, receita e criatura, as vilas, o multijogador e os detalhes do visual. As tabelas saem direto dos arquivos de dados do jogo.</p>
+    </div>
+    <div class="nums">
+      <div><b>{{BLOCOS}}</b><span>blocos</span></div>
+      <div><b>{{ITENS}}</b><span>itens</span></div>
+      <div><b>{{RECEITAS}}</b><span>receitas</span></div>
+      <div><b>{{BICHOS}}</b><span>criaturas</span></div>
+      <div><b>8</b><span>biomas</span></div>
+    </div>
+  </div>
+  <div class="fig" id="corte" role="img" aria-label="Corte do mundo em blocos: grama e árvores em cima, terra, pedra com minérios, ardósia-abismo no fundo, uma caverna com cristais e lava embaixo"><svg id="corteSvg"></svg></div>
+</header>
+<div class="legend">
+  <span><i style="background:#2b2b2b"></i>Carvão: comum, quase todas as alturas</span>
+  <span><i style="background:#c9a27e"></i>Ferro e <i style="background:#d9822b;margin-left:4px"></i>cobre: meio do subsolo</span>
+  <span><i style="background:#f2c230"></i>Ouro: mais fundo</span>
+  <span><i style="background:#5fe0e8"></i>Diamante: só lá embaixo, o mais raro</span>
+  <span><i style="background:#a35ae0"></i><i style="background:#e0304e"></i><i style="background:#3a64e0"></i>Cristais de ametista, rubi e safira nas cavernas</span>
+</div>
+
+<nav aria-label="Capítulos"><div class="scroll">
+  <a href="#visao">Visão geral</a><a href="#controles">Controles</a><a href="#sobrevivencia">Sobrevivência</a><a href="#mundo">O mundo</a><a href="#minerios">Minérios</a><a href="#ferramentas">Ferramentas</a><a href="#blocos">Blocos</a><a href="#itens">Itens</a><a href="#receitas">Receitas</a><a href="#fornalha">Fornalha</a><a href="#criaturas">Criaturas</a><a href="#vilas">Vilas</a><a href="#lan">Multijogador</a><a href="#visual">Visual e som</a><a href="#tecnico">Por dentro</a>
+</div></nav>
+
+<section class="band" id="visao"><div class="wrap">
+  <h2>Um jogo de blocos com duas versões que jogam juntas</h2>
+  <div class="cols">
+    <div>
+      <p>O Mundo de Blocos é um jogo de mundo aberto feito de blocos: você explora, minera, constrói, cria ferramentas, cuida de uma fazenda, enfrenta monstros e joga com os amigos pela rede.</p>
+      <p>A versão principal é escrita em <b>Rust</b>. A versão antiga, em <b>Java</b>, continua no projeto: as duas usam os mesmos mundos, texturas, sons e configurações, e jogam juntas na LAN.</p>
+    </div>
+    <div class="card">
+      <h3>Como abrir</h3>
+      <ul>
+        <li><b>JOGAR</b> no launcher (<code>Mundo de Blocos.exe</code>) abre a versão Rust.</li>
+        <li>Quem tem o Rust instalado: o launcher compila sozinho quando o código muda.</li>
+        <li>Quem não tem: usa o executável pronto em <code>rust/bin</code>, que vem pelo GitHub. Não precisa instalar nada.</li>
+        <li>O botão menor abre a versão Java (precisa do JDK 21).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Menu inicial</h3>
+      <ul>
+        <li>Lista dos mundos (o último jogado primeiro), com modo, semente e data.</li>
+        <li><b>Criar novo mundo</b>: nome, semente opcional, criativo ou sobrevivência, nome do personagem.</li>
+        <li><b>Jogar em LAN</b>, <b>Excluir mundo</b> (dois cliques), <b>Configurações</b> e <b>Sair</b>.</li>
+        <li>Ao fundo, o último mundo jogado gira devagar.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="controles"><div class="wrap">
+  <h2>Controles</h2>
+  <div class="cols">
+    <div class="scroll"><table>
+      <thead><tr><th>Tecla</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Andar</td></tr>
+        <tr><td><kbd>Espaço</kbd></td><td>Pular, nadar para cima; dois toques: voar (criativo)</td></tr>
+        <tr><td><kbd>Shift</kbd></td><td>Descer voando ou nadando</td></tr>
+        <tr><td><kbd>Ctrl</kbd></td><td>Correr</td></tr>
+        <tr><td>Botão esquerdo</td><td>Quebrar bloco (segurando, na sobrevivência) e bater</td></tr>
+        <tr><td>Botão direito</td><td>Colocar bloco, comer, vestir, abrir portas, baús, fornalhas e bancada, defender com o escudo</td></tr>
+        <tr><td>Botão do meio</td><td>Copiar o bloco mirado (criativo)</td></tr>
+        <tr><td>Rodinha, <kbd>1</kbd>–<kbd>9</kbd></td><td>Trocar o item da mão</td></tr>
+      </tbody></table></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Tecla</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><kbd>E</kbd></td><td>Inventário e criação</td></tr>
+        <tr><td><kbd>Q</kbd>, <kbd>Ctrl</kbd>+<kbd>Q</kbd></td><td>Jogar fora um item, ou a pilha toda</td></tr>
+        <tr><td><kbd>T</kbd>, <kbd>Enter</kbd>, <kbd>/</kbd></td><td>Chat e comandos (<code>/ajuda</code>, <code>/gamemode 0</code> ou <code>1</code>)</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Com o chat aberto: mandar uma foto (ou arraste a imagem para a janela)</td></tr>
+        <tr><td><kbd>F2</kbd></td><td>Tirar foto (pasta <code>fotos</code>)</td></tr>
+        <tr><td><kbd>F3</kbd></td><td>Ligar ou desligar a sombra dos cantos</td></tr>
+        <tr><td><kbd>F4</kbd> segurando</td><td>Passar as horas depressa</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Pausar (Voltar, Controles, Configurações, Abrir para LAN, Salvar e sair)</td></tr>
+      </tbody></table></div>
+  </div>
+  <h3>No inventário</h3>
+  <p>Clique pega, coloca ou troca; botão direito pega metade ou coloca um; <kbd>Shift</kbd>+clique passa entre a barra e a mochila (e veste armadura e escudo no lugar certo); <kbd>1</kbd>–<kbd>9</kbd> com o mouse em cima manda para a barra. No criativo há a paleta com tudo e o botão <b>Limpar inventário</b>. O <b>livro de receitas</b> ao lado da grade mostra todas as receitas e monta a escolhida com o que está na mochila.</p>
+</div></section>
+
+<section class="band" id="sobrevivencia"><div class="wrap">
+  <h2>Sobrevivência e criativo</h2>
+  <div class="cols">
+    <div class="card"><h3>Vida, fome e fôlego</h3><ul>
+      <li>Vida, fome e fôlego embaixo d'água.</li>
+      <li>Dano de queda, de lava e de cacto.</li>
+      <li>A armadura diminui o dano.</li>
+      <li>Comer recupera a fome.</li>
+      <li>Ao morrer, os itens caem onde você estava e você renasce na cama.</li></ul></div>
+    <div class="card"><h3>Minerar e construir</h3><ul>
+      <li>O bloco vai rachando enquanto você segura o botão; a ferramenta certa é mais rápida.</li>
+      <li>Alguns blocos só soltam algo com a picareta do nível certo.</li>
+      <li>Os itens caem girando e são puxados até você.</li>
+      <li>As ferramentas se gastam e quebram.</li></ul></div>
+    <div class="card"><h3>Combate e experiência</h3><ul>
+      <li>Barra de experiência com níveis: minerar e derrotar criaturas dá experiência.</li>
+      <li>O golpe tem tempo de recarga, e o acerto pode ser crítico.</li>
+      <li><b>Escudo</b> na mão esquerda: defende com o botão direito.</li>
+      <li><b>Pérola do End</b>: arremessada, teletransporta você.</li></ul></div>
+    <div class="card"><h3>Armas e explosivos</h3><ul>
+      <li><b>Arco</b>: segurar puxa a corda, soltar dispara; mais puxado vai mais longe. As flechas prendem nos blocos e podem ser recolhidas.</li>
+      <li><b>Dinamite</b>: acende com a pederneira, explode em 3 s e acende as outras por perto, em cadeia.</li></ul></div>
+    <div class="card"><h3>Casa e fazenda</h3><ul>
+      <li><b>Cama</b>: marca onde você renasce e, de noite e sem monstros perto, pula para a manhã.</li>
+      <li><b>Baús</b> de 27 espaços e <b>fornalhas</b> que assam o tempo todo (8 s por item).</li>
+      <li><b>Lavoura</b>: a enxada ara a terra.
+        <ul><li>Trigo, cenoura, batata e beterraba crescem em 3 fases, mais rápido perto da água.</li>
+        <li>A farinha de osso aduba.</li>
+        <li>A cana cresce na beira d'água.</li></ul></li>
+      <li><b>Animais</b>: com a comida certa, dois adultos têm um filhote que cresce com o tempo.</li></ul></div>
+    <div class="card"><h3>Exploração</h3><ul>
+      <li>Balde para água e lava.</li>
+      <li>Vara de pescar com boia.</li>
+      <li><b>Barco</b> para navegar.</li>
+      <li>Lobo domesticável com osso: carne cura, mão vazia faz sentar ou levantar.</li></ul></div>
+  </div>
+  <p class="note">No criativo você voa, quebra na hora, tem todos os blocos e itens na paleta e usa os ovos de criatura. <code>/gamemode 0</code> e <code>/gamemode 1</code> trocam o modo.</p>
+</div></section>
+
+<section class="band alt" id="mundo"><div class="wrap">
+  <h2>O mundo é infinito e sai inteiro da semente</h2>
+  <p>A mesma semente gera o mesmo mundo, bloco por bloco, nas versões Rust e Java. O mundo é feito de pedaços de 16 × 16 blocos, gerados em várias threads enquanto você anda. Os mundos novos têm 128 blocos de altura, com cavernas que descem até a lava.</p>
+  <div class="cols">
+    <div class="card"><h3>Os 8 biomas</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Bioma</th><th>Como é</th></tr></thead>
+        <tbody>
+          <tr><td>Planície</td><td>Grama, flores, abóboras; porcos, ovelhas, galinhas, vacas, gatos</td></tr>
+          <tr><td>Floresta</td><td>Carvalhos, melancias; cervos, raposas, lobos, ursos, tigres</td></tr>
+          <tr><td>Floresta de bétulas</td><td>Bétulas brancas; os mesmos bichos da floresta</td></tr>
+          <tr><td>Deserto</td><td>Areia, arenito, cactos; escorpiões e coelhos; não chove</td></tr>
+          <tr><td>Tundra</td><td>Neve, icebergs e iglus com baú; ursos-polares, pinguins, focas, bois-almiscarados</td></tr>
+          <tr><td>Montanhas</td><td>Picos altos e minério de esmeralda; ovelhas, coelhos, lobos</td></tr>
+          <tr><td>Campo de gelo</td><td>Mar congelado, gelo compacto e azul, pingentes; narvais</td></tr>
+          <tr><td>Cerejeiras</td><td>Árvores de flores rosa (mundos novos)</td></tr>
+        </tbody></table></div></div>
+    <div class="card"><h3>Debaixo da terra</h3><ul>
+      <li>Rede de túneis e, no fundo, salões grandes e um segundo nível de túneis que desce até a lava.</li>
+      <li><b>Ardósia-abismo</b> abaixo de y 30, com os minérios na versão de ardósia.</li>
+      <li>Bolsões de <b>granito</b>, <b>diorito</b> e <b>andesito</b>.</li>
+      <li>Cristais de gema presos no chão, no teto e nas paredes das cavernas.</li></ul>
+      <h3>Vivo</h3><ul>
+      <li>Dia e noite de 48 minutos, com sol, lua, estrelas e pôr do sol.</li>
+      <li>Clima: chuva, neve nos lugares frios e trovoada com raios.</li>
+      <li>Água corrente que cai, escorre, forma cachoeiras e seca sem a fonte.</li>
+      <li>Folhas sem tronco somem, mudas viram árvores, a grama se espalha.</li>
+      <li>Luz de tochas e de lava. A tocha na mão também ilumina, a sua e a dos amigos.</li></ul></div>
+    <div class="card"><h3>Estruturas</h3><ul>
+      <li><b>Vilas</b>:
+        <ul><li>Casas, ferraria, biblioteca, plantações, ruas e sino.</li>
+        <li>Moradores com profissões e um golem de ferro que os protege.</li></ul></li>
+      <li><b>Iglus</b> na tundra, com um baú de itens.</li>
+      <li>Areia e cascalho despencam. Se caírem em cima de um cristal, viram item e o cristal fica.</li></ul>
+      <p class="note">Não abra o mesmo mundo no Java e no Rust ao mesmo tempo: um gravaria por cima do outro.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="minerios"><div class="wrap">
+  <h2>O diamante é o minério mais raro do jogo</h2>
+  <p>Quantos blocos de cada minério nascem, em média, em 100 pedaços de um mundo novo. Foram contados em 2.304 pedaços gerados com a semente 2024. A esmeralda só nasce nas montanhas. Rubi, safira e ametista são cristais nas cavernas, e cada bloco tem 1 a 3 cristais.</p>
+  <div id="ores"></div>
+  <div class="cols" style="margin-top:18px">
+    <div class="card"><h3>Onde procurar</h3><ul>
+      <li><b>Carvão</b>: em quase todas as alturas.</li>
+      <li><b>Cobre</b>: veios entre y 32 e 104.</li>
+      <li><b>Ferro</b>: até o meio do subsolo.</li>
+      <li><b>Ouro</b>: mais fundo que o ferro.</li>
+      <li><b>Diamante</b>: só no fundo do mundo.</li>
+      <li><b>Esmeralda</b>: dentro das montanhas.</li>
+      <li><b>Rubi e safira</b>: cristais entre y 8 e 56.</li>
+      <li><b>Ametista</b>: cristais abaixo de y 36, junto da ardósia.</li></ul></div>
+    <div class="card"><h3>Como eles são</h3><ul>
+      <li>Ferro, ouro e cobre aparecem como pepitas arredondadas.</li>
+      <li>O carvão são lascas escuras.</li>
+      <li>Diamante e esmeralda são grupinhos de cristais.</li>
+      <li>Os pedaços de minério saem 1/16 de bloco da rocha, em relevo.</li>
+      <li>No meio da ardósia, o minério aparece com fundo de ardósia.</li></ul></div>
+    <div class="card"><h3>Cristais empilháveis</h3><ul>
+      <li>Clique com um cristal num cristal igual para pôr mais um, até 3 no bloco.</li>
+      <li>1 é um cristalzinho, 2 é um grupinho, 3 é um grupo grande.</li>
+      <li>Quebrar com picareta de ferro ou melhor solta uma gema por cristal.</li>
+      <li>9 gemas fazem um bloco da gema.</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="ferramentas"><div class="wrap">
+  <h2>Dez materiais, do mais fraco ao diamante</h2>
+  <p>Cada material faz picareta, machado, pá, espada e enxada. O <b>nível</b> diz o que a picareta consegue minerar e também aumenta o dano. A <b>velocidade</b> vale contra o material certo de cada ferramenta: rocha para a picareta, madeira para o machado, terra para a pá e plantas para a espada.</p>
+  <div class="scroll"><table class="ladder" id="ladder"><thead><tr><th>Material</th><th class="n">Nível</th><th class="n">Usos</th><th class="n">Velocidade</th><th class="n">Dano da espada</th><th>Observação</th></tr></thead><tbody></tbody></table></div>
+  <h3>Armaduras</h3>
+  <p>Capacete, peitoral, calças e botas. A defesa somada das quatro peças diminui o dano recebido, e a armadura vestida aparece no boneco do inventário.</p>
+  <div class="scroll"><table id="armor"><thead><tr><th>Material</th><th class="n">Capacete</th><th class="n">Peitoral</th><th class="n">Calças</th><th class="n">Botas</th><th class="n">Defesa total</th><th class="n">Usos</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Ferramentas e armaduras de ouro, cobre, esmeralda, rubi, safira e ametista só existem na versão Rust. Cada material tem seu próprio desenho 3D: madeira simples, pedra e cobre rústicos, ferro e ouro forjados, e as gemas e o diamante como peças lendárias.</p>
+</div></section>
+
+<section class="band" id="blocos"><div class="wrap">
+  <h2>Todos os blocos</h2>
+  <p>A <b>dureza</b> é quanto o bloco demora para quebrar. A ferramenta indicada quebra mais rápido. Quando há um <b>nível mínimo</b>, o bloco só solta algo com uma picareta desse nível ou melhor (0 madeira, 1 pedra, 2 ferro). A <b>luz</b> vai de 0 a 15.</p>
+  <div class="tools"><input type="search" id="fb" placeholder="Procurar bloco" aria-label="Procurar bloco"><span class="count" id="cb"></span></div>
+  <div class="box"><table class="stack" id="tb"><thead><tr><th>Bloco</th><th class="n">Dureza</th><th>Ferramenta</th><th class="n">Nível mínimo</th><th class="n">Luz</th><th>Solta</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Escadas, lajes, lajes verticais, portas, cercas e painéis aparecem uma vez cada; no jogo eles têm uma variante para cada direção.</p>
+</div></section>
+
+<section class="band alt" id="itens"><div class="wrap">
+  <h2>Todos os itens</h2>
+  <div class="tools"><input type="search" id="fi" placeholder="Procurar item" aria-label="Procurar item"><span class="count" id="ci"></span></div>
+  <div class="box"><table class="stack" id="ti"><thead><tr><th>Item</th><th>Tipo</th><th>Detalhes</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="receitas"><div class="wrap">
+  <h2>Receitas de criação</h2>
+  <p>As de 2 × 2 saem no inventário; as maiores precisam da <b>bancada</b> (grade 3 × 3). Nas receitas “sem forma”, a posição não importa. Tábuas de bétula e de cerejeira valem como tábuas comuns, menos nas peças de madeira.</p>
+  <div class="tools"><input type="search" id="fr" placeholder="Procurar pelo resultado ou ingrediente" aria-label="Procurar receita"><span class="count" id="cr"></span></div>
+  <div class="rgrid" id="rg"></div>
+</div></section>
+
+<section class="band alt" id="fornalha"><div class="wrap">
+  <h2>Fornalha</h2>
+  <p>A fornalha assa um item a cada 8 segundos enquanto tiver combustível. O bloco acende enquanto assa. Quebrar a fornalha espalha o que havia dentro.</p>
+  <div class="scroll"><table class="stack" id="tf"><thead><tr><th>Item</th><th>Vira</th><th class="n">Como combustível assa</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="criaturas"><div class="wrap">
+  <h2>Criaturas</h2>
+  <p>Cada criatura tem pernas, asas e caudas que se mexem. Os animais aparecem de dia por bioma, os peixes na água e os pássaros em bandos. Os monstros aparecem no escuro e queimam no sol, menos o creeper e o Enderman. Os bichos dormem quando você vai longe e voltam quando você chega perto.</p>
+  <div class="box"><table class="stack" id="tm"><thead><tr><th>Criatura</th><th>Tipo</th><th class="n">Vida</th><th class="n">Velocidade</th><th>Onde vive</th><th>Solta</th><th>Come (filhotes)</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">A vida está em pontos (20 é o jogador). Filhotes não soltam nada. Com o golem e o lobo domado, os amigos ficam protegidos.</p>
+</div></section>
+
+<section class="band alt" id="vilas"><div class="wrap">
+  <h2>Vilas e trocas por esmeralda</h2>
+  <p>Clique num morador para trocar. Cada profissão compra umas coisas e vende outras.</p>
+  <div class="cols">
+    <div class="card"><h3>Fazendeiro</h3><ul><li>Compra trigo, cenoura e batata</li><li>Vende pão, maçã e cenoura dourada</li></ul></div>
+    <div class="card"><h3>Bibliotecário</h3><ul><li>Compra carvão e penas</li><li>Vende vidro, tochas, vara de pescar e sino</li></ul></div>
+    <div class="card"><h3>Ferreiro</h3><ul><li>Compra carvão e ferro</li><li>Vende balde, escudo, espada e picareta de ferro</li></ul></div>
+    <div class="card"><h3>Açougueiro</h3><ul><li>Compra frango, porco e bife crus</li><li>Vende frango, porco e bife assados</li></ul></div>
+    <div class="card"><h3>Clérigo</h3><ul><li>Compra osso, pólvora e ouro</li><li>Vende farinha de osso, pérola do End e diamante</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="lan"><div class="wrap">
+  <h2>Multijogador na LAN, com Java e Rust juntos</h2>
+  <div class="cols">
+    <div class="card"><h3>Entrar e abrir</h3><ul>
+      <li><b>Jogar em LAN</b> no menu: digite o IP de quem abriu o mundo. Funciona pelo Radmin VPN.</li>
+      <li><b>Abrir para LAN</b> na pausa: a pausa mostra o seu IP para os amigos digitarem.</li>
+      <li>O seu progresso (posição, vida, inventário) fica guardado com o anfitrião.</li></ul></div>
+    <div class="card"><h3>O que é compartilhado</h3><ul>
+      <li>Blocos, outros jogadores (com as cores do personagem, o item na mão e o nome em cima), criaturas, itens no chão, flechas, explosões.</li>
+      <li>Baús, fornalhas, a hora, lobos e ovos de criatura.</li>
+      <li>As criaturas perseguem e atacam o jogador mais perto.</li></ul></div>
+    <div class="card"><h3>Chat e fotos</h3><ul>
+      <li><kbd>T</kbd> ou <kbd>Enter</kbd> abre o chat. As mensagens somem depois de 10 s.</li>
+      <li>Fotos (png, jpg, gif ou bmp) aparecem no chat de todos, no Java e no Rust.</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="visual"><div class="wrap">
+  <h2>Visual e som</h2>
+  <div class="cols">
+    <div class="card"><h3>Gráficos</h3><ul>
+      <li>Céu com sol e lua, nuvens e neblina.</li>
+      <li>Água transparente com reflexo.</li>
+      <li>Sombras do sol e sombra nos cantos dos blocos.</li>
+      <li>Texturas de 64 px desenhadas, com luz e sombra em degraus.</li>
+      <li>Partículas de blocos, respingos, fumaça e fagulhas.</li></ul></div>
+    <div class="card"><h3>Em 3D</h3><ul>
+      <li>Ferramentas e itens na mão são modelos de caixas.</li>
+      <li>Também são modelos de caixas: tochas, escada de mão, plantações, mudas, flores, grama alta, cana, pingentes e cristais.</li>
+      <li>A mão em primeira pessoa balança ao andar e dá o golpe ao bater.</li></ul></div>
+    <div class="card"><h3>Som e configurações</h3><ul>
+      <li>Sons de quebrar e colocar por material, passos, água, criaturas e explosões, com volume pela distância e lado certo.</li>
+      <li>Configurações:
+        <ul><li>VSync e volume.</li>
+        <li>Distância de visão e campo de visão.</li>
+        <li>Sombras, reflexos e sombra nos cantos.</li>
+        <li>Sensibilidade do mouse.</li></ul></li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="tecnico"><div class="wrap">
+  <h2>Por dentro do projeto</h2>
+  <div class="cols">
+    <div><p>Os mundos ficam em <code>worlds/</code>, no mesmo formato nas duas versões. O jogo grava os pedaços mudados, a posição, a hora, o inventário, os baús, as fornalhas e as criaturas a cada 30 s e ao fechar. Os itens soltos no chão não são gravados.</p>
+      <p>Blocos, itens, receitas, fornalha e criaturas ficam em <code>rust/dados/*.txt</code>. As texturas ficam em <code>textures/</code>, e os sons em <code>sounds/</code>.</p></div>
+    <div class="card"><h3>Ferramentas do projeto</h3><ul>
+      <li><code>estilizar-texturas.py</code>: desenha as texturas dos blocos e dos minérios.</li>
+      <li><code>gerar-icones.py</code> e <code>desenhar-ferramentas.py</code>: desenham os ícones dos itens.</li>
+      <li><code>gerar-guia.py</code>: refaz este guia com os dados atuais do jogo.</li>
+      <li><code>comparar-geracao.bat</code>: confere se Java e Rust geram o mesmo mundo.</li></ul></div>
+  </div>
+</div></section>
+
+<footer>Mundo de Blocos · guia gerado a partir dos dados do jogo por <code>rust/ferramentas/gerar-guia.py</code>.</footer>
+
+<script>
+{
+const D=/*DADOS*/;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=k=>{const n=D.icons[k];if(n==null||n<0)return '<span class="ic x"></span>';return `<span class="ic" style="background-position:${-(n%32)*32}px ${-Math.floor(n/32)*32}px"></span>`};
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+/* corte do mundo */
+const svg=document.getElementById('corteSvg');
+const drawCut=()=>{
+  const W=svg.clientWidth||800,H=svg.clientHeight||300,c=Math.max(14,Math.round(W/56)),cols=Math.ceil(W/c),rows=Math.ceil(H/c);
+  let s=1234567;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const top=[];for(let x=0;x<cols;x++){top.push(Math.round(2+1.6*Math.sin(x/5)+1.2*Math.sin(x/2.3+1)))}
+  const cave=(x,y)=>{const dx=(x-cols*0.62)/(cols*0.16),dy=(y-rows*0.72)/(rows*0.13);return dx*dx+dy*dy<1};
+  let o=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4f2"/><stop offset="1" stop-color="#c9ebff"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sky)"/>`;
+  const sq=(x,y,f)=>{o+=`<rect x="${x*c}" y="${y*c}" width="${c}" height="${c}" fill="${f}"/><rect x="${x*c}" y="${y*c}" width="${c}" height="${Math.max(2,c/6)}" fill="#fff" opacity=".12"/>`};
+  for(let x=0;x<cols;x++){
+    const t=top[x];
+    for(let y=t;y<rows;y++){
+      const d=y-t;let f;
+      if(y>=rows-1&&!cave(x,y)){f=r()<.5?'#ff7a1a':'#ffb02e'}
+      else if(cave(x,y)){f=y>=rows-2?'#ff8a1f':'#1c1a1f'}
+      else if(d===0)f='#4f9e34';
+      else if(d<3)f=r()<.5?'#7c5130':'#6d4529';
+      else if(y>rows*0.66)f=r()<.5?'#3b3d45':'#33353c';
+      else f=r()<.5?'#7d8187':'#72767c';
+      if(!cave(x,y)&&d>=3&&y<rows-1){const k=r(),deep=y/rows;
+        if(k<.05)f='#2b2b2b';else if(k<.075&&deep>.35)f='#c9a27e';else if(k<.09&&deep<.6)f='#d9822b';else if(k<.1&&deep>.55)f='#f2c230';else if(k<.106&&deep>.8)f='#5fe0e8'}
+      sq(x,y,f);
+    }
+    if(x%9===3){const h=3;for(let k=1;k<=h;k++)sq(x,t-k,'#6b4a2b');for(let a=-1;a<=1;a++)for(let b=0;b<2;b++)sq(x+a,t-h-1-b,b?'#2f7d2a':'#3c8f31')}
+  }
+  /* cristais no chão e no teto da caverna */
+  const gems=['#a35ae0','#e0304e','#3a64e0'];
+  for(let x=0;x<cols;x++)for(let y=1;y<rows-2;y++){
+    if(cave(x,y)&&!cave(x,y+1)&&r()<.5){const g=gems[(x*7)%3],hh=c*(0.5+r()*0.5);o+=`<rect x="${x*c+c*.3}" y="${y*c+c-hh}" width="${c*.4}" height="${hh}" fill="${g}"/><rect x="${x*c+c*.38}" y="${y*c+c-hh}" width="${c*.24}" height="${c*.2}" fill="#fff" opacity=".7"/>`}
+    if(cave(x,y)&&!cave(x,y-1)&&r()<.35){const g=gems[(x*5)%3];o+=`<rect x="${x*c+c*.32}" y="${y*c}" width="${c*.36}" height="${c*.55}" fill="${g}"/>`}
+  }
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=o;
+};
+const cutRo=new ResizeObserver(drawCut);cutRo.observe(svg);
+
+/* minérios */
+const ORES=[['Carvão',19245,'#2b2b2b'],['Ferro',11709,'#b48a64'],['Cobre',7862,'#d9822b'],['Ouro',2156,'#e0b020'],['Ametista',250,'#a35ae0'],['Rubi',198,'#e0304e'],['Esmeralda',159,'#2fb36a'],['Safira',127,'#3a64e0'],['Diamante',60,'#35c6d4']];
+const lg=v=>Math.log10(v)/Math.log10(20000)*100;
+document.getElementById('ores').innerHTML=ORES.map(([n,v,col])=>`<div class="bar"><b>${n}</b><div class="t"><i style="width:${lg(v).toFixed(1)}%;background:${col}"></i></div><span>${v.toLocaleString('pt-BR')}</span></div>`).join('')+'<p class="note">Escala logarítmica: cada passo é 10 vezes mais. O carvão é cerca de 320 vezes mais comum que o diamante.</p>';
+
+/* ferramentas e armaduras (dos dados) */
+const MATS=['madeira','ouro','pedra','cobre','ferro','ametista','rubi','safira','esmeralda','diamante'];
+const NOTE={madeira:'Para começar',ouro:'A mais rápida, mas quebra logo',pedra:'Minera ferro',cobre:'Melhor que pedra',ferro:'Minera ouro, diamante e cristais',ametista:'Gema mais comum',rubi:'Minera tudo, menos o que pede diamante',safira:'Dura bastante',esmeralda:'Das montanhas',diamante:'A mais forte de todas'};
+const tool=m=>D.items.find(i=>norm(i.n)==='espada de '+m);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+document.querySelector('#ladder tbody').innerHTML=MATS.map(m=>{const it=tool(m);if(!it)return '';const p=/nível (\d+) · (\d+) usos · velocidade ([\d.]+)/.exec(it.i);const lv=+p[1];return `<tr><td><span class="nm">${ic(it.k)}${cap(m)}</span></td><td class="n">${lv}</td><td class="n">${(+p[2]).toLocaleString('pt-BR')}</td><td class="n">${p[3].replace('.',',')}</td><td class="n">${String(4+lv*1.5).replace('.',',')}</td><td>${NOTE[m]}</td></tr>`}).join('');
+const AM=['couro','ouro','cobre','ferro','ametista','rubi','safira','esmeralda','diamante'],PC=['capacete','peitoral','calças','botas'];
+document.querySelector('#armor tbody').innerHTML=AM.map(m=>{const ps=PC.map(p=>D.items.find(i=>norm(i.n)===norm(p+' de '+m)));if(ps.some(x=>!x))return '';const def=ps.map(x=>+/defesa (\d+)/.exec(x.i)[1]);const uses=+/(\d+) usos/.exec(ps[0].i)[1];return `<tr><td><span class="nm">${ic(ps[1].k)}${cap(m)}</span></td>${def.map(d=>`<td class="n">${d}</td>`).join('')}<td class="n"><b>${def.reduce((a,b)=>a+b,0)}</b></td><td class="n">${uses}</td></tr>`}).join('');
+
+/* blocos */
+const LV=v=>v<0?'—':['0 madeira','1 pedra','2 ferro','3 rubi','4 diamante'][v]||v;
+const fill=(input,count,fn,list,noun)=>{const el=document.getElementById(input),run=()=>{const q=norm(el.value.trim());const rows=list.filter(x=>!q||fn(x).includes(q));render(rows);document.getElementById(count).textContent=`${rows.length} ${noun}`};let render;return f=>{render=f;el.addEventListener('input',run);run()}};
+fill('fb','cb',b=>norm(b.n+' '+b.d+' '+b.t),D.blocks,'blocos')(rows=>{document.querySelector('#tb tbody').innerHTML=rows.map(b=>`<tr><td class="nm">${ic(b.k)}${esc(b.n)}</td><td class="n">${b.h<0?'inquebrável':String(b.h).replace('.',',')}</td><td>${esc(b.t)}</td><td class="n">${LV(b.lv)}</td><td class="n">${b.l||''}</td><td>${esc(b.d)}</td></tr>`).join('')});
+fill('fi','ci',i=>norm(i.n+' '+i.c+' '+i.i),D.items,'itens')(rows=>{document.querySelector('#ti tbody').innerHTML=rows.map(i=>`<tr><td class="nm">${ic(i.k)}${esc(i.n)}</td><td>${esc(i.c)}</td><td>${esc(i.i)}</td></tr>`).join('')});
+fill('fr','cr',r=>norm(r.on+' '+r.g.filter(Boolean).map(g=>g[1]).join(' ')),D.recipes,'receitas')(rows=>{document.getElementById('rg').innerHTML=rows.map(r=>`<div class="rc"><div class="g" style="grid-template-columns:repeat(${r.w},36px)">${r.g.map(g=>g?`<span title="${esc(g[1])}">${ic(g[0])}</span>`:'<span></span>').join('')}</div><span class="arrow">›</span><div class="o">${ic(r.o)}<b>${esc(r.on)}${r.c>1?' × '+r.c:''}</b><small>${r.s?'sem forma · ':''}${r.w>2||r.h>2?'bancada':'inventário'}</small></div></div>`).join('')});
+
+/* fornalha */
+document.querySelector('#tf tbody').innerHTML=D.furnace.map(f=>`<tr><td class="nm">${ic(f.k)}${esc(f.n)}</td><td>${f.r?`<span class="nm">${ic(f.r[0])}${esc(f.r[1])}</span>`:'—'}</td><td class="n">${f.f?f.f+(f.f>1?' itens':' item'):'—'}</td></tr>`).join('');
+
+/* criaturas */
+document.querySelector('#tm tbody').innerHTML=D.mobs.map(m=>`<tr><td class="nm">${esc(m.n)}</td><td><span class="tag ${esc(m.g)}">${esc(m.g)}</span></td><td class="n">${m.hp}</td><td class="n">${String(m.v).replace('.',',')}</td><td>${esc(m.w)}</td><td>${esc(m.d)}</td><td>${esc(m.f)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
