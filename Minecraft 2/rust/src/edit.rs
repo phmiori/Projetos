@@ -206,9 +206,14 @@ impl Game {
         if ti.kind == K_DOOR {
             let open = 1 - ti.flag;
             let other_y = if ti.half == 0 { hy + 1 } else { hy - 1 };
-            self.set(hx, hy, hz, block::variant(K_DOOR, ti.mat, ti.face, open, ti.half), 0);
+            // porta de cobre: raspar, encerar (o byte de estado guarda a cera, por isso vai junto ao abrir)
+            if self.use_copper(target, hx, hy, hz) {
+                return;
+            }
+            let (r, ro) = (self.rotation_at(hx, hy, hz), self.rotation_at(hx, other_y, hz));
+            self.set(hx, hy, hz, block::variant(K_DOOR, ti.mat, ti.face, open, ti.half), r);
             if block::info(self.get(hx, other_y, hz)).kind == K_DOOR {
-                self.set(hx, other_y, hz, block::variant(K_DOOR, ti.mat, ti.face, open, 1 - ti.half), 0);
+                self.set(hx, other_y, hz, block::variant(K_DOOR, ti.mat, ti.face, open, 1 - ti.half), ro);
             }
             self.sfx("quebrar_madeira", [hx as f64 + 0.5, hy.min(other_y) as f64 + 1.0, hz as f64 + 0.5], 0.5);
             return;
@@ -227,6 +232,10 @@ impl Game {
         if target == block::BELL {
             self.sfx("coletar", [hx as f64 + 0.5, hy as f64 + 0.5, hz as f64 + 0.5], 1.0);
             self.notice("Blém! Blém!".into());
+            return;
+        }
+        // cobre: machado raspa, cera encera, lâmpada liga e desliga
+        if self.use_copper(target, hx, hy, hz) {
             return;
         }
         // cama, dinamite com pederneira

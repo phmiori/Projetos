@@ -285,6 +285,8 @@ impl Game {
                 }
             } else if b == GRASS && y + 1 < SY && covers_grass(self.get(x, y + 1, z)) {
                 self.set(x, y, z, DIRT, 0);
+            } else if b >= 237 {
+                self.tick_copper(b, x, y, z);
             }
         }
     }

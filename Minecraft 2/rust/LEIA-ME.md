@@ -227,6 +227,21 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   `pecas_das_madeiras_novas`, `ovos_novos_e_antigos`. Vitrine das peças: `VITRINE_MADEIRAS=1 ... --vitrine`;
   zoológico só de alguns bichos: `ZOO_TIPOS="31 32r 9a 0c1" ... --zoologico` (r enrolado, a armadura, cN clima).
 
+**Fase 2, primeira parte: cobre que oxida** (`src/copper.rs`; os blocos existem em qualquer mundo, mas só
+  oxidam sozinhos nos mundos novos, para um mundo antigo não virar formato 3 sem o jogador pedir):
+- 4 estágios (novo, exposto, desgastado, oxidado) para bloco de cobre (237 e 401–403), cobre cortado (404–407),
+  grade (408–411, transparente), lâmpada apagada (412–415) e acesa (416–419, luz 15/12/8/4), escada, laje e laje
+  vertical de cobre cortado (420–475, materiais 10 a 13 de `SHAPE_MATS`) e porta de cobre (476–547, portas 6 a 9).
+  Itens 477 a 507; a cera é o item 508 (fardo de feno na fornalha).
+- O `tick_growth` sorteia o bloco e `tick_copper` avança um estágio com 1/4 de chance (~20 min por estágio).
+- **Encerado = bit 0x80 do byte de estado** (`Chunk.rot`), que o cobre não usa para girar: não precisa de blocos a
+  mais. Abrir a porta mantém o byte; quebrar o bloco perde a cera.
+- `use_copper`: machado tira a cera ou volta um estágio (gasta a ferramenta), cera encera, a lâmpada liga e desliga
+  com a mão livre (ou com um item que não é bloco). Na porta, as duas metades mudam juntas.
+- Texturas de `ferramentas/gerar-cobre.py` (o bloco de cobre e a porta de carvalho recoloridos, com manchas de
+  verdete). Vitrine: `VITRINE_COBRE=1 ... --vitrine`. Teste `cobre_tem_os_quatro_estagios_em_todas_as_formas`.
+- Falta da fase 2: Golem de Cobre e o baú de cobre.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

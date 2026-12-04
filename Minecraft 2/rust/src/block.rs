@@ -311,8 +311,9 @@ pub const K_VSLAB: u8 = 3;
 pub const K_DOOR: u8 = 4;
 pub const WALL_TORCH_BASE: Block = 132;
 /// Bloco inteiro de cada material de escada/laje (Block.SHAPE_MATS do Java).
+/// 10..13: cobre cortado nos 4 estágios de oxidação (crate::copper).
 /// 6..9: madeira pálida, acácia, bambu e cerejeira (só no Rust; não se misturam com outras lajes).
-pub const SHAPE_MATS: [Block; 10] = [8, 4, 31, 9, 17, 171, PALE_PLANKS, ACACIA_PLANKS, BAMBOO_PLANKS, CHERRY_PLANKS];
+pub const SHAPE_MATS: [Block; 14] = [8, 4, 31, 9, 17, 171, PALE_PLANKS, ACACIA_PLANKS, BAMBOO_PLANKS, CHERRY_PLANKS, 404, 405, 406, 407];
 pub const DIR_X: [i32; 4] = [0, -1, 0, 1];
 pub const DIR_Z: [i32; 4] = [1, 0, -1, 0];
 

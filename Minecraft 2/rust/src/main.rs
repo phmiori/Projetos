@@ -27,6 +27,7 @@ mod farm;
 mod village;
 mod weather;
 mod containers;
+mod copper;
 mod edit;
 mod fluid;
 mod inventory;
@@ -1920,6 +1921,20 @@ fn main() {
                             let x = px - 5 + i as i32 * 1;
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
+                        }
+                        if std::env::var("VITRINE_COBRE").is_ok() {
+                            // cobre nos 4 estágios: bloco, cortado, grade, lâmpada acesa, escada e porta
+                            for s in 0..4usize {
+                                let x = px - 6 + s as i32 * 4;
+                                game.set(x, y0 + 1, pz + 3, copper::BLOCK[s], 0);
+                                game.set(x + 1, y0 + 1, pz + 3, copper::CUT[s], 0);
+                                game.set(x + 2, y0 + 1, pz + 3, copper::GRATE[s], 0);
+                                game.set(x, y0 + 2, pz + 3, copper::LAMP_ON[s], 0);
+                                game.set(x + 2, y0 + 2, pz + 3, copper::LAMP[s], 0);
+                                game.set(x + 1, y0 + 2, pz + 3, block::variant(block::K_STAIR, copper::CUT_MAT + s as u8, 2, 0, 0), 0);
+                                game.set(x + 1, y0 + 1, pz + 5, block::variant(block::K_DOOR, copper::DOOR_MAT + s as u8, 2, 0, 0), 0);
+                                game.set(x + 1, y0 + 2, pz + 5, block::variant(block::K_DOOR, copper::DOOR_MAT + s as u8, 2, 0, 1), 0);
+                            }
                         }
                         if std::env::var("VITRINE_MADEIRAS").is_ok() {
                             // peças das madeiras novas: escada, laje, laje vertical e porta de cada uma
