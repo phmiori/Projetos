@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano da Grande Atualização</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: plano técnico de um estúdio pequeno, direto e honesto sobre custo e risco
+   IDEA o quadro de produção do jogo: uma trilha de fases que dependem umas das outras, como degraus de blocos
+   PICTURE a escada das 8 fases (fundação primeiro), cada degrau com tamanho, o que entrega e de onde depende
+   COLOUR branco; verde-grama dominante (mesmo do guia), cobre como apoio, vermelho só para os bloqueios
+   TYPE Pixelify Sans nos títulos + Nunito Sans no texto (mesma família do guia)
+   LAYOUT título e conclusão em cima, a escada de fases larga logo abaixo, depois uma faixa por fase e as decisões */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f130d);--ink:light-dark(#17200f,#edf2e6);--soft:light-dark(#4f5a46,#aab5a0);--line:light-dark(#dfe4d8,#2a3224);--panel:light-dark(#f3f6ee,#181e15);--grass:light-dark(#3d8b2f,#6cc456);--copper:light-dark(#b8602c,#e9905a);--red:light-dark(#c8213d,#ff6b7e);--chip:light-dark(#e7efdf,#22301c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans","Nunito Sans",sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3vw,36px);margin-bottom:12px}
+h3{font-size:20px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin:3px 0}
+code{font-size:14px;background:var(--chip);padding:0 4px;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--grass);color:#fff}
+.top p{color:#eef8e6;font-size:18px}
+.top .ask{background:rgba(0,0,0,.2);padding:14px 16px;max-width:none;font-size:17px}
+.stairs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:end;gap:6px;margin-top:22px}
+.st{background:#fff;color:#17200f;padding:10px;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;border-top:6px solid var(--c)}
+.st b{font:700 22px/1 "Pixelify Sans",sans-serif}
+.st span{font-size:13px;line-height:1.3}
+.st em{font-style:normal;font-size:13px;font-weight:800;color:#4f5a46}
+@media(max-width:900px){.stairs{grid-template-columns:repeat(4,minmax(0,1fr))}.st{height:auto!important}}
+@media(max-width:520px){.stairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);overflow-x:auto;white-space:nowrap}
+nav a{flex:none;padding:8px 12px;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--chip);outline:none}
+@media(max-width:899px){nav{position:static}}
+.alt{background:var(--panel)}
+.phase{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 36px}
+@media(max-width:760px){.phase{grid-template-columns:minmax(0,1fr)}}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.tag{font-size:13px;font-weight:800;padding:2px 10px;background:var(--chip);white-space:nowrap}
+.tag.big{background:color-mix(in srgb,var(--copper) 25%,transparent)}
+.tag.block{background:color-mix(in srgb,var(--red) 22%,transparent)}
+.card{background:var(--bg);border:1px solid var(--line);padding:14px 16px}
+.alt .card{background:var(--bg)}
+.card h3{margin-top:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:800;background:var(--panel)}
+.warn{border-left:4px solid var(--red);padding:10px 14px;background:color-mix(in srgb,var(--red) 8%,transparent)}
+.note{color:var(--soft);font-size:14px}
+footer{padding:24px max(5vw,16px);background:#3a2617;color:#f4e8d8;font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 4px}.stack td::before{content:attr(data-l) ": ";color:var(--soft);font-weight:800}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+  <h1>Grande Atualização: plano em 8 fases</h1>
+  <p>Tudo o que foi pedido cabe no jogo, mas não de uma vez. O motor tem um limite que precisa ser resolvido primeiro: <b>os 256 números de bloco já estão todos usados</b>, e quase todo o conteúdo novo é bloco novo. Por isso a <b>fase 0</b> amplia esse limite e as outras sete vêm depois, cada uma jogável sozinha.</p>
+  <p class="ask"><b>A decisão que trava tudo:</b> ao ampliar os blocos, os mundos novos deixam de abrir na versão Java antiga. Ou o Java vira só leitura dos mundos antigos (recomendado), ou ele também é atualizado, o que dobra o trabalho de cada fase.</p>
+  <div class="stairs" id="stairs" aria-label="As 8 fases em ordem, da fundação à montaria voadora"></div>
+</div></header>
+
+<nav aria-label="Seções"><div class="scroll">
+  <a href="#nomes">Nomes próprios</a><a href="#f0">0 · Fundação</a><a href="#f1">1 · Biomas</a><a href="#f2">2 · Cobre</a><a href="#f3">3 · Energia</a><a href="#f4">4 · Arqueologia</a><a href="#f5">5 · Salões</a><a href="#f6">6 · Abismo</a><a href="#f7">7 · Montaria</a><a href="#ja">Já existe</a><a href="#guia">Guia</a>
+</div></nav>
+
+<section class="band" id="nomes"><div class="wrap">
+  <h2>As ideias entram com nomes e desenhos do próprio jogo</h2>
+  <p>As mecânicas pedidas são do gênero e podem entrar. Mas copiar as criaturas, os nomes e o visual de outro jogo deixaria o Mundo de Blocos parecendo uma cópia. Então cada novidade ganha um nome e um desenho próprios, com a mesma função:</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Pedido</th><th>No Mundo de Blocos</th><th>O que faz</th></tr></thead>
+    <tbody id="names"></tbody>
+  </table></div>
+  <p class="note">Os nomes são sugestões; troque à vontade antes de cada fase começar.</p>
+</div></section>
+
+<div id="phases"></div>
+
+<section class="band" id="ja"><div class="wrap">
+  <h2>O que o jogo já tem e só precisa ser estendido</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Pedido</th><th>Situação hoje</th><th>O que falta</th></tr></thead>
+    <tbody>
+      <tr><td>Ferramentas e armaduras de cobre</td><td>Já existem (nível 1, 190 usos, velocidade 5), entre pedra e ferro</td><td>Nada</td></tr>
+      <tr><td>Bloco de cobre</td><td>Existe, sem oxidação</td><td>Os 4 estágios de oxidação e a cera (fase 2)</td></tr>
+      <tr><td>Madeira de cerejeira</td><td>Tronco, folhas, tábuas e muda já existem</td><td>Escadas, lajes e portas de cerejeira (fase 1)</td></tr>
+      <tr><td>Ardósia-abismo e lava no fundo</td><td>Existem abaixo de y 30, com minérios de ardósia</td><td>O bioma do Abismo Silencioso por cima dela (fase 6)</td></tr>
+      <tr><td>Partículas</td><td>Pedacinhos de bloco, fumaça, respingos</td><td>Folhas caindo e vaga-lumes (fase 1)</td></tr>
+      <tr><td>Lobo domesticável</td><td>Existe</td><td>Armadura de lobo (fase 1, com o tatu)</td></tr>
+      <tr><td>Barco</td><td>Existe, para 1 jogador</td><td>Base da montaria de 4 lugares (fase 7)</td></tr>
+      <tr><td>Ardósia com minérios em relevo, cristais</td><td>Prontos</td><td>Nada</td></tr>
+    </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="guia"><div class="wrap">
+  <h2>O guia acompanha cada fase, e não antes</h2>
+  <p>O <b>Guia do Mundo de Blocos</b> só mostra o que já está no jogo: as tabelas saem dos arquivos de dados. Se o guia anunciasse agora criaturas que não existem, quem jogar vai procurar e não achar. Por isso:</p>
+  <ul>
+    <li>Ao fim de cada fase, o <code>gerar-guia.py</code> roda de novo. Os blocos, itens, receitas e criaturas novos entram sozinhos.</li>
+    <li>Os textos das mecânicas novas (biomas, energia, arqueologia...) são escritos no modelo do guia na mesma fase.</li>
+    <li>Se você quiser, o guia pode ganhar um capítulo curto <b>Em breve</b>, que lista só os nomes das fases planejadas, deixando claro que ainda não estão no jogo.</li>
+  </ul>
+</div></section>
+
+<footer>Mundo de Blocos · plano da Grande Atualização. Estimativas em sessões de trabalho como as de hoje (cerca de uma tarde cada). Nada daqui foi implementado ainda.</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NAMES=[
+ ['Jardim Pálido','Bosque Cinzento','Floresta de árvores de casca branca, musgo cinza e neblina'],
+ ['Range-range (Creaking)','Vigia de Casca','Criatura noturna que só anda quando ninguém olha para ela; some quando o Cerne escondido num tronco é quebrado'],
+ ['Câmaras do Desafio','Salões de Cobre','Ruína subterrânea de cobre e tufo, com geradores de monstros, armadilhas e cofres com chave'],
+ ['Deep Dark e Cidades Ancestrais','Abismo Silencioso e Cidade Esquecida','Bioma na ardósia mais funda, com blocos que escutam passos'],
+ ['Sculk','Lodo-eco','Blocos que espalham e avisam quando ouvem som'],
+ ['Warden','Guardião Cego','Chefe que não enxerga e caça pelo som'],
+ ['Clava (Mace)','Martelo de Queda','Arma com dano que cresce com a altura da queda'],
+ ['Crafter','Bancada automática','Monta uma receita sozinha quando recebe energia'],
+ ['Redstone','Pó de energia','Fio que liga alavancas, botões, lâmpadas, funis e a bancada automática'],
+ ['Pincel e areia suspeita','Pincel e areia antiga','Escovar revela cacos de cerâmica e moldes de forja'],
+ ['Trouxa (Bundle)','Sacola','Guarda vários tipos de item num espaço só'],
+ ['Estante entalhada','Estante de livros com nichos','Guarda e devolve livros, um por nicho'],
+ ['Golem de Cobre','Golem de Cobre','Organiza itens entre baús (nome genérico, desenho próprio)'],
+ ['Happy Ghast','Baleia-nuvem','Montaria voadora para até 4 jogadores, com arreio, que precisa de água'],
+ ['Breeze','Redemoinho','Criatura dos Salões que atira rajadas de vento'],
+ ['Bogged','Esqueleto do brejo','Esqueleto com musgo e flechas venenosas'],
+ ['Tatu','Tatu','Animal da savana; as escamas fazem armadura de lobo'],
+];
+document.getElementById('names').innerHTML=NAMES.map(r=>`<tr>${r.map((c,i)=>`<td>${i==1?'<b>'+esc(c)+'</b>':esc(c)}</td>`).join('')}</tr>`).join('');
+
+const P=[
+ {id:'f0',n:'Fundação',s:'3–4',c:'#c8213d',dep:'nada',sum:'Mais blocos, mais texturas, formato v3',
+  why:'Hoje cada bloco é guardado em 1 byte (0 a 255) e os 256 estão usados. Além disso, o atlas de texturas tem um teto de 2.048 camadas (11 bits no vértice), e já usa 1.611. Sem esta fase, nenhuma das outras cabe.',
+  what:['Blocos em 2 bytes: <code>Chunk.blocks</code> vira <code>Vec&lt;u16&gt;</code>, e todas as tabelas por id crescem.','Formato de mundo v3 (gzip com u16). Os mundos v1/v2 continuam abrindo e são convertidos ao gravar.','Protocolo da LAN versão 22: pacotes de bloco com u16. Amigos com versões diferentes recebem um aviso claro.','Atlas: as camadas passam a ser por textura usada, e não mais 6 por id, o que libera centenas de camadas; ou um segundo atlas, se faltar.','Estado do bloco: o byte de rotação que já existe vira um estado de 8 bits genérico (oxidação, aceso/apagado, livros na estante, quantidade de cristais).','<code>blocos.txt</code> e <code>itens.txt</code> passam a ser editados à mão no Rust (o Java deixa de exportar).'],
+  risk:'Toca em quase todo o código (mesher, luz, física, rede, gravação). Os 48 testes atuais e testes novos de conversão de mundo seguram a mudança. A versão Java para de abrir mundos novos.'},
+ {id:'f1',n:'Biomas e clima',s:'4–5',c:'#3d8b2f',dep:'fase 0',sum:'Bosque Cinzento, savana, pântano, fauna, folhas caindo',
+  why:'É a fase mais visível e não precisa de nenhum sistema novo além de blocos e criaturas.',
+  what:['<b>Bosque Cinzento</b>: madeira clara (tronco, tábuas, escadas, lajes, porta), musgo cinza, neblina própria no shader.','<b>Vigia de Casca</b>: congela quando está na vista de algum jogador (teste de ângulo e de linha de visão com o raio que já existe); de noite anda; dano só some quebrando o <b>Cerne</b> num tronco perto.','<b>Savana</b> (acácia, grama seca) e <b>pântano</b> (água escura, árvores com cipó).','<b>Tatu</b> na savana: enrola quando ameaçado; escova com pincel solta escama. 5 escamas fazem a armadura de lobo.','<b>Variantes por clima</b>: porco, vaca, galinha e lobo com cores de frio e calor, sorteadas pelo bioma onde nascem.','<b>Bambu</b> (cresce como a cana) e madeira de bambu; escadas, lajes e portas de cerejeira.','<b>Atmosfera</b>: folhas caindo das copas (partícula nova, perto do jogador), <b>arbusto de vaga-lumes</b> que brilha de noite no pântano, <b>flores silvestres</b> em tapete.'],
+  risk:'Biomas novos mudam a geração dos mundos novos. Os pedaços já gerados ficam como estão.'},
+ {id:'f2',n:'Cobre',s:'2–3',c:'#b8602c',dep:'fase 0',sum:'Oxidação, cera, lâmpada, Golem de Cobre',
+  why:'O cobre já existe; esta fase dá a ele a mecânica que faltava.',
+  what:['4 estágios: novo, exposto, desgastado e oxidado. O estado avança sozinho com o tempo, pelo tick dos blocos que já existe.','Machado raspa um estágio. <b>Cera</b> (nova, do favo de mel ou do fardo de feno, a escolher) congela o estado.','Cobre cortado, escadas, lajes, portas e grades de cobre, cada um com os 4 estágios.','<b>Lâmpada de cobre</b>: liga e desliga com clique agora, e com energia depois da fase 3; a luz cai com a oxidação.','<b>Golem de Cobre</b>: nasce de um bloco de cobre com uma abóbora; leva itens de um baú de cobre para os baús comuns que têm o mesmo item; oxida e para se ninguém o raspar.'],
+  risk:'São muitos blocos: cada peça vezes 4 estágios vezes com e sem cera. Por isso dependem do estado de 8 bits, e não de ids separados.'},
+ {id:'f3',n:'Energia',s:'4–6',c:'#8a2be2',dep:'fase 0',sum:'Pó de energia, alavanca, funil, bancada automática',
+  why:'A bancada automática precisa de um sistema de sinais que o jogo não tem. É o maior sistema novo da lista.',
+  what:['<b>Pó de energia</b> (do minério de energia, novo, no fundo): fio que leva sinal de 0 a 15, como a luz, com atualização por fila.','Fontes: alavanca, botão, placa de pressão, tocha de energia. Consumidores: lâmpada, porta, dinamite, pistão (opcional).','<b>Funil</b>: puxa itens de cima e empurra para o baú, fornalha ou bancada automática.','<b>Bancada automática</b>: 9 espaços com uma receita travada; a cada pulso monta uma vez e solta o resultado (ou manda para o funil).','Tudo sincronizado na LAN e gravado no mundo.'],
+  risk:'Circuitos grandes podem pesar. O sinal só é recalculado onde algo mudou, com limite por quadro.'},
+ {id:'f4',n:'Arqueologia e inventário',s:'2–3',c:'#d4a017',dep:'fases 0 e 1',sum:'Pincel, areia antiga, cacos, sacola, estante',
+  why:'Coisas menores que dão o que fazer na exploração e organizam o inventário.',
+  what:['<b>Pincel</b> (pena, cobre e graveto). Segurar sobre <b>areia antiga</b> ou <b>cascalho antigo</b> limpa em 4 estágios e solta um achado.','Achados: <b>cacos de cerâmica</b> com desenhos (4 cacos montam um vaso decorado) e <b>moldes de forja</b> que mudam a cor das armaduras.','Os sítios aparecem em ruínas no deserto, na praia e na savana.','<b>Sacola</b>: um espaço do inventário que guarda até 64 itens de tipos diferentes; abre com o botão direito.','<b>Estante com nichos</b>: 6 livros, guardados e retirados clicando no nicho certo.'],
+  risk:'A sacola mexe no formato do inventário (meta.properties): precisa de um campo novo, com leitura dos mundos antigos.'},
+ {id:'f5',n:'Salões de Cobre',s:'4–5',c:'#e07a2f',dep:'fases 0, 2 e 4',sum:'Estrutura, geradores, cofres, Redemoinho, Martelo de Queda',
+  why:'Junta o cobre (fase 2) e as chaves e moldes (fase 4) numa aventura subterrânea.',
+  what:['Estrutura gerada pela semente: corredores e salas de <b>tufo</b> (novo, com variantes polidas e de tijolo) e cobre.','<b>Gerador de desafio</b>: solta ondas de monstros quando alguém chega perto; o número de monstros cresce com o número de jogadores por perto (contado da LAN).','Armadilhas: placas que disparam flechas e rajadas de vento.','<b>Chave do desafio</b> (solta pelos geradores) abre o <b>cofre</b>, que dá itens raros, uma vez por jogador.','<b>Redemoinho</b>: pula e atira rajadas de vento que empurram. A rajada também serve ao jogador para saltar alto.','<b>Esqueleto do brejo</b> (no pântano e nos Salões): flechas que envenenam.','<b>Martelo de Queda</b>: núcleo pesado (do cofre) + haste de vento (do Redemoinho). O dano é o normal mais um bônus por bloco de queda, e anula o dano de queda de quem bate.'],
+  risk:'O veneno é um efeito novo (o jogo ainda não tem efeitos com tempo); entra aqui com um sistema simples de efeitos.'},
+ {id:'f6',n:'Abismo Silencioso',s:'5–6',c:'#1f6f78',dep:'fases 0 e 3',sum:'Bioma fundo, lodo-eco, Cidade Esquecida, Guardião Cego',
+  why:'O mais difícil: precisa de um sistema de som que as criaturas escutam.',
+  what:['Bioma embaixo de y 0 da ardósia, em bolsões escuros e sem luz do céu.','<b>Lodo-eco</b>: bloco que se espalha; o <b>sensor de eco</b> detecta passos, blocos quebrados e flechas num raio e acende ou manda sinal de energia (por isso depende da fase 3).','<b>Gritador</b>: depois de 3 avisos, chama o chefe.','<b>Cidade Esquecida</b>: ruína grande de ardósia e basalto, com baús de recompensa.','<b>Guardião Cego</b>: muita vida e muito dano; não enxerga e anda até o último som; agachar e andar devagar faz menos barulho; ataque de longe que atravessa paredes.'],
+  risk:'A IA por som é nova e precisa funcionar na LAN (o anfitrião decide). O chefe precisa ser justo: avisos claros antes de surgir.'},
+ {id:'f7',n:'Montaria voadora',s:'3–4',c:'#5b9bd5',dep:'fases 0 e 1',sum:'Baleia-nuvem para 4 jogadores',
+  why:'Depende de um sistema de montaria com vários lugares, sincronizado entre os jogadores.',
+  what:['<b>Baleia-nuvem</b>: nasce de um filhote encontrado seco no deserto; molhar na água faz crescer.','<b>Arreio</b> (couro e lã) para pôr nela. Quem sobe primeiro guia (WASD e espaço para subir); outros 3 sentam atrás.','Montaria a partir do barco que já existe: um corpo com lugares, cada lugar preso a um jogador.','Na LAN: o anfitrião move a montaria e os outros só veem; quem sai cai com paraquedas lento.'],
+  risk:'Voar com 4 pessoas pela rede pode tremer; precisa de suavização da posição dos outros jogadores.'},
+];
+const max=Math.max(...P.map(p=>+p.s.split('–')[1]));
+document.getElementById('stairs').innerHTML=P.map((p,i)=>`<a class="st" href="#${p.id}" style="--c:${p.c};height:${110+i*14}px;text-decoration:none"><b>${i}</b><span>${esc(p.n)}</span><em>${p.s} sessões</em></a>`).join('');
+document.getElementById('phases').innerHTML=P.map((p,i)=>`<section class="band ${i%2?'':'alt'}" id="${p.id}"><div class="wrap"><h2>Fase ${i}: ${esc(p.n)}</h2><div class="meta"><span class="tag big">${p.s} sessões</span><span class="tag ${i==0?'block':''}">depende de: ${esc(p.dep)}</span><span class="tag">${esc(p.sum)}</span></div><div class="phase"><div><p>${p.why}</p><ul>${p.what.map(w=>`<li>${w}</li>`).join('')}</ul></div><div><div class="card"><h3>Risco e cuidado</h3><p>${p.risk}</p></div>${i==0?'<div class="warn" style="margin-top:14px"><b>Precisa da sua decisão:</b> manter o Java só para os mundos antigos (recomendado) ou atualizar os dois.</div>':''}</div></div></div></section>`).join('');
+}
+</script>
+</body>
+</html>
