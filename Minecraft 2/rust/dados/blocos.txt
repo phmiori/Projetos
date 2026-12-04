@@ -644,3 +644,6 @@
 @item|505|494
 @item|506|512
 @item|507|530
+# --- fase 2, parte 2: baú de cobre (o Golem de Cobre tira dele) ---
+548|0|548|0|1|bau_cobre|Baú de cobre||0|0|0|0|0|0|0|509|2.0|2|-1
+@item|509|548

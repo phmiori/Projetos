@@ -40,6 +40,11 @@ pub const BEDROCK: Block = 34;
 pub const WATER_FLOW: Block = 35; // 35..41
 pub const BED: Block = 162;
 pub const CHEST: Block = 165;
+/// Baú de cobre (fase 2): baú comum de onde o Golem de Cobre tira os itens para arrumar.
+pub const COPPER_CHEST: Block = 548;
+pub fn is_chest(b: Block) -> bool {
+    b == CHEST || b == COPPER_CHEST
+}
 pub const FURNACE_LIT: Block = 170;
 pub const PACKED_ICE: Block = 216;
 pub const BLUE_ICE: Block = 217;

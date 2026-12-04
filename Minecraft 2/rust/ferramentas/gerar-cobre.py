@@ -147,4 +147,10 @@ for s, suf in enumerate(STAGES):
         copper = np.array([0.78, 0.45, 0.30])
         d[..., :3] = np.clip(copper[None, None] * (lum / ref)[..., None], 0, 1)
         save(oxidize(d, s) if s else d, f"porta_cobre{suf}_{half}")
+# baú de cobre: o baú comum com as cores do cobre novo (o metal da fechadura fica mais claro)
+d = np.asarray(Image.open(T + "bau.png").convert("RGBA")).astype(float) / 255
+lum = d[..., :3] @ np.array([0.3, 0.55, 0.15])
+ref = np.median(lum[d[..., 3] > 0])
+d[..., :3] = np.clip(np.array([0.8, 0.46, 0.3])[None, None] * (lum / ref)[..., None] ** 1.1, 0, 1)
+save(d, "bau_cobre")
 print("ok")

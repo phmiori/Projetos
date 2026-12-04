@@ -20,7 +20,7 @@ pub fn egg_type(item: i32) -> Option<usize> {
     let old = mob::VIGIA as i32;
     if (SPAWN_EGG..SPAWN_EGG + old).contains(&item) {
         Some((item - SPAWN_EGG) as usize)
-    } else if (NEW_EGGS..NEW_EGGS + mob::TYPES as i32 - old).contains(&item) {
+    } else if (NEW_EGGS..NEW_EGGS + mob::COPPER_GOLEM as i32 - old).contains(&item) {
         Some((item - NEW_EGGS + old) as usize)
     } else {
         None
@@ -236,6 +236,9 @@ impl Game {
             // alvos: lobo domesticado (monstros perto do dono), tubarão (peixes, narval), narval (tubarão)
             mobs[i].tick_breeding(dt, &Loaded(&self.chunks));
             choose_goal(&mut mobs, i, &offers);
+            if mobs[i].t == mob::COPPER_GOLEM {
+                self.golem_job(&mut mobs[i], dt);
+            }
             if mobs[i].calm {
                 mobs[i].target = None; // filhote, namorando ou atrás de comida: não caça
             }
@@ -776,7 +779,7 @@ impl Game {
             if b == crate::tools::TNT {
                 let s = 0.25 + self.rng.next() * 0.5;
                 self.prime(x, y, z, s, false); // reação em cadeia
-            } else if b == block::CHEST || b == block::FURNACE || b == block::FURNACE_LIT {
+            } else if block::is_chest(b) || b == block::FURNACE || b == block::FURNACE_LIT {
                 self.spill_container(x, y, z, b);
             } else if !self.creative && self.rng.next() < 0.3 {
                 let d = block::info(b).drop;
@@ -1129,6 +1132,9 @@ impl Game {
                 self.open_trade(id);
             }
             return true;
+        }
+        if m.t == mob::COPPER_GOLEM {
+            return !self.is_client() && self.use_on_copper_golem(i);
         }
         if m.hostile() || m.t == mob::IRON_GOLEM {
             return false;

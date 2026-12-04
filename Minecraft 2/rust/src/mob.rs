@@ -41,7 +41,9 @@ pub const ENDERMAN: usize = 30;
 // Grande Atualização, fase 1
 pub const VIGIA: usize = 31;
 pub const ARMADILLO: usize = 32;
-pub const TYPES: usize = 33;
+// fase 2
+pub const COPPER_GOLEM: usize = 33;
+pub const TYPES: usize = 34;
 /// Escama de tatu e armadura de lobo (6 escamas)
 pub const SCUTE: i32 = 457;
 pub const WOLF_ARMOR: i32 = 458;
@@ -149,6 +151,7 @@ const SOUNDS: [Option<&str>; TYPES] = [
     Some("boi"), None, None,
     None, None, None,
     None, None,
+    None,
 ];
 
 pub fn voice(t: usize) -> Option<&'static str> {
@@ -230,6 +233,17 @@ pub struct Mob {
     pub armor: i32,
     /// variante de clima de porco, vaca, galinha e lobo: 0 temperado, 1 frio, 2 quente
     pub climate: u8,
+    /// Golem de Cobre: estágio de oxidação (3 = estátua parada), encerado, o que carrega e o trabalho
+    pub copper: u8,
+    pub waxed: bool,
+    oxid_cd: f64,
+    pub carry: crate::inventory::Stack,
+    /// baú para onde está indo e há quanto tempo
+    pub job: Option<[i32; 3]>,
+    pub job_cd: f64,
+    pub job_time: f64,
+    /// sem trabalho: fica perto deste baú de cobre em vez de passear
+    pub idle_at: Option<[f64; 3]>,
 }
 
 /// O que a criatura enxerga do mundo e dos outros a cada passo.
@@ -306,6 +320,14 @@ impl Mob {
             drop_now: None,
             armor: 0,
             climate: 0,
+            copper: 0,
+            waxed: false,
+            oxid_cd: 900.0 + rng.next() * 600.0,
+            carry: Default::default(),
+            job: None,
+            job_cd: 0.0,
+            job_time: 0.0,
+            idle_at: None,
         }
     }
 
@@ -379,7 +401,15 @@ impl Mob {
         }
         let w = s.w;
         self.body.update_fluids(w);
-        if self.t == VIGIA && s.watched {
+        if self.t == COPPER_GOLEM && !self.waxed && self.copper < 3 {
+            // o Golem de Cobre oxida sozinho; oxidado de vez vira estátua até alguém raspar
+            self.oxid_cd -= dt;
+            if self.oxid_cd <= 0.0 {
+                self.copper += 1;
+                self.oxid_cd = 900.0 + r.next() * 600.0;
+            }
+        }
+        if (self.t == VIGIA && s.watched) || (self.t == COPPER_GOLEM && self.copper >= 3) {
             // alguém está olhando: vira estátua (nem anda, nem vira, nem bate)
             self.hurt -= dt;
             self.body.vx = 0.0;
@@ -402,6 +432,9 @@ impl Mob {
         let (px, pz, py) = (s.p[0] - self.body.x, s.p[2] - self.body.z, s.p[1] - self.body.y);
         let dist = (px * px + pz * pz).sqrt();
         let (mut tx, mut tz, mut speed) = (0.0, 0.0, info(self.t).speed);
+        if self.t == COPPER_GOLEM {
+            speed *= [1.0, 0.8, 0.6, 0.0][self.copper.min(3) as usize];
+        }
         if self.t == ARMADILLO {
             // tatu: enrola quando alguém chega perto (ou bate nele) e só desenrola com tudo calmo
             if !self.calm && dist < 4.0 && py.abs() < 3.0 && s.can_target {
@@ -936,6 +969,13 @@ impl Mob {
             ENDERMAN => vec![(crate::combat::ENDER_PEARL, n(r, 2))],
             VIGIA => vec![],
             ARMADILLO => vec![(SCUTE, n(r, 2))],
+            COPPER_GOLEM => {
+                let mut v = vec![(crate::copper::INGOT, 1 + n(r, 3))];
+                if !self.carry.empty() {
+                    v.push((self.carry.id, self.carry.count));
+                }
+                v
+            }
             PIG => vec![(RAW_PORK, 1 + n(r, 2))],
             SHEEP => vec![(block::WOOL as i32, 1), (RAW_MUTTON, 1 + n(r, 2))],
             CHICKEN => vec![(RAW_CHICKEN, 1), (FEATHER, n(r, 3))],
@@ -1132,6 +1172,9 @@ impl Mob {
             if self.climate != 0 && !bx.glow {
                 col = climate_color(self.t, self.climate, col);
             }
+            if self.t == COPPER_GOLEM && self.copper > 0 && !bx.glow {
+                col = crate::copper::patina(col, self.copper);
+            }
             for (f, face) in FACES.iter().enumerate() {
                 let l = if bx.glow { 1.0 } else { SHADE[f] * light };
                 let (mut r, mut g, mut b) = (((col >> 16) & 255) as f32 / 255.0 * l, ((col >> 8) & 255) as f32 / 255.0 * l, (col & 255) as f32 / 255.0 * l);
@@ -1207,6 +1250,9 @@ impl Mob {
         }
         if let Some(h) = self.home {
             s += &format!(";{:.0};{:.0}", h[0], h[1]);
+        } else if self.t == COPPER_GOLEM {
+            // ";0;0;1" já foi escrito (bred); o golem acrescenta "g estágio,encerado,item,quantidade,desgaste"
+            s += &format!(";g{},{},{},{},{}", self.copper, self.waxed as i32, self.carry.id, self.carry.count, self.carry.wear);
         }
         s
     }
@@ -1231,6 +1277,14 @@ impl Mob {
         }
         if p.len() >= 12 {
             m.home = Some([f(10)?, f(11)?]);
+        }
+        if let Some(g) = p.get(10).and_then(|g| g.trim().strip_prefix('g')) {
+            let v: Vec<i32> = g.split(',').map(|x| x.parse().unwrap_or(0)).collect();
+            if v.len() >= 5 {
+                m.copper = v[0].clamp(0, 3) as u8;
+                m.waxed = v[1] != 0;
+                m.carry = crate::inventory::Stack::new(v[2], v[3], v[4]);
+            }
         }
         Some(m)
     }

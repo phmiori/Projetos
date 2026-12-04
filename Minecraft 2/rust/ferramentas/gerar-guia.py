@@ -179,6 +179,7 @@ MOBS = {
     "Golem de ferro": ("Vilas; protege os moradores", "lingotes de ferro (3–5)", "—", "vila"),
     "Enderman": ("No escuro (raro); fica bravo se for olhado", "pérola do End (0–1)", "—", "monstro"),
     "Vigia de Casca": ("Bosque Cinzento, de noite, perto de um Cerne; só anda quando ninguém olha", "nada (quebre o Cerne no tronco pálido para ele se desfazer)", "—", "monstro"),
+    "Golem de Cobre": ("Feito por você: abóbora em cima de um bloco de cobre", "lingotes de cobre (1–3) e o que estiver carregando", "—", "ajudante"),
     "Tatu": ("Savana; se enrola quando alguém chega perto", "escama de tatu (0–1); também solta escamas sozinho de tempos em tempos", "sementes", "animal"),
 }
 mobs = []

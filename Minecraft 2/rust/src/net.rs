@@ -578,6 +578,7 @@ fn mob_anim(m: &mob::Mob) -> f64 {
         _ if m.fighter() => (m.tamed as i32 + if m.sitting { 2 } else { 0 } + if m.angry > 0.0 { 4 } else { 0 } + if m.armor > 0 { 8 } else { 0 } + 16 * m.climate as i32) as f64,
         mob::BIRD => m.flying as i32 as f64,
         mob::ARMADILLO => (m.rolled > 0.0) as i32 as f64,
+        mob::COPPER_GOLEM => (m.copper + 4 * (!m.carry.empty()) as u8) as f64,
         mob::PIG | mob::COW | mob::CHICKEN => m.climate as f64,
         _ => 0.0,
     }
@@ -603,6 +604,11 @@ fn apply_mob_anim(m: &mut mob::Mob, a: f64) {
             m.climate = ((f >> 4) & 3) as u8;
         }
         mob::ARMADILLO => m.rolled = a,
+        mob::COPPER_GOLEM => {
+            m.copper = (a as i32 & 3) as u8;
+            // o cliente só precisa saber que carrega algo (para o desenho)
+            m.carry = if a as i32 & 4 != 0 { crate::inventory::Stack::new(1, 1, 0) } else { Default::default() };
+        }
         mob::PIG | mob::COW | mob::CHICKEN => m.climate = (a as i32).clamp(0, 2) as u8,
         mob::BIRD => m.flying = a > 0.5,
         _ => {}
@@ -663,10 +669,13 @@ impl Game {
             n.applying = true;
         }
         let was = self.get(x, y, z);
-        if self.is_host() && was != b && (was == block::CHEST || was == block::FURNACE || was == block::FURNACE_LIT) {
+        if self.is_host() && was != b && (block::is_chest(was) || was == block::FURNACE || was == block::FURNACE_LIT) {
             self.spill_container(x, y, z, was); // um amigo quebrou o baú/fornalha: o conteúdo cai no chão
         }
         self.set(x, y, z, b, rot);
+        if self.is_host() && b == crate::copper::PUMPKIN {
+            self.try_copper_golem(x, y, z); // um amigo montou um Golem de Cobre
+        }
         if let Some(n) = self.net.as_mut() {
             n.applying = false;
         }
@@ -1176,7 +1185,7 @@ impl Game {
             }
             CHEST_OPEN => {
                 let (x, y, z) = (d.i(), d.i(), d.i());
-                if self.get(x, y, z) != block::CHEST {
+                if !block::is_chest(self.get(x, y, z)) {
                     return;
                 }
                 let k = self.chest_for(x, y, z);
@@ -1186,7 +1195,7 @@ impl Game {
             CHEST_SET => {
                 let (x, y, z) = (d.i(), d.i(), d.i());
                 let s = d.s();
-                if self.get(x, y, z) == block::CHEST {
+                if block::is_chest(self.get(x, y, z)) {
                     self.chests.insert(key(x, y, z), crate::containers::parse_slots(&s, crate::containers::CHEST_SIZE));
                 }
             }

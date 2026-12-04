@@ -3,7 +3,7 @@
 //!   fornalha.x,y,z = entrada, combustível e resultado | calor | calor máximo | progresso
 //! As fornalhas assam o tempo todo, com a tela aberta ou não, e o bloco acende enquanto assa.
 
-use crate::block::{self, CHEST, FURNACE, FURNACE_LIT};
+use crate::block::{self, FURNACE, FURNACE_LIT};
 use crate::inventory::{add_to, Stack};
 use crate::items;
 use crate::noise::JavaRandom;
@@ -126,13 +126,13 @@ impl Game {
     pub fn open_container(&mut self, x: i32, y: i32, z: i32, b: crate::block::Block) {
         if self.is_client() {
             // no mundo de outro, o conteúdo está com o anfitrião: ele manda e a tela abre quando chegar
-            let t = if b == CHEST { crate::net::CHEST_OPEN } else { crate::net::FURNACE_OPEN };
+            let t = if block::is_chest(b) { crate::net::CHEST_OPEN } else { crate::net::FURNACE_OPEN };
             if let Some(n) = &self.net {
                 n.send(crate::net::Out::new(t).i(x).i(y).i(z), None);
             }
             return;
         }
-        let open = if b == CHEST {
+        let open = if block::is_chest(b) {
             Open::Chest(self.chest_for(x, y, z))
         } else {
             let k = key(x, y, z);
@@ -150,7 +150,7 @@ impl Game {
             return; // quem espalha o conteúdo é o anfitrião
         }
         let k = key(x, y, z);
-        let stacks: Vec<Stack> = if b == CHEST {
+        let stacks: Vec<Stack> = if block::is_chest(b) {
             self.chests.remove(&k).unwrap_or_default()
         } else {
             self.furnaces.remove(&k).map(|f| f.inv.to_vec()).unwrap_or_default()

@@ -240,7 +240,22 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   com a mão livre (ou com um item que não é bloco). Na porta, as duas metades mudam juntas.
 - Texturas de `ferramentas/gerar-cobre.py` (o bloco de cobre e a porta de carvalho recoloridos, com manchas de
   verdete). Vitrine: `VITRINE_COBRE=1 ... --vitrine`. Teste `cobre_tem_os_quatro_estagios_em_todas_as_formas`.
-- Falta da fase 2: Golem de Cobre e o baú de cobre.
+
+**Fase 2, segunda parte: Golem de Cobre e baú de cobre**:
+- **Baú de cobre** (bloco 548, item 509; 8 lingotes de cobre em volta de um baú): um baú comum para tudo
+  (`block::is_chest`), mas é dele que o golem tira os itens.
+- **Golem de Cobre** (bicho 33): nasce de uma abóbora posta em cima de um bloco de cobre (`try_copper_golem`, também
+  quando um amigo da LAN coloca), no estágio e com a cera do bloco. `copper::golem_job` (só no anfitrião): a cada
+  segundo procura baús até 10 blocos de lado e 3 de altura; pega até 16 itens da primeira pilha do baú de cobre que
+  tenha destino (um baú comum que **já tem** o item e tem espaço), leva e guarda; sem nada a fazer fica perto do baú
+  de cobre. Se o destino sumir no caminho, devolve ao baú de cobre. Desiste de um baú que não alcança em 25 s.
+- Oxida sozinho (15–25 min por estágio), cada estágio mais lento; no 3 vira estátua (`update` para). Machado tira
+  a cera ou volta um estágio; cera congela. Ao morrer solta 1–3 lingotes e o que carrega. Salvo no mundo com o
+  campo `g estágio,encerado,item,quantidade,desgaste` (`Mob::save`); na LAN vai o estágio no `mob_anim`.
+- Testes: `golem_guarda_so_onde_ja_tem_o_item_e_fica_salvo`. Para ver ele trabalhando:
+  `VITRINE_GOLEM=1 ... --vitrine --foto-e-sair 900` (mostra no console o conteúdo dos baús a cada 120 quadros);
+  estágios no zoológico com `ZOO_TIPOS="33 33o1 33o2 33o3"`.
+- A fase 2 está completa.
 
 ## Próximos passos (na ordem sugerida)
 

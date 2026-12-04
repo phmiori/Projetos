@@ -167,7 +167,7 @@ impl Game {
             return false;
         }
         self.set(x, y, z, AIR, 0);
-        if b == CHEST || b == FURNACE || b == FURNACE_LIT {
+        if block::is_chest(b) || b == FURNACE || b == FURNACE_LIT {
             self.spill_container(x, y, z, b); // o que havia dentro cai no chão
         }
         // a outra metade da porta vai junto
@@ -225,7 +225,7 @@ impl Game {
             self.release_mouse = true;
             return;
         }
-        if target == CHEST || target == FURNACE || target == FURNACE_LIT {
+        if block::is_chest(target) || target == FURNACE || target == FURNACE_LIT {
             self.open_container(hx, hy, hz, target);
             return;
         }
@@ -357,6 +357,9 @@ impl Game {
         let rot = if block::info(place).rotatable { (facing + 2) & 3 } else { 0 };
         self.set(bx, by, bz, place, rot);
         self.pay();
+        if place == crate::copper::PUMPKIN {
+            self.try_copper_golem(bx, by, bz); // abóbora em cima de bloco de cobre
+        }
     }
 
     /// Botão do meio: pega o bloco mirado para a mão (criativo).

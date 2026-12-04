@@ -1898,6 +1898,14 @@ fn main() {
                         game.inv.s[0] = inventory::Stack::new(296, 12, 0);
                         game.open_trade(100_002);
                     }
+                    if showcase && frame_no % 120 == 0 && std::env::var("VITRINE_GOLEM").is_ok() {
+                        let (px, py, pz) = (game.player.x.floor() as i32, game.player.y.floor() as i32, game.player.z.floor() as i32);
+                        let _ = (px, py, pz);
+                        let all: Vec<String> = game.chests.iter().filter(|(_, c)| c.iter().any(|s| !s.empty())).map(|(k, c)| format!("{k}: {}", c.iter().filter(|s| !s.empty()).map(|s| format!("{}x{}", s.id, s.count)).collect::<Vec<_>>().join(" "))).collect();
+                        let (a, b) = (all.join(" | "), "");
+                        let carry = game.mobs.iter().find(|m| m.t == mob::COPPER_GOLEM).map(|m| (m.carry.id, m.carry.count, m.body.x - game.player.x));
+                        eprintln!("golem quadro {frame_no}: cobre [{a}] comum [{b}] carrega {carry:?}");
+                    }
                     if showcase && frame_no == 30 {
                         // teste: vitrine dos blocos com modelo 3D na frente (+z) de quem olha para o yaw 0
                         let (px, py, pz) = (game.player.x.floor() as i32, game.player.y.floor() as i32, game.player.z.floor() as i32);
@@ -1921,6 +1929,19 @@ fn main() {
                             let x = px - 5 + i as i32 * 1;
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
+                        }
+                        if std::env::var("VITRINE_GOLEM").is_ok() {
+                            // Golem de Cobre: baú de cobre com pedregulho e lingotes; o baú comum só tem pedregulho
+                            game.set(px - 4, y0 + 1, pz + 3, block::COPPER_CHEST, 0);
+                            game.set(px + 4, y0 + 1, pz + 3, block::CHEST, 0);
+                            let k = game.chest_for(px - 4, y0 + 1, pz + 3);
+                            game.chests.get_mut(&k).unwrap()[0] = inventory::Stack::new(4, 20, 0);
+                            game.chests.get_mut(&k).unwrap()[1] = inventory::Stack::new(316, 5, 0);
+                            let k = game.chest_for(px + 4, y0 + 1, pz + 3);
+                            game.chests.get_mut(&k).unwrap()[5] = inventory::Stack::new(4, 1, 0);
+                            game.set(px, y0 + 1, pz + 2, copper::BLOCK[0], 0);
+                            game.set(px, y0 + 2, pz + 2, copper::PUMPKIN, 0);
+                            game.try_copper_golem(px, y0 + 2, pz + 2);
                         }
                         if std::env::var("VITRINE_COBRE").is_ok() {
                             // cobre nos 4 estágios: bloco, cortado, grade, lâmpada acesa, escada e porta
@@ -2015,7 +2036,7 @@ fn main() {
                         // teste: um de cada criatura em duas filas na frente da câmera
                         let (fx, fz) = (game.player.yaw.sin(), game.player.yaw.cos());
                         let (rx, rz) = (-fz, fx);
-                        // ZOO_TIPOS="31 32r 9a 0c1 ...": só esses (r enrolado, a com armadura, cN variante de clima)
+                        // ZOO_TIPOS="31 32r 9a 0c1 33o2 ...": só esses (r enrolado, a com armadura, cN variante de clima, oN oxidação)
                         let picks: Vec<(usize, String)> = match std::env::var("ZOO_TIPOS") {
                             Ok(v) => v.split_whitespace().filter_map(|w| {
                                 let n: String = w.chars().take_while(|c| c.is_ascii_digit()).collect();
@@ -2040,6 +2061,9 @@ fn main() {
                             m.yaw = game.player.yaw + std::f64::consts::PI;
                             if flags.contains('r') {
                                 m.rolled = 1e9;
+                            }
+                            if let Some(c) = flags.split('o').nth(1).and_then(|c| c.get(..1)).and_then(|c| c.parse().ok()) {
+                                m.copper = c; // Golem de Cobre: estágio de oxidação
                             }
                             if flags.contains('a') {
                                 (m.tamed, m.armor) = (true, mob::WOLF_ARMOR_HP);
