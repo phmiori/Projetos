@@ -69,6 +69,20 @@ pub const LADDER: Block = 243;
 pub const PATH: Block = 247;
 pub const BELL: Block = 248;
 pub const HAY: Block = 249;
+// Grande Atualização, fase 1 (biomas): só existem nos mundos novos (formato 3)
+pub const PALE_LOG: Block = 256;
+pub const PALE_LEAVES: Block = 257;
+pub const PALE_MOSS: Block = 259;
+pub const ACACIA_LOG: Block = 260;
+pub const ACACIA_LEAVES: Block = 261;
+pub const DRY_GRASS: Block = 263;
+pub const BAMBOO: Block = 264;
+pub const FIREFLY_BUSH: Block = 266;
+pub const WILDFLOWERS: Block = 267;
+pub const VINE: Block = 268;
+pub const MUD: Block = 269;
+pub const PALE_SAPLING: Block = 270;
+pub const ACACIA_SAPLING: Block = 271;
 pub const K_LADDER: u8 = 8;
 
 pub const CUBE: u8 = 0;
@@ -260,7 +274,13 @@ pub fn opaque_cube(b: Block) -> bool {
 }
 #[inline]
 pub fn is_leaves(b: Block) -> bool {
-    b == LEAVES || b == BIRCH_LEAVES || b == CHERRY_LEAVES
+    b == LEAVES || b == BIRCH_LEAVES || b == CHERRY_LEAVES || b == PALE_LEAVES || b == ACACIA_LEAVES
+}
+
+/// Tronco de qualquer árvore (as folhas perto dele não caem).
+#[inline]
+pub fn is_log(b: Block) -> bool {
+    b == LOG || b == BIRCH_LOG || b == CHERRY_LOG || b == PALE_LOG || b == ACACIA_LOG
 }
 
 #[inline]

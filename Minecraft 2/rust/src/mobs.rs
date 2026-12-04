@@ -118,7 +118,7 @@ impl Game {
         ((a.sin() + 0.12) / 0.4).clamp(0.0, 1.0) * (1.0 - self.ex.weather.gloom())
     }
 
-    fn loaded_at(&self, x: f64, z: f64) -> bool {
+    pub fn loaded_at(&self, x: f64, z: f64) -> bool {
         self.chunks.contains_key(&((x.floor() as i32) >> 4, (z.floor() as i32) >> 4))
     }
 
@@ -455,7 +455,8 @@ impl Game {
         let biome = self.gen.biome_at(x, z, top);
         use crate::world::*;
         let desert = ground == block::SAND && biome == DESERT;
-        if ground != block::GRASS && !(ground == block::SNOW && biome == TUNDRA) && !desert {
+        let new_ground = ground == block::PALE_MOSS || ground == block::MUD;
+        if ground != block::GRASS && !(ground == block::SNOW && biome == TUNDRA) && !desert && !new_ground {
             return;
         }
         let berg = biome == TUNDRA && self.gen.height_at(x, z) < self.gen.sea();
@@ -470,6 +471,12 @@ impl Game {
             &[WOLF, FOX, RABBIT, BEAR, DEER, WHITE_TIGER, POLAR_BEAR, PENGUIN, PENGUIN, SEAL, MUSKOX, MUSKOX]
         } else if biome == MOUNTAINS {
             &[SHEEP, SHEEP, RABBIT, WOLF]
+        } else if biome == PALE_GARDEN {
+            &[RABBIT, RABBIT, FOX, DEER]
+        } else if biome == SAVANNA {
+            &[COW, COW, SHEEP, RABBIT, DEER, CHICKEN, PIG]
+        } else if biome == SWAMP {
+            &[PIG, CHICKEN, RABBIT, FOX, CAT, COW]
         } else {
             &[PIG, SHEEP, CHICKEN, COW, PIG, SHEEP, CHICKEN, COW, RABBIT, FOX, DEER, CAT]
         };

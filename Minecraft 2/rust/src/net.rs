@@ -18,8 +18,9 @@ use std::sync::{Arc, Mutex};
 pub const PORT: u16 = 25600;
 /// Tem que ser igual ao Net.VERSION do Java (os dois jogos só se conectam na mesma versão).
 pub const VERSION: i32 = 21;
-/// Novidades que só o jogo Rust tem (2: atualização das vilas, com blocos e criaturas novos).
-pub const FEATURES: i32 = 2;
+/// Novidades que só o jogo Rust tem (2: atualização das vilas, com blocos e criaturas novos; 3: Grande
+/// Atualização, com blocos de id 256+).
+pub const FEATURES: i32 = 3;
 
 pub const HELLO: u8 = 1;
 pub const WELCOME: u8 = 2;
@@ -379,6 +380,7 @@ pub struct Welcome {
     pub biome_scale: f64,
     pub lift: i32,
     pub modern: bool,
+    pub climate: bool,
     pub chunks: HashMap<(i32, i32), Vec<u8>>,
 }
 
@@ -413,7 +415,9 @@ pub fn connect(ip: &str, name: &str, persona: [usize; 4]) -> Result<(Net, Welcom
     let biome_scale = d.dbl();
     let raw = d.raw();
     let lift = d.i().clamp(0, crate::world::DEEP); // só vem nos mundos fundos
-    let modern = d.i() != 0;
+    // 0 clássico, 1 atualização das vilas, 2 Grande Atualização (biomas novos)
+    let generation = d.i();
+    let (modern, climate) = (generation != 0, generation >= 2);
     let mut chunks = HashMap::new();
     let mut m = In::new(&raw);
     for _ in 0..m.i() {
@@ -438,7 +442,7 @@ pub fn connect(ip: &str, name: &str, persona: [usize; 4]) -> Result<(Net, Welcom
         })
         .ok();
     let net = Net::new(Role::Client(conn), rx, my_id);
-    Ok((net, Welcome { name: format!("LAN: {w_name}"), seed, creative, time, day, spawn, state, biome_scale, lift, modern, chunks }))
+    Ok((net, Welcome { name: format!("LAN: {w_name}"), seed, creative, time, day, spawn, state, biome_scale, lift, modern, climate, chunks }))
 }
 
 impl Net {
@@ -1087,7 +1091,7 @@ impl Game {
                     .dbl(self.gen.biome_scale);
                 o = o.raw(&modified);
                 if self.gen.lift > 0 {
-                    o = o.i(self.gen.lift).i(self.gen.modern as i32);
+                    o = o.i(self.gen.lift).i(self.gen.modern as i32 + self.gen.climate as i32);
                 }
                 let me = (self.player_name.clone(), self.persona);
                 let drops: Vec<Out> = self.drops.iter().map(drop_packet).collect();

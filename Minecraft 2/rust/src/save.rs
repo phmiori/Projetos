@@ -13,6 +13,8 @@ pub struct WorldInfo {
     pub lift: i32,
     /// gerado com a atualização das vilas ("geracao=2")
     pub modern: bool,
+    /// gerado com a Grande Atualização ("geracao=3"): biomas novos
+    pub climate: bool,
     pub xp: i32,
     pub weather: String,
     pub villages: Vec<String>,
@@ -101,6 +103,7 @@ pub fn read_world(dir: &Path) -> Option<WorldInfo> {
         biome_scale: num("tamanhoBiomas").unwrap_or(1.0),
         lift: if num("alturaExtra").unwrap_or(0.0) > 0.0 { crate::world::DEEP } else { 0 },
         modern: num("geracao").unwrap_or(0.0) >= 2.0,
+        climate: num("geracao").unwrap_or(0.0) >= 3.0,
         xp: num("jogador.xp").unwrap_or(0.0) as i32,
         weather: p.get("clima").cloned().unwrap_or_default(),
         villages: p.iter().filter(|(k, _)| k.starts_with("vila.")).map(|(_, v)| v.clone()).collect(),

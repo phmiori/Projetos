@@ -712,9 +712,149 @@ PLANTS = {"flor_amarela", "flor_vermelha", "grama_alta", "muda", "muda_betula", 
           "pingente_gelo", "escada_mao"} | {f"{c}_{i}" for c in ("trigo", "batata", "cenoura", "beterraba") for i in (1, 2, 3)}
 
 
+# ----------------------------------------------------------------------------- fase 1 (biomas): sem textura antiga
+# madeiras: (casca, miolo do tronco, tábuas, folhas)
+WOODS = {
+    "palido": (C(0.42, 0.39, 0.37), C(0.86, 0.83, 0.77), C(0.87, 0.84, 0.78), C(0.62, 0.68, 0.58)),
+    "acacia": (C(0.42, 0.4, 0.37), C(0.78, 0.42, 0.22), C(0.74, 0.39, 0.2), C(0.4, 0.56, 0.2)),
+}
+NEW_SOLIDS = {
+    "tronco_palido": ("log", "palido"), "folhas_palidas": ("leaves", "palido"), "tabuas_palidas": ("planks", "palido"),
+    "tronco_acacia": ("log", "acacia"), "folhas_acacia": ("leaves", "acacia"), "tabuas_acacia": ("planks", "acacia"),
+    "tabuas_bambu": ("planks", C(0.86, 0.76, 0.38)), "musgo_palido": ("moss", C(0.6, 0.64, 0.58)),
+    "lama": ("mud", C(0.27, 0.23, 0.22)),
+}
+NEW_PLANTS = {"grama_seca", "bambu", "arbusto_vagalumes", "flores_silvestres", "cipo", "muda_palida", "muda_acacia"}
+
+
+def _line(img, a, x0, y0, x1, y1, col, w=1.0):
+    """Risco de (x0,y0) a (x1,y1) com espessura w (pinta img e marca a)."""
+    dx, dy = x1 - x0, y1 - y0
+    L2 = dx * dx + dy * dy + 1e-9
+    t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / L2, 0, 1)
+    d = np.hypot(xx - (x0 + t * dx), yy - (y0 + t * dy))
+    m = d <= w / 2
+    img[m] = col
+    a[m] = 1
+    return m
+
+
+def _dot(img, a, cx, cy, r, col):
+    m = np.hypot(xx - cx, yy - cy) <= r
+    img[m] = col
+    a[m] = 1
+    return m
+
+
+def plant_sprite(name):
+    """Figuras das plantas novas (64 px, fundo transparente), com o contorno escurecido como as outras."""
+    rng = rng_for(name)
+    img = np.zeros((N, N, 3))
+    a = np.zeros((N, N))
+    if name == "grama_seca":
+        for _ in range(16):
+            x0 = 6 + rng.random() * 52
+            h = 26 + rng.random() * 34
+            lean = (rng.random() - 0.5) * 22
+            k = 0.85 + rng.random() * 0.3
+            _line(img, a, x0, 63, x0 + lean, 63 - h, C(0.8, 0.69, 0.4) * k, 2.2)
+            _line(img, a, x0 + lean * 0.85, 63 - h * 0.9, x0 + lean, 63 - h, C(0.93, 0.84, 0.58) * k, 1.6)
+    elif name == "bambu":
+        for x0, w in ((30, 9), (14, 6)):
+            for y in range(N):
+                m = (np.abs(xx[y] - x0) <= w / 2)
+                shade_ = 1.12 - 0.3 * np.clip((xx[y] - (x0 - w / 2)) / w, 0, 1)
+                img[y, m] = C(0.45, 0.66, 0.2) * shade_[m, None]
+                a[y, m] = 1
+            for ny in (6, 27, 48):
+                ny2 = (ny + x0) % N
+                img[ny2:ny2 + 2, int(x0 - w / 2):int(x0 + w / 2) + 1] = C(0.32, 0.48, 0.14)
+        for _ in range(5):
+            y0 = 4 + rng.random() * 40
+            side = 1 if rng.random() < 0.5 else -1
+            _line(img, a, 30 + side * 4, y0, 30 + side * (16 + rng.random() * 10), y0 + 6, C(0.4, 0.6, 0.18), 3.0)
+    elif name == "arbusto_vagalumes":
+        for _ in range(20):
+            x0 = 10 + rng.random() * 44
+            h = 20 + rng.random() * 28
+            lean = (rng.random() - 0.5) * 26
+            _line(img, a, x0, 63, x0 + lean, 63 - h, C(0.22, 0.36, 0.16) * (0.8 + rng.random() * 0.4), 2.4)
+        for _ in range(9):
+            _dot(img, a, 8 + rng.random() * 48, 8 + rng.random() * 40, 1.6, C(1.0, 0.95, 0.45))
+    elif name == "flores_silvestres":
+        tones = [C(1.0, 1.0, 0.95), C(1.0, 0.86, 0.3), C(0.95, 0.6, 0.78), C(0.75, 0.62, 0.98)]
+        for _ in range(14):
+            x0 = 5 + rng.random() * 54
+            h = 8 + rng.random() * 18
+            top = 63 - h
+            _line(img, a, x0, 63, x0 + (rng.random() - 0.5) * 6, top, C(0.32, 0.55, 0.2), 1.8)
+            col = tones[rng.integers(len(tones))]
+            for ang in range(5):
+                t = ang * 2 * np.pi / 5
+                _dot(img, a, x0 + np.cos(t) * 2.4, top + np.sin(t) * 2.4, 1.7, col)
+            _dot(img, a, x0, top, 1.2, C(0.95, 0.75, 0.2))
+    elif name == "cipo":
+        for x0 in (8, 22, 37, 52):
+            x0 += rng.random() * 6
+            end = 30 + rng.random() * 34
+            wob = rng.random() * 6
+            pts = [(x0 + np.sin(y / 9 + wob) * 2, y) for y in range(0, int(end), 3)]
+            for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+                _line(img, a, ax, ay, bx, by, C(0.25, 0.42, 0.16), 1.8)
+            for (px_, py_) in pts[2::3]:
+                s = 1 if rng.random() < 0.5 else -1
+                _line(img, a, px_, py_, px_ + s * 5, py_ + 2, C(0.32, 0.55, 0.2), 3.2)
+    elif name in ("muda_palida", "muda_acacia"):
+        leaf = WOODS["palido" if name == "muda_palida" else "acacia"][3]
+        _line(img, a, 32, 63, 32, 30, C(0.42, 0.32, 0.22), 3.0)
+        for (dx, dy, r) in ((0, -10, 9), (-10, -2, 7), (10, -4, 7), (-5, -16, 6), (6, -18, 6)):
+            _dot(img, a, 32 + dx, 30 + dy, r, leaf * (0.85 + rng.random() * 0.3))
+            _dot(img, a, 32 + dx - r * 0.3, 30 + dy - r * 0.3, r * 0.35, np.minimum(1, leaf * 1.25))
+    # contorno escuro onde encosta no transparente (como os desenhos ampliados)
+    solid = a > 0.5
+    nb = np.zeros_like(solid)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        nb |= ~np.roll(np.roll(solid, dy, 0), dx, 1)
+    img[solid & nb] *= 0.75
+    return img, a
+
+
+def new_faces(name):
+    if name in NEW_PLANTS:
+        rgb, a = plant_sprite(name)
+        return {f: rgba(rgb, a) for f in CELLS}
+    kind, what = NEW_SOLIDS[name]
+    out = {}
+    if kind == "log":
+        bark_c, core, _, _ = WOODS[what]
+        for f in SIDES:
+            out[f] = rgba(bark(rng_for(name, f), bark_c, "oak"))
+        for f in ("top", "bottom"):
+            out[f] = rgba(rings(rng_for(name, f), core, bark_c))
+    elif kind == "leaves":
+        for f in CELLS:
+            rgb, a = leaves(rng_for(name, f), WOODS[what][3], False, True)
+            out[f] = rgba(rgb, a)
+    elif kind == "planks":
+        base = WOODS[what][2] if isinstance(what, str) else what
+        for f in CELLS:
+            out[f] = rgba(planks(rng_for(name, f), base))
+    elif kind == "moss":
+        for f in CELLS:
+            out[f] = rgba(grass_top(rng_for(name, f), what))
+    elif kind == "mud":
+        for f in CELLS:
+            d = dirt(rng_for(name, f), what)
+            d[noise(rng_for(name, f, "w"), 5) > 0.66] *= 1.25  # brilho molhado
+            out[f] = rgba(d)
+    return out
+
+
 def faces_for(name):
     out = {}
     each = lambda fn: {f: fn(rng_for(name, f), f) for f in CELLS}
+    if name in NEW_SOLIDS or name in NEW_PLANTS:
+        return new_faces(name)
     if name in STONES:
         b = STONES[name]
         if name == "granito":

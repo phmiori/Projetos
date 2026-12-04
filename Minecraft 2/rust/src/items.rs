@@ -197,9 +197,9 @@ pub fn item_of(b: block::Block) -> i32 {
     block::table().placers.iter().find(|p| p.1 == b).map_or(0, |p| p.0)
 }
 
-/// Tábuas de bétula e de cerejeira valem como tábuas comuns nas receitas que não são peças de madeira.
+/// Tábuas de bétula, cerejeira, pálidas, de acácia e de bambu valem como tábuas comuns nas receitas que não são peças de madeira.
 fn same(id: i32) -> i32 {
-    if id == 171 || id == 425 { 8 } else { id }
+    if matches!(id, 171 | 425 | 442 | 446 | 449) { 8 } else { id }
 }
 
 /// Nome do arquivo do desenho do item: "Lingote de ferro" vira "lingote_de_ferro.png".

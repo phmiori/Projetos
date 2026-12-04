@@ -285,3 +285,36 @@
 @item|437|250
 @item|438|251
 @item|439|252
+# --- Grande Atualização, fase 1: biomas e clima (ids 256+, mundos no formato 3) ---
+256|0|256|0|0|tronco_palido|Tronco pálido||0|0|0|0|0|0|1|440|1.8|2|-1
+257|1|257|0|0|folhas_palidas|Folhas pálidas||0|0|0|0|0|0|1|441|0.3|4|-1
+258|0|258|0|0|tabuas_palidas|Tábuas pálidas||0|0|0|0|0|0|1|442|1.4|2|-1
+259|0|259|0|0|musgo_palido|Musgo pálido||0|0|0|0|0|0|1|443|0.5|1|-1
+260|0|260|0|0|tronco_acacia|Tronco de acácia||0|0|0|0|0|0|1|444|1.8|2|-1
+261|1|261|0|0|folhas_acacia|Folhas de acácia||0|0|0|0|0|0|1|445|0.3|4|-1
+262|0|262|0|0|tabuas_acacia|Tábuas de acácia||0|0|0|0|0|0|1|446|1.4|2|-1
+263|2|263|0|0|grama_seca|Grama seca||0|0|0|0|0|1|1|0|0.05|4|-1
+264|2|264|0|0|bambu|Bambu||0|0|0|0|0|1|1|448|0.5|2|-1
+265|0|265|0|0|tabuas_bambu|Tábuas de bambu||0|0|0|0|0|0|1|449|1.4|2|-1
+266|2|266|5|0|arbusto_vagalumes|Arbusto de vaga-lumes||0|0|0|0|0|1|1|450|0.05|4|-1
+267|2|267|0|0|flores_silvestres|Flores silvestres||0|0|0|0|0|1|1|451|0.05|4|-1
+268|2|268|0|0|cipo|Cipó||0|0|0|0|0|0|1|452|0.2|4|-1
+269|0|269|0|0|lama|Lama||0|0|0|0|0|0|1|453|0.5|1|-1
+270|2|270|0|0|muda_palida|Muda pálida||0|0|0|0|0|1|1|454|0.05|4|-1
+271|2|271|0|0|muda_acacia|Muda de acácia||0|0|0|0|0|1|1|455|0.05|4|-1
+@item|440|256
+@item|441|257
+@item|442|258
+@item|443|259
+@item|444|260
+@item|445|261
+@item|446|262
+@item|447|263
+@item|448|264
+@item|449|265
+@item|450|266
+@item|451|267
+@item|452|268
+@item|453|269
+@item|454|270
+@item|455|271

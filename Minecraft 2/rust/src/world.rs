@@ -23,7 +23,14 @@ pub const TUNDRA: i32 = 4;
 pub const MOUNTAINS: i32 = 5;
 pub const ICE_FIELD: i32 = 6;
 pub const CHERRY: i32 = 7;
-pub const BIOME_NAMES: [&str; 8] = ["Planície", "Floresta", "Bosque de bétulas", "Deserto", "Tundra", "Montanhas", "Campo de gelo", "Bosque de cerejeiras"];
+// Grande Atualização, fase 1: só nos mundos criados depois dela (Generator::climate)
+pub const PALE_GARDEN: i32 = 8;
+pub const SAVANNA: i32 = 9;
+pub const SWAMP: i32 = 10;
+pub const BIOME_NAMES: [&str; 11] = [
+    "Planície", "Floresta", "Bosque de bétulas", "Deserto", "Tundra", "Montanhas", "Campo de gelo", "Bosque de cerejeiras",
+    "Bosque Cinzento", "Savana", "Pântano",
+];
 
 /// Índice de um bloco no pedaço (igual ao Chunk.idx do Java).
 #[inline]
@@ -232,6 +239,8 @@ pub struct Generator {
     pub lift: i32,
     /// mundos criados a partir da atualização das vilas: vilas, cerejeiras, pedras e minérios novos
     pub modern: bool,
+    /// mundos criados a partir da Grande Atualização ("geracao=3"): Bosque Cinzento, savana, pântano, bambu, flores
+    pub climate: bool,
 }
 
 impl Generator {
@@ -248,7 +257,16 @@ impl Generator {
     pub fn height_at(&self, x: i32, z: i32) -> i32 {
         let base = fbm(x as f64 / 96.0, z as f64 / 96.0, 5, self.seed);
         let mountains = fbm(x as f64 / 220.0, z as f64 / 220.0, 3, self.seed.wrapping_add(101));
-        let h = (SEA + 3) as f64 + (base - 0.5) * 34.0 + (mountains - 0.52).max(0.0) * 70.0;
+        let mut h = (SEA + 3) as f64 + (base - 0.5) * 34.0 + (mountains - 0.52).max(0.0) * 70.0;
+        if self.climate {
+            // pântano: o terreno baixo fica rente ao mar, com poças rasas
+            let w = self.swampiness(x, z);
+            if w > 0.0 && h < (SEA + 12) as f64 {
+                // poças: um ruído miúdo decide onde fica abaixo do mar (uns 40% do pântano)
+                let pool = noise(x as f64 / 11.0, z as f64 / 11.0, self.seed.wrapping_add(343));
+                h += ((SEA as f64 + 1.0 - 1.8 * pool) - h) * (w * 1.8).min(1.0);
+            }
+        }
         let hi = h as i32;
         self.lift + if hi < 2 { 2 } else { hi.min(CLASSIC_SY - 10) }
     }
@@ -258,24 +276,57 @@ impl Generator {
         fbm(x as f64 / s, z as f64 / s, 3, self.seed.wrapping_add(11))
     }
 
+    /// Umidade (o mesmo ruído que separa florestas de planícies).
+    fn moisture(&self, x: i32, z: i32) -> f64 {
+        let s = 210.0 * self.biome_scale;
+        fbm(x as f64 / s, z as f64 / s, 3, self.seed.wrapping_add(12))
+    }
+
+    /// Quanto o lugar é pântano (0 a 1): úmido e de temperatura média. Só nos mundos com `climate`.
+    pub fn swampiness(&self, x: i32, z: i32) -> f64 {
+        if !self.climate {
+            return 0.0;
+        }
+        let m = self.moisture(x, z);
+        if m < 0.6 {
+            return 0.0;
+        }
+        let t = self.temperature(x, z);
+        let st = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).clamp(0.0, 1.0);
+        let wet = st(0.6, 0.65, m);
+        let warm = st(0.47, 0.5, t) * (1.0 - st(0.55, 0.58, t));
+        let k = wet * warm;
+        k * k * (3.0 - 2.0 * k)
+    }
+
     pub fn biome_at(&self, x: i32, z: i32, top: i32) -> i32 {
         if top >= 46 + self.lift {
             return MOUNTAINS;
         }
         let t = self.temperature(x, z);
-        let s = 210.0 * self.biome_scale;
-        let m = fbm(x as f64 / s, z as f64 / s, 3, self.seed.wrapping_add(12));
+        let m = self.moisture(x, z);
         if t > 0.58 && m < 0.5 {
             return DESERT;
         }
         if t < 0.43 {
             return if top < self.sea() - 3 { ICE_FIELD } else { TUNDRA };
         }
+        if self.climate {
+            if self.swampiness(x, z) > 0.5 {
+                return SWAMP;
+            }
+            if t < 0.56 && m > 0.46 && noise(x as f64 / 190.0, z as f64 / 190.0, self.seed.wrapping_add(340)) > 0.7 {
+                return PALE_GARDEN;
+            }
+        }
         if self.modern && t < 0.6 && crate::noise::noise(x as f64 / 170.0, z as f64 / 170.0, self.seed.wrapping_add(320)) > 0.7 {
             return CHERRY;
         }
         if m > 0.56 {
             return if t > 0.5 { BIRCH_FOREST } else { FOREST };
+        }
+        if self.climate && t > 0.535 && m < 0.53 {
+            return SAVANNA;
         }
         PLAINS
     }
@@ -357,6 +408,12 @@ impl Generator {
         if beach && top >= sea - 1 && (biome == TUNDRA || biome == ICE_FIELD) {
             beach = false;
         }
+        if biome == SWAMP {
+            beach = false;
+        }
+        // chão do pântano (lama no fundo das poças e em manchas) e do Bosque Cinzento (musgo em manchas)
+        let swamp_mud = biome == SWAMP && (top < sea || noise(x as f64 / 7.0, z as f64 / 7.0, self.sd(341)) > 0.6);
+        let moss = biome == PALE_GARDEN && noise(x as f64 / 6.0, z as f64 / 6.0, self.sd(342)) > 0.52;
         let gravel_floor = top < sea - 1 && noise(x as f64 / 9.0, z as f64 / 9.0, self.sd(70)) > 0.62;
         for v in out.iter_mut() {
             *v = AIR;
@@ -374,6 +431,10 @@ impl Generator {
                     SNOW
                 } else if biome == MOUNTAINS {
                     if top >= 49 + self.lift + (hash(x, z, self.sd(5)) * 3.0) as i32 { SNOW } else { STONE }
+                } else if swamp_mud {
+                    MUD
+                } else if moss {
+                    PALE_MOSS
                 } else {
                     GRASS
                 }
@@ -386,6 +447,8 @@ impl Generator {
                     if depth < 3 { SAND } else { SANDSTONE }
                 } else if biome == MOUNTAINS {
                     STONE
+                } else if swamp_mud && depth < 2 {
+                    MUD
                 } else {
                     DIRT
                 }
@@ -725,6 +788,9 @@ impl Generator {
         match biome {
             FOREST => 0.05,
             CHERRY => 0.022,
+            PALE_GARDEN => 0.022,
+            SAVANNA => 0.006,
+            SWAMP => 0.02,
             BIRCH_FOREST => 0.045,
             TUNDRA => 0.006,
             MOUNTAINS => 0.003,
@@ -737,8 +803,10 @@ impl Generator {
         let villages = self.villages_near(x0 - 4, z0 - 4, x0 + 20, z0 + 20);
         let terrain = c.blocks.clone();
         let mut tmp = vec![AIR; SY as usize];
-        for x in x0 - 2..x0 + 18 {
-            for z in z0 - 2..z0 + 18 {
+        // árvores dos vizinhos que entram neste pedaço (a acácia e a árvore pálida vão mais longe)
+        let m = if self.climate { 5 } else { 2 };
+        for x in x0 - m..x0 + 16 + m {
+            for z in z0 - m..z0 + 16 + m {
                 let inside = x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
                 let mut r = self.column_random(x, z);
                 let roll = r.next_double();
@@ -767,14 +835,34 @@ impl Generator {
                 if inside && self.modern && !self.near_village(&villages, x, z) && self.wild_plant(c, x, top, z, b, biome) {
                     continue;
                 }
-                if b == GRASS || (b == SNOW && biome == TUNDRA) {
+                if inside && self.climate && b == GRASS && self.bamboo_grove(x, z, biome) {
+                    let hgt = 4 + r.next_int(6);
+                    for i in 1..=hgt {
+                        c.blocks[idx(x - x0, top + i, z - z0)] = BAMBOO;
+                    }
+                    continue;
+                }
+                let climate_ground = self.climate && (b == PALE_MOSS || b == MUD);
+                if b == GRASS || (b == SNOW && biome == TUNDRA) || climate_ground {
                     if roll < Self::tree_chance(biome) {
                         if self.near_igloo(x, z) || self.near_village(&villages, x, z) {
                             continue;
                         }
-                        let birch = biome == BIRCH_FOREST || (biome == FOREST && r.next_double() < 0.2);
-                        let kind = if biome == CHERRY { 2 } else if birch { 1 } else { 0 };
+                        let kind = match biome {
+                            PALE_GARDEN if self.climate => 3,
+                            SAVANNA if self.climate => 4,
+                            SWAMP if self.climate => 5,
+                            _ => {
+                                let birch = biome == BIRCH_FOREST || (biome == FOREST && r.next_double() < 0.2);
+                                if biome == CHERRY { 2 } else if birch { 1 } else { 0 }
+                            }
+                        };
                         Self::place_tree(c, x, top + 1, z, &mut r, kind);
+                    } else if inside && self.climate && (b == GRASS || b == PALE_MOSS) {
+                        let pi = idx(x - x0, top + 1, z - z0);
+                        if let Some(p) = Self::climate_plant(biome, &mut r) {
+                            c.blocks[pi] = p;
+                        }
                     } else if inside && b == GRASS {
                         let grass_p = if biome == PLAINS { 0.16 } else { 0.08 };
                         let flower_p = if biome == PLAINS { 0.025 } else { 0.01 };
@@ -791,6 +879,54 @@ impl Generator {
                     for i in 1..=hgt {
                         c.blocks[idx(x - x0, top + i, z - z0)] = CACTUS;
                     }
+                }
+            }
+        }
+    }
+
+    /// Moitas de bambu nas florestas e na savana mais quentes (mundos com `climate`).
+    fn bamboo_grove(&self, x: i32, z: i32, biome: i32) -> bool {
+        matches!(biome, FOREST | BIRCH_FOREST | SAVANNA)
+            && noise(x as f64 / 22.0, z as f64 / 22.0, self.sd(350)) > 0.76
+            && hash(x, z, self.sd(351)) < 0.35
+    }
+
+    /// A planta do chão de cada bioma nos mundos com `climate` (grama, flores, grama seca, vaga-lumes).
+    fn climate_plant(biome: i32, r: &mut JavaRandom) -> Option<Block> {
+        let k = r.next_double();
+        let pick = r.next_double();
+        match biome {
+            SAVANNA => {
+                if k < 0.004 {
+                    Some(WILDFLOWERS)
+                } else if k < 0.24 {
+                    Some(if pick < 0.7 { DRY_GRASS } else { TALL_GRASS })
+                } else {
+                    None
+                }
+            }
+            SWAMP => {
+                if k < 0.014 {
+                    Some(FIREFLY_BUSH)
+                } else if k < 0.12 {
+                    Some(TALL_GRASS)
+                } else {
+                    None
+                }
+            }
+            PALE_GARDEN => (k < 0.07).then_some(TALL_GRASS),
+            _ => {
+                let grass_p = if biome == PLAINS { 0.16 } else { 0.08 };
+                let flower_p = if biome == PLAINS { 0.025 } else { 0.01 };
+                let wild_p = if biome == PLAINS || biome == CHERRY { 0.02 } else { 0.006 };
+                if k < flower_p {
+                    Some(if pick < 0.5 { FLOWER_YELLOW } else { FLOWER_RED })
+                } else if k < flower_p + wild_p {
+                    Some(WILDFLOWERS)
+                } else if k < flower_p + wild_p + grass_p {
+                    Some(TALL_GRASS)
+                } else {
+                    None
                 }
             }
         }
@@ -824,50 +960,146 @@ impl Generator {
         false
     }
 
-    /// kind: 0 carvalho, 1 bétula, 2 cerejeira (copa mais larga).
+    /// kind: veja `tree_blocks`. Põe a árvore no pedaço (o que cai fora dele é cortado; o vizinho põe o resto).
     fn place_tree(c: &mut Chunk, x: i32, y: i32, z: i32, r: &mut JavaRandom, kind: u8) {
-        let birch = kind == 1;
-        let (log, leaf) = match kind {
-            1 => (BIRCH_LOG, BIRCH_LEAVES),
-            2 => (CHERRY_LOG, CHERRY_LEAVES),
-            _ => (LOG, LEAVES),
-        };
         let (x0, z0) = (c.cx * 16, c.cz * 16);
-        let h = if birch { 5 } else { 4 } + r.next_int(3);
-        let top = y + h;
-        for dy in -2..=1 {
-            let rad: i32 = if dy < 0 { 2 } else { 1 } + (kind == 2) as i32;
-            for dx in -rad..=rad {
-                for dz in -rad..=rad {
-                    let (dx, dz): (i32, i32) = (dx, dz);
-                    let corner = dx.abs() == rad && dz.abs() == rad;
-                    if corner && (dy == 1 || r.next_int(2) == 0) {
-                        continue;
-                    }
-                    let (px, py, pz) = (x + dx - x0, top + dy, z + dz - z0);
-                    if px < 0 || px > 15 || pz < 0 || pz > 15 || py < 0 || py >= SY {
-                        continue;
-                    }
-                    let i = idx(px, py, pz);
-                    if c.blocks[i] == AIR {
-                        c.blocks[i] = leaf;
-                    }
-                }
+        for (dx, dy, dz, b, only_air) in tree_blocks(kind, |n| r.next_int(n)) {
+            let (px, py, pz) = (x + dx - x0, y + dy, z + dz - z0);
+            if px < 0 || px > 15 || pz < 0 || pz > 15 || py < 0 || py >= SY {
+                continue;
+            }
+            let i = idx(px, py, pz);
+            if !only_air || c.blocks[i] == AIR {
+                c.blocks[i] = b;
             }
         }
         let (tx, tz) = (x - x0, z - z0);
-        if !(0..=15).contains(&tx) || !(0..=15).contains(&tz) {
-            return;
-        }
-        let mut i = 0;
-        while i < h && y + i < SY {
-            c.blocks[idx(tx, y + i, tz)] = log;
-            i += 1;
-        }
-        if y - 1 >= 0 && c.blocks[idx(tx, y - 1, tz)] == GRASS {
+        if (0..=15).contains(&tx) && (0..=15).contains(&tz) && y - 1 >= 0 && c.blocks[idx(tx, y - 1, tz)] == GRASS {
             c.blocks[idx(tx, y - 1, tz)] = DIRT;
         }
     }
+}
+
+/// Os blocos de uma árvore a partir do pé do tronco: (dx, dy, dz, bloco, só se o lugar estiver vazio).
+/// kind: 0 carvalho, 1 bétula, 2 cerejeira (copa mais larga), 3 árvore pálida (tronco 2x2, copa alta),
+/// 4 acácia (tronco torto e copa achatada), 5 carvalho do pântano (copa larga com cipós pendurados).
+/// `int(n)` sorteia de 0 a n-1; os tipos 0 a 2 sorteiam na mesma ordem de sempre (os mundos não mudam).
+pub fn tree_blocks(kind: u8, mut int: impl FnMut(i32) -> i32) -> Vec<(i32, i32, i32, Block, bool)> {
+    let mut out = Vec::new();
+    match kind {
+        0..=2 => {
+            let (log, leaf) = match kind {
+                1 => (BIRCH_LOG, BIRCH_LEAVES),
+                2 => (CHERRY_LOG, CHERRY_LEAVES),
+                _ => (LOG, LEAVES),
+            };
+            let h = if kind == 1 { 5 } else { 4 } + int(3);
+            for dy in -2..=1 {
+                let rad: i32 = if dy < 0 { 2 } else { 1 } + (kind == 2) as i32;
+                for dx in -rad..=rad {
+                    for dz in -rad..=rad {
+                        let corner = dx.abs() == rad && dz.abs() == rad;
+                        if corner && (dy == 1 || int(2) == 0) {
+                            continue;
+                        }
+                        out.push((dx, h + dy, dz, leaf, true));
+                    }
+                }
+            }
+            for i in 0..h {
+                out.push((0, i, 0, log, false));
+            }
+        }
+        3 => {
+            // tronco 2x2 (de 0 a 1 em x e z), copa redonda em volta do meio dele
+            let h = 6 + int(3);
+            for dy in -3..=1 {
+                let rad = match dy {
+                    -3 => 2.6,
+                    -2 => 3.1,
+                    -1 => 2.8,
+                    0 => 2.1,
+                    _ => 1.3,
+                };
+                for dx in -4..=5 {
+                    for dz in -4..=5 {
+                        let (fx, fz) = (dx as f64 - 0.5, dz as f64 - 0.5);
+                        let d = (fx * fx + fz * fz).sqrt();
+                        if d > rad || (d > rad - 1.0 && int(4) == 0) {
+                            continue;
+                        }
+                        out.push((dx, h + dy, dz, PALE_LEAVES, true));
+                    }
+                }
+            }
+            for i in 0..h {
+                for (dx, dz) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                    out.push((dx, i, dz, PALE_LOG, false));
+                }
+            }
+        }
+        4 => {
+            // acácia: sobe reto, entorta para um lado e abre uma copa chata; às vezes um galho do outro lado
+            let h = 3 + int(2);
+            for i in 0..h {
+                out.push((0, i, 0, ACACIA_LOG, false));
+            }
+            let dir = int(4) as usize;
+            let (ddx, ddz) = (DIR_X[dir], DIR_Z[dir]);
+            let crown = |out: &mut Vec<_>, bx: i32, by: i32, bz: i32, len: i32, rad: i32, int: &mut dyn FnMut(i32) -> i32| {
+                let (mut x, mut y, mut z) = (0, by, 0);
+                for _ in 0..len {
+                    x += bx;
+                    z += bz;
+                    y += 1;
+                    out.push((x, y, z, ACACIA_LOG, false));
+                }
+                for dx in -rad..=rad {
+                    for dz in -rad..=rad {
+                        let d2 = dx * dx + dz * dz;
+                        if d2 > rad * rad + 1 || (d2 >= rad * rad && int(3) == 0) {
+                            continue;
+                        }
+                        out.push((x + dx, y + 1, z + dz, ACACIA_LEAVES, true));
+                        if d2 <= 2 {
+                            out.push((x + dx, y + 2, z + dz, ACACIA_LEAVES, true));
+                        }
+                    }
+                }
+            };
+            let len = 2 + int(2);
+            crown(&mut out, ddx, h - 1, ddz, len, 3, &mut int);
+            if int(2) == 0 {
+                let len2 = 1 + int(2);
+                crown(&mut out, -ddx, h - 2, -ddz, len2, 2, &mut int);
+            }
+        }
+        _ => {
+            // carvalho do pântano: tronco curto, copa larga e baixa, cipós pendurados nas beiradas
+            let h = 4 + int(2);
+            for dy in -1..=1 {
+                let rad: i32 = if dy < 1 { 3 } else { 2 };
+                for dx in -rad..=rad {
+                    for dz in -rad..=rad {
+                        if dx.abs() == rad && dz.abs() == rad {
+                            continue;
+                        }
+                        out.push((dx, h + dy, dz, LEAVES, true));
+                        let edge = dx.abs() == rad || dz.abs() == rad;
+                        if dy == -1 && edge && int(3) == 0 {
+                            for k in 1..=1 + int(3) {
+                                out.push((dx, h - 1 - k, dz, VINE, true));
+                            }
+                        }
+                    }
+                }
+            }
+            for i in 0..h {
+                out.push((0, i, 0, LOG, false));
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -876,8 +1108,8 @@ mod tests {
 
     #[test]
     fn mundo_fundo_tem_cavernas_ate_la_embaixo() {
-        let flat = Generator { seed: 12345, biome_scale: 2.0, lift: 0, modern: false };
-        let deep = Generator { seed: 12345, biome_scale: 2.0, lift: DEEP, modern: false };
+        let flat = Generator { seed: 12345, biome_scale: 2.0, lift: 0, modern: false, climate: false };
+        let deep = Generator { seed: 12345, biome_scale: 2.0, lift: DEEP, modern: false, climate: false };
         assert_eq!(deep.height_at(37, -80), flat.height_at(37, -80) + DEEP);
         let mut air = [0usize; 8]; // por faixa de 10 blocos de altura
         let (mut lava_top, mut crystal_top, mut iron_top, mut cells) = (0, 0, 0, 0usize);
@@ -909,7 +1141,7 @@ mod tests {
 
     #[test]
     fn mundo_novo_tem_rubi_safira_e_ametista() {
-        let g = Generator { seed: 2024, biome_scale: 2.0, lift: DEEP, modern: true };
+        let g = Generator { seed: 2024, biome_scale: 2.0, lift: DEEP, modern: true, climate: false };
         let mut n = [0usize; 3];
         for cx in -6..6 {
             for cz in -6..6 {
@@ -930,7 +1162,7 @@ mod tests {
     #[test]
     fn pedaco_grava_no_formato_do_java_quando_cabe() {
         for (lift, version) in [(0, 1u8), (DEEP, 2u8)] {
-            let g = Generator { seed: 7, biome_scale: 2.0, lift, modern: lift > 0 };
+            let g = Generator { seed: 7, biome_scale: 2.0, lift, modern: lift > 0, climate: false };
             let mut c = g.generate(3, -2);
             c.rot.insert(idx(15, 40, 9) as u16, 2);
             let bytes = c.to_bytes();
@@ -949,7 +1181,7 @@ mod tests {
 
     #[test]
     fn bloco_novo_grava_no_formato_v3_e_volta_igual() {
-        let g = Generator { seed: 7, biome_scale: 2.0, lift: DEEP, modern: true };
+        let g = Generator { seed: 7, biome_scale: 2.0, lift: DEEP, modern: true, climate: false };
         let mut c = g.generate(1, 1);
         assert!(!c.needs_v3());
         // um bloco de id acima de 255 (os que a fase 1 em diante vão usar)
@@ -980,5 +1212,78 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn mundo_da_grande_atualizacao_tem_os_biomas_novos() {
+        let g = Generator { seed: 2024, biome_scale: 2.0, lift: DEEP, modern: true, climate: true };
+        for biome in [PALE_GARDEN, SAVANNA, SWAMP] {
+            let mut found = None;
+            'busca: for r in (0..4000).step_by(16) {
+                for k in 0..(r / 16 * 8).max(1) {
+                    let a = k as f64 / (r / 16 * 8).max(1) as f64 * std::f64::consts::TAU;
+                    let (x, z) = ((a.cos() * r as f64) as i32, (a.sin() * r as f64) as i32);
+                    if g.biome_at(x, z, g.height_at(x, z) - 1) == biome {
+                        found = Some((x, z));
+                        break 'busca;
+                    }
+                }
+            }
+            let (x, z) = found.unwrap_or_else(|| panic!("bioma {} não apareceu", BIOME_NAMES[biome as usize]));
+            println!("{} em {x} {z} (altura {})", BIOME_NAMES[biome as usize], g.height_at(x, z));
+            // e o bioma tem as árvores e plantas dele em volta
+            let want: &[Block] = match biome {
+                PALE_GARDEN => &[PALE_LOG, PALE_LEAVES],
+                SAVANNA => &[DRY_GRASS],
+                _ => &[MUD],
+            };
+            let mut seen = vec![false; want.len()];
+            for cx in -2..=2 {
+                for cz in -2..=2 {
+                    let c = g.generate((x >> 4) + cx, (z >> 4) + cz);
+                    for (i, w) in want.iter().enumerate() {
+                        seen[i] |= c.blocks.contains(w);
+                    }
+                }
+            }
+            assert!(seen.iter().all(|&s| s), "{} sem {:?}", BIOME_NAMES[biome as usize], want);
+        }
+        // os mundos antigos continuam sem os biomas novos
+        let old = Generator { climate: false, ..g };
+        for x in (-2000..2000).step_by(37) {
+            for z in (-2000..2000).step_by(41) {
+                assert!(old.biome_at(x, z, old.height_at(x, z) - 1) < PALE_GARDEN);
+            }
+        }
+    }
+
+    #[test]
+    fn arvores_novas_tem_tronco_e_folhas() {
+        for kind in 0..=5u8 {
+            let mut n = 7;
+            let parts = tree_blocks(kind, |k| {
+                n = (n * 31 + 11) % 1009;
+                n % k
+            });
+            assert!(parts.iter().any(|p| !p.4 && block::is_log(p.3)), "árvore {kind} sem tronco");
+            assert!(parts.iter().any(|p| block::is_leaves(p.3)), "árvore {kind} sem folhas");
+        }
+    }
+
+
+    /// Mapa dos biomas em letras (cargo test --release mapa_biomas -- --ignored --nocapture).
+    #[test]
+    #[ignore]
+    fn mapa_biomas() {
+        let g = Generator { seed: 2024, biome_scale: 2.0, lift: DEEP, modern: true, climate: true };
+        let letters = b"PFBDTMGCcSw";
+        for z in (-600..600).step_by(20) {
+            let mut line = String::new();
+            for x in (-900..900).step_by(15) {
+                line.push(letters[g.biome_at(x, z, g.height_at(x, z) - 1) as usize] as char);
+            }
+            println!("{z:5} {line}");
+        }
+    }
+
 }
 

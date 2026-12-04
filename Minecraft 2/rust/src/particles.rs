@@ -18,6 +18,8 @@ pub struct Particle {
     color: [f32; 3],
     /// fagulha: brilha sozinha
     spark: bool,
+    /// 0 comum, 1 folha caindo (balança), 2 vaga-lume (voa à toa e pisca)
+    kind: u8,
 }
 
 /// Algumas cores opacas da face da frente de cada textura (para os pedacinhos dos blocos).
@@ -43,6 +45,11 @@ fn rgb(c: u32) -> [f32; 3] {
 
 impl Game {
     fn particle(&mut self, p: [f64; 3], v: [f64; 3], life: f64, size: f64, gravity: f64, color: [f32; 3], spark: bool) {
+        self.particle_of(p, v, life, size, gravity, color, spark, 0);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn particle_of(&mut self, p: [f64; 3], v: [f64; 3], life: f64, size: f64, gravity: f64, color: [f32; 3], spark: bool, kind: u8) {
         let q = Particle {
             p: [p[0] as f32, p[1] as f32, p[2] as f32],
             v: [v[0] as f32, v[1] as f32, v[2] as f32],
@@ -51,6 +58,7 @@ impl Game {
             gravity: gravity as f32,
             color,
             spark,
+            kind,
         };
         if self.particles.len() < MAX {
             self.particles.push(q);
@@ -125,13 +133,90 @@ impl Game {
         self.particle(q, [0.0, 0.6, 0.0], 0.7, 0.08, -1.0, rgb(grey << 16 | grey << 8 | grey), false);
     }
 
+    /// Uma partícula do ambiente (1 folha ou 2 vaga-lume).
+    fn ambient_particle(&mut self, p: [f64; 3], life: f64, size: f64, color: [f32; 3], kind: u8) {
+        self.particle_of(p, [0.0; 3], life, size, 0.0, color, kind == 2, kind);
+    }
+
+    /// Folhas caindo das copas perto do jogador, vaga-lumes de noite em volta dos arbustos de vaga-lumes e a neblina
+    /// do bioma (Bosque Cinzento e pântano), que vai e volta devagar.
+    pub fn ambient(&mut self, dt: f64) {
+        let e = self.eye();
+        let (ex, ey, ez) = (e[0] as f64, e[1] as f64, e[2] as f64);
+        // neblina
+        let (x, z) = (ex.floor() as i32, ez.floor() as i32);
+        let target: [f32; 4] = if self.gen.climate && self.loaded_at(ex, ez) {
+            match self.gen.biome_at(x, z, self.gen.height_at(x, z) - 1) {
+                crate::world::PALE_GARDEN => [0.74, 0.76, 0.78, 0.9],
+                crate::world::SWAMP => [0.5, 0.58, 0.46, 0.45],
+                _ => [self.mist[0], self.mist[1], self.mist[2], 0.0],
+            }
+        } else {
+            [self.mist[0], self.mist[1], self.mist[2], 0.0]
+        };
+        let k = (dt as f32 * 0.6).min(1.0);
+        if self.mist[3] < 0.01 {
+            self.mist[..3].copy_from_slice(&target[..3]); // sem neblina: a cor já vai para a do bioma
+        }
+        for i in 0..4 {
+            self.mist[i] += (target[i] - self.mist[i]) * k;
+        }
+        // folhas e vaga-lumes
+        let night = self.daylight() < 0.35;
+        let tries = ((dt * 60.0 * 24.0) as usize).clamp(1, 60);
+        for _ in 0..tries {
+            let (dx, dy, dz) = ((self.r() - 0.5) * 26.0, (self.r() - 0.4) * 16.0, (self.r() - 0.5) * 26.0);
+            let (bx, by, bz) = ((ex + dx).floor() as i32, (ey + dy).floor() as i32, (ez + dz).floor() as i32);
+            let b = self.get(bx, by, bz);
+            if block::is_leaves(b) {
+                let chance = match b {
+                    block::PALE_LEAVES | block::CHERRY_LEAVES => 0.03,
+                    _ => 0.008,
+                };
+                if self.r() < chance && self.get(bx, by - 1, bz) == block::AIR {
+                    let Some(pal) = PALETTE.get().and_then(|p| p.get(block::tex_base(block::texture(b)) as usize / 6)) else { continue };
+                    if pal.is_empty() {
+                        continue;
+                    }
+                    let c = pal[(self.r() * pal.len() as f64) as usize % pal.len()];
+                    let c = [c[0] * 1.1, c[1] * 1.1, c[2] * 1.1];
+                    let p = [bx as f64 + self.r(), by as f64 - 0.05, bz as f64 + self.r()];
+                    let life = 7.0 + self.r() * 4.0;
+                    self.ambient_particle(p, life, 0.06, c, 1);
+                }
+            } else if b == block::FIREFLY_BUSH && night && self.r() < 0.25 {
+                let p = [bx as f64 + 0.5 + (self.r() - 0.5) * 3.0, by as f64 + 0.5 + self.r() * 2.0, bz as f64 + 0.5 + (self.r() - 0.5) * 3.0];
+                let life = 3.0 + self.r() * 3.0;
+                self.ambient_particle(p, life, 0.035, [0.85, 1.0, 0.35], 2);
+            }
+        }
+    }
+
     pub fn update_particles(&mut self, dt: f64) {
         let d = dt as f32;
+        let t = self.clock_s as f32;
         let mut ps = std::mem::take(&mut self.particles);
+        let mut seed = (t * 1000.0) as u32;
         ps.retain_mut(|q| {
             q.life -= d;
             if q.life <= 0.0 {
                 return false;
+            }
+            match q.kind {
+                1 => {
+                    // folha: desce devagar balançando para os lados
+                    let ph = q.p[0] * 3.1 + q.p[2] * 1.7;
+                    q.v = [(t * 2.1 + ph).sin() * 0.55, -0.55, (t * 1.6 + ph).cos() * 0.35];
+                }
+                2 => {
+                    // vaga-lume: muda de rumo de vez em quando
+                    seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                    if seed >> 24 < 8 {
+                        let a = (seed & 0xFFFF) as f32 / 65535.0 * std::f32::consts::TAU;
+                        q.v = [a.cos() * 0.5, ((seed >> 16) & 255) as f32 / 255.0 * 0.6 - 0.3, a.sin() * 0.5];
+                    }
+                }
+                _ => {}
             }
             q.v[1] -= q.gravity * d;
             let n = [q.p[0] + q.v[0] * d, q.p[1] + q.v[1] * d, q.p[2] + q.v[2] * d];
@@ -161,6 +246,8 @@ impl Game {
                 (sky.max(blk) * 0.95 + 0.05).min(1.0)
             };
             let s = q.size * (q.life * 4.0).min(1.0); // encolhe no fim
+            // vaga-lume pisca
+            let l = if q.kind == 2 { 0.35 + 0.65 * ((q.life * 2.3 + q.p[0]).sin() * 0.5 + 0.5) } else { l };
             let c = [q.color[0] * l, q.color[1] * l, q.color[2] * l, 1.0];
             let p = q.p;
             let v = |a: f32, b: f32| [p[0] + r[0] * a + u[0] * b, p[1] + u[1] * b, p[2] + r[2] * a + u[2] * b];

@@ -65,6 +65,8 @@ pub struct Fog {
     pub underwater: bool,
     pub daylight: f32,
     pub sun: [f32; 3],
+    /// neblina do bioma: cor e força
+    pub mist: [f32; 4],
 }
 
 const VS: &str = r#"#version 330 core
@@ -472,6 +474,8 @@ impl Ui {
                 gl.uniform_1_i32(u("uUnderwater").as_ref(), f.underwater as i32);
                 gl.uniform_1_f32(u("uDaylight").as_ref(), f.daylight);
                 gl.uniform_3_f32(u("uSun").as_ref(), f.sun[0], f.sun[1], f.sun[2]);
+                gl.uniform_1_f32(u("uMist").as_ref(), f.mist[3]);
+                gl.uniform_3_f32(u("uMistCol").as_ref(), f.mist[0], f.mist[1], f.mist[2]);
             }
             None => gl.uniform_1_i32(u("uFogOn").as_ref(), 0),
         }

@@ -9,6 +9,9 @@ uniform vec3 uCam;
 uniform float uTime;
 uniform float uViewDist;
 uniform int uUnderwater;
+// neblina do bioma (Bosque Cinzento, pântano): força 0..1 e cor
+uniform float uMist;
+uniform vec3 uMistCol;
 // luzes na mão (x, y, z, nível): o nível cai 1 por bloco de distância
 uniform vec4 uHand[8];
 uniform int uHandN;
@@ -51,8 +54,10 @@ vec3 skyColor(vec3 d){
         col = mix(col, cl, a*0.92); } } }
   return col; }
 vec3 fog(vec3 col, float dist, vec3 dir){
-  float fs = uViewDist*0.55; float f = clamp((dist-fs)/(uViewDist-fs),0.0,1.0);
-  col = mix(col, skyBase(dir.y), f*(2.0-f));
+  float fe = mix(uViewDist, clamp(uViewDist, 24.0, 52.0), uMist);
+  float fs = mix(uViewDist*0.55, 3.0, uMist); float f = clamp((dist-fs)/(fe-fs),0.0,1.0);
+  vec3 fc = mix(skyBase(dir.y), uMistCol*mix(0.1,1.0,uDaylight), uMist);
+  col = mix(col, fc, f*(2.0-f));
   if (uUnderwater==1) col = mix(col, vec3(0.063,0.188,0.416)*mix(0.25,1.0,uDaylight), min(0.9, 0.45+dist/30.0));
   return col; }
 "#;
@@ -167,6 +172,7 @@ out vec4 frag;
 {SKY_FUNCS}
 void main(){{ vec3 d = normalize(uFwd + uRight*vNdc.x*uTanX + uUp*vNdc.y*uTanY);
   vec3 c = skyColor(d);
+  c = mix(c, uMistCol*mix(0.1,1.0,uDaylight), uMist*0.85*(1.0-clamp(d.y,0.0,1.0)*0.5));
   if (uUnderwater==1) c = mix(c, vec3(0.063,0.188,0.416)*mix(0.25,1.0,uDaylight), 0.9);
   frag = vec4(c, 1.0); }}
 "#

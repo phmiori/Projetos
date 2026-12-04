@@ -256,15 +256,17 @@ impl Game {
                 continue;
             }
             if block::is_leaves(b) {
-                if !self.near(x, y, z, 4, 4, |b| b == block::LOG || b == block::BIRCH_LOG || b == block::CHERRY_LOG) {
+                if !self.near(x, y, z, 4, 4, block::is_log) {
                     self.set(x, y, z, AIR, 0);
                 }
-            } else if b == SAPLING || b == BIRCH_SAPLING || b == block::CHERRY_SAPLING {
+            } else if matches!(b, SAPLING | BIRCH_SAPLING | block::CHERRY_SAPLING | block::PALE_SAPLING | block::ACACIA_SAPLING) {
                 if self.int(3) == 0 && self.sky_light(x, y, z).max(self.block_light(x, y, z)) >= 9 {
                     self.grow_any_sapling(b, x, y, z);
                 }
             } else if b == block::SUGAR_CANE {
                 self.grow_cane(x, y, z);
+            } else if b == block::BAMBOO {
+                self.grow_bamboo(x, y, z);
             } else if let Some((_, stage)) = crate::farm::crop(b) {
                 if stage < 2 && self.sky_light(x, y, z).max(self.block_light(x, y, z)) >= 9 {
                     let wet = self.ex.weather.raining() || self.water_near(x, y - 1, z);
@@ -320,6 +322,8 @@ impl Game {
             SAPLING => 0,
             BIRCH_SAPLING => 1,
             block::CHERRY_SAPLING => 2,
+            block::PALE_SAPLING => 3,
+            block::ACACIA_SAPLING => 4,
             _ => return false,
         };
         self.grow_tree(x, y, z, kind);
@@ -328,39 +332,24 @@ impl Game {
 
     /// A muda vira uma árvore, se houver espaço para o tronco (World.growTree).
     fn grow_tree(&mut self, x: i32, y: i32, z: i32, kind: u8) {
-        let birch = kind == 1;
-        let (log, leaf) = match kind {
-            1 => (block::BIRCH_LOG, block::BIRCH_LEAVES),
-            2 => (block::CHERRY_LOG, block::CHERRY_LEAVES),
-            _ => (block::LOG, block::LEAVES),
-        };
-        let h = if birch { 5 } else { 4 } + self.int(3);
-        if y + h + 2 >= self.gen.build_top() {
+        let parts = crate::world::tree_blocks(kind, |n| self.int(n));
+        let top = parts.iter().map(|p| p.1).max().unwrap_or(0);
+        if y + top + 1 >= self.gen.build_top() {
             return;
         }
-        for i in 1..=h {
-            let b = self.get(x, y + i, z);
-            if b != AIR && !block::is_leaves(b) {
-                return;
-            }
-        }
-        let top = y + h;
-        for dy in -2..=1 {
-            let rad: i32 = if dy < 0 { 2 } else { 1 } + (kind == 2) as i32;
-            for dx in -rad..=rad {
-                for dz in -rad..=rad {
-                    let corner = dx.abs() == rad && dz.abs() == rad;
-                    if corner && (dy == 1 || self.int(2) == 0) {
-                        continue;
-                    }
-                    if self.get(x + dx, top + dy, z + dz) == AIR {
-                        self.set(x + dx, top + dy, z + dz, leaf, 0);
-                    }
+        // o tronco precisa de espaço (folhas e a própria muda podem ser substituídas)
+        for &(dx, dy, dz, _, only_air) in &parts {
+            if !only_air && (dx, dy, dz) != (0, 0, 0) {
+                let b = self.get(x + dx, y + dy, z + dz);
+                if b != AIR && !block::is_leaves(b) && block::shape(b) != block::CROSS {
+                    return;
                 }
             }
         }
-        for i in 0..h {
-            self.set(x, y + i, z, log, 0);
+        for (dx, dy, dz, b, only_air) in parts {
+            if !only_air || self.get(x + dx, y + dy, z + dz) == AIR {
+                self.set(x + dx, y + dy, z + dz, b, 0);
+            }
         }
     }
 

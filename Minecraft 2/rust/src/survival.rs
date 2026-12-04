@@ -254,6 +254,15 @@ impl Game {
         if b == block::CHERRY_LEAVES && self.rng.next() < 0.06 {
             self.drop_at_block(crate::items::item_of(block::CHERRY_SAPLING), x, y, z);
         }
+        if b == block::PALE_LEAVES && self.rng.next() < 0.06 {
+            self.drop_at_block(crate::items::item_of(block::PALE_SAPLING), x, y, z);
+        }
+        if b == block::ACACIA_LEAVES && self.rng.next() < 0.06 {
+            self.drop_at_block(crate::items::item_of(block::ACACIA_SAPLING), x, y, z);
+        }
+        if b == block::DRY_GRASS && self.rng.next() < 0.1 {
+            self.drop_at_block(items::SEEDS, x, y, z);
+        }
         if b == block::TALL_GRASS && self.rng.next() < 0.04 {
             self.drop_at_block(301, x, y, z); // sementes de beterraba
         }

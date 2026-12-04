@@ -101,7 +101,7 @@ footer{padding:28px max(5vw,16px);background:#3a2617;color:#f4e8d8;font-size:14p
       <div><b>{{ITENS}}</b><span>itens</span></div>
       <div><b>{{RECEITAS}}</b><span>receitas</span></div>
       <div><b>{{BICHOS}}</b><span>criaturas</span></div>
-      <div><b>8</b><span>biomas</span></div>
+      <div><b>11</b><span>biomas</span></div>
     </div>
   </div>
   <div class="fig" id="corte" role="img" aria-label="Corte do mundo em blocos: grama e árvores em cima, terra, pedra com minérios, ardósia-abismo no fundo, uma caverna com cristais e lava embaixo"><svg id="corteSvg"></svg></div>
@@ -221,7 +221,7 @@ footer{padding:28px max(5vw,16px);background:#3a2617;color:#f4e8d8;font-size:14p
   <h2>O mundo é infinito e sai inteiro da semente</h2>
   <p>A mesma semente gera o mesmo mundo, bloco por bloco, nas versões Rust e Java. O mundo é feito de pedaços de 16 × 16 blocos, gerados em várias threads enquanto você anda. Os mundos novos têm 128 blocos de altura, com cavernas que descem até a lava.</p>
   <div class="cols">
-    <div class="card"><h3>Os 8 biomas</h3>
+    <div class="card"><h3>Os 11 biomas</h3>
       <div class="scroll"><table class="stack">
         <thead><tr><th>Bioma</th><th>Como é</th></tr></thead>
         <tbody>
@@ -233,6 +233,9 @@ footer{padding:28px max(5vw,16px);background:#3a2617;color:#f4e8d8;font-size:14p
           <tr><td>Montanhas</td><td>Picos altos e minério de esmeralda; ovelhas, coelhos, lobos</td></tr>
           <tr><td>Campo de gelo</td><td>Mar congelado, gelo compacto e azul, pingentes; narvais</td></tr>
           <tr><td>Cerejeiras</td><td>Árvores de flores rosa (mundos novos)</td></tr>
+          <tr><td>Bosque Cinzento</td><td>Árvores pálidas de tronco grosso, chão de musgo pálido e neblina cinza; as folhas caem das copas (mundos da Grande Atualização)</td></tr>
+          <tr><td>Savana</td><td>Quente e seca: acácias tortas de copa achatada, grama seca e moitas de bambu (mundos da Grande Atualização)</td></tr>
+          <tr><td>Pântano</td><td>Rente à água, com poças, lama, carvalhos cheios de cipó, neblina verde e arbustos de vaga-lumes que brilham de noite (mundos da Grande Atualização)</td></tr>
         </tbody></table></div></div>
     <div class="card"><h3>Debaixo da terra</h3><ul>
       <li>Rede de túneis e, no fundo, salões grandes e um segundo nível de túneis que desce até a lava.</li>
@@ -309,7 +312,7 @@ footer{padding:28px max(5vw,16px);background:#3a2617;color:#f4e8d8;font-size:14p
 
 <section class="band" id="receitas"><div class="wrap">
   <h2>Receitas de criação</h2>
-  <p>As de 2 × 2 saem no inventário; as maiores precisam da <b>bancada</b> (grade 3 × 3). Nas receitas “sem forma”, a posição não importa. Tábuas de bétula e de cerejeira valem como tábuas comuns, menos nas peças de madeira.</p>
+  <p>As de 2 × 2 saem no inventário; as maiores precisam da <b>bancada</b> (grade 3 × 3). Nas receitas “sem forma”, a posição não importa. Tábuas de bétula, cerejeira, pálidas, de acácia e de bambu valem como tábuas comuns, menos nas peças de madeira.</p>
   <div class="tools"><input type="search" id="fr" placeholder="Procurar pelo resultado ou ingrediente" aria-label="Procurar receita"><span class="count" id="cr"></span></div>
   <div class="rgrid" id="rg"></div>
 </div></section>

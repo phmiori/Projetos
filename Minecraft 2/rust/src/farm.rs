@@ -28,6 +28,11 @@ impl Game {
         matches!(below, GRASS | DIRT | SAND) && [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dz)| block::is_water(self.get(x + dx, y - 1, z + dz)))
     }
 
+    /// Bambu: no chão de terra, grama, areia ou lama, ou em cima de outro bambu.
+    pub fn bamboo_can_grow(&self, x: i32, y: i32, z: i32) -> bool {
+        matches!(self.get(x, y - 1, z), GRASS | DIRT | SAND | block::MUD | block::PALE_MOSS | block::BAMBOO)
+    }
+
     /// O que sai a mais de uma plantação quebrada (a semente de volta já vem da tabela de blocos).
     pub fn crop_loot(&mut self, b: Block, x: i32, y: i32, z: i32) {
         if b == block::MELON {
@@ -81,6 +86,17 @@ impl Game {
             }
         }
         used
+    }
+
+    /// Bambu cresce rápido, até doze blocos de altura.
+    pub fn grow_bamboo(&mut self, x: i32, y: i32, z: i32) {
+        let mut height = 1;
+        while self.get(x, y - height, z) == block::BAMBOO {
+            height += 1;
+        }
+        if height < 12 && y + 1 < self.gen.build_top() && self.get(x, y + 1, z) == AIR && self.int(2) == 0 {
+            self.set(x, y + 1, z, block::BAMBOO, 0);
+        }
     }
 
     /// Cana-de-açúcar cresce até três blocos de altura.

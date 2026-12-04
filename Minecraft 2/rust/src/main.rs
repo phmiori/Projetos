@@ -339,6 +339,8 @@ struct Game {
     /// de onde as configurações foram abertas
     settings_return: Screen,
     particles: Vec<particles::Particle>,
+    /// neblina do bioma onde o jogador está (cor e força), que muda devagar
+    mist: [f32; 4],
     /// mão: golpe (0,3 s) e quanto andou (balanço)
     swing: f64,
     walk_dist: f64,
@@ -492,6 +494,7 @@ impl Game {
             bow_charge: 0.0,
             settings_return: Screen::Pause,
             particles: Vec::new(),
+            mist: [0.0; 4],
             swing: 0.0,
             walk_dist: 0.0,
             persona: [0; 4],
@@ -780,6 +783,7 @@ impl Game {
         self.slot_name_timer -= dt;
         self.update_drops(dt);
         self.update_particles(dt);
+        self.ambient(dt);
         self.swing = (self.swing - dt).max(0.0);
         self.update_mobs(dt);
         self.tick_villages(dt);
@@ -962,6 +966,7 @@ impl Game {
         // tochas na mão (a sua e a dos amigos): luz que anda junto, nos shaders dos blocos e da água
         let hand = self.held_lights();
         let hand_n = hand.len() as i32;
+        let mist = self.mist;
         let mut hand_flat = [0f32; 32];
         for (i, h) in hand.iter().enumerate() {
             hand_flat[i * 4..i * 4 + 4].copy_from_slice(h);
@@ -978,6 +983,8 @@ impl Game {
             gl.uniform_1_i32(g.u(p, "uUnderwater").as_ref(), underwater as i32);
             gl.uniform_4_f32_slice(g.u(p, "uHand[0]").as_ref(), &hand_flat);
             gl.uniform_1_i32(g.u(p, "uHandN").as_ref(), hand_n);
+            gl.uniform_1_f32(g.u(p, "uMist").as_ref(), mist[3]);
+            gl.uniform_3_f32(g.u(p, "uMistCol").as_ref(), mist[0], mist[1], mist[2]);
         };
 
         // céu
@@ -1041,7 +1048,7 @@ impl Game {
             gl.enable(glow::BLEND);
             gl.blend_func(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA);
             // a mesma neblina dos blocos: de longe e embaixo d'água as criaturas somem junto com o mundo
-            g.ui.fog = Some(ui::Fog { cam: eye, view_dist, underwater, daylight: sky.daylight, sun: sky.sun });
+            g.ui.fog = Some(ui::Fog { cam: eye, view_dist, underwater, daylight: sky.daylight, sun: sky.sun, mist });
             g.ui.flush(gl, &vp, g.tex);
             gl.disable(glow::BLEND);
         }
@@ -1064,6 +1071,8 @@ impl Game {
             gl.uniform_1_i32(g.u(p, "uUnderwater").as_ref(), underwater as i32);
             gl.uniform_4_f32_slice(g.u(p, "uHand[0]").as_ref(), &hand_flat);
             gl.uniform_1_i32(g.u(p, "uHandN").as_ref(), hand_n);
+            gl.uniform_1_f32(g.u(p, "uMist").as_ref(), mist[3]);
+            gl.uniform_3_f32(g.u(p, "uMistCol").as_ref(), mist[0], mist[1], mist[2]);
         };
         common(g.water);
         gl.uniform_matrix_4_f32_slice(g.u(g.water, "uViewProj").as_ref(), false, &vp);
@@ -1259,7 +1268,7 @@ fn compare(path: &str) -> ! {
     let seed = i32::from_be_bytes(data[0..4].try_into().unwrap());
     let scale = f64::from_be_bytes(data[4..12].try_into().unwrap());
     let n = i32::from_be_bytes(data[12..16].try_into().unwrap());
-    let gen = Generator { seed, biome_scale: scale, lift: 0, modern: false }; // o Java só tem o mundo clássico
+    let gen = Generator { seed, biome_scale: scale, lift: 0, modern: false, climate: false }; // o Java só tem o mundo clássico
     let mut p = 16;
     let (mut diff_chunks, mut diff_blocks) = (0, 0);
     for _ in 0..n {
@@ -1296,7 +1305,7 @@ fn load_game(info: Option<save::WorldInfo>, seed_arg: Option<i32>, settings: sav
     let spawn: [f64; 3];
     let (gen, save_dir, name, creative, time, day) = match (&info, seed_arg) {
         (Some(w), None) => {
-            let gen = Generator { seed: w.seed, biome_scale: w.biome_scale, lift: w.lift, modern: w.modern };
+            let gen = Generator { seed: w.seed, biome_scale: w.biome_scale, lift: w.lift, modern: w.modern, climate: w.climate };
             match w.player {
                 Some(p) => {
                     (player.x, player.y, player.z, player.yaw, player.pitch) = (p[0], p[1], p[2], p[3], p[4]);
@@ -1318,7 +1327,7 @@ fn load_game(info: Option<save::WorldInfo>, seed_arg: Option<i32>, settings: sav
             (gen, Some(w.dir.clone()), w.name.clone(), w.creative, w.time, w.day)
         }
         _ => {
-            let gen = Generator { seed: seed_arg.unwrap_or(2024), biome_scale: 2.0, lift: world::DEEP, modern: true };
+            let gen = Generator { seed: seed_arg.unwrap_or(2024), biome_scale: 2.0, lift: world::DEEP, modern: true, climate: true };
             (player.x, player.y, player.z) = (0.5, gen.height_at(0, 0).max(gen.sea()) as f64 + 1.0, 0.5);
             let name = format!("semente {}", gen.seed);
             spawn = [player.x, player.y, player.z];
@@ -1349,7 +1358,7 @@ fn load_game(info: Option<save::WorldInfo>, seed_arg: Option<i32>, settings: sav
 
 /// Entra no mundo de um anfitrião da LAN: o terreno sai da semente, mais os pedaços que ele mandou.
 fn load_lan_game(n: net::Net, w: net::Welcome, settings: save::Settings, name: String, persona: [usize; 4]) -> Game {
-    let gen = Generator { seed: w.seed, biome_scale: w.biome_scale, lift: w.lift, modern: w.modern };
+    let gen = Generator { seed: w.seed, biome_scale: w.biome_scale, lift: w.lift, modern: w.modern, climate: w.climate };
     let mut player = Player::new();
     (player.x, player.y, player.z) = (w.spawn[0], w.spawn[1], w.spawn[2]);
     let mut inv = Inventory::default();

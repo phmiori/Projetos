@@ -193,6 +193,23 @@ soltos no chão não são gravados (no Java também não).
 - Texturas: o atlas reserva 6 camadas por **textura usada** (`block::tex_base`), não mais por id, para caber no
   limite de 2048 camadas mesmo com muitos blocos.
 
+**Biomas e clima (Fase 1 da Grande Atualização, primeira parte)**: só nos mundos criados a partir dela
+(`geracao=3` no `meta.properties`, `Generator::climate`); os mundos de antes geram exatamente igual (há um teste
+que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de versões velhas são recusados
+(`net::FEATURES` = 3).
+- **Bosque Cinzento**: árvores pálidas de tronco 2x2, chão com manchas de musgo pálido, neblina cinza forte.
+- **Savana**: acácias (tronco que entorta e copa achatada, às vezes com um segundo galho), muita grama seca.
+- **Pântano**: o terreno é puxado para perto do mar (`swampiness`), com poças, lama, carvalhos com cipó,
+  arbustos de vaga-lumes e neblina verde leve.
+- Em todo lugar: moitas de bambu (cresce até 12 blocos), flores silvestres. Blocos 256 a 271, itens 440 a 455;
+  receitas de tábuas (as novas valem como tábuas comuns) e mudas que viram árvores (`world::tree_blocks`, usada
+  pelo gerador e pelas mudas).
+- Ambiente (`particles.rs`): folhas caindo das copas (mais nas pálidas e nas cerejeiras), vaga-lumes de noite
+  perto dos arbustos e a neblina do bioma (`uMist`/`uMistCol` nos shaders), que muda devagar ao andar.
+- Texturas novas em `ferramentas/estilizar-texturas.py` (`WOODS`, `NEW_SOLIDS`, `plant_sprite`).
+- Falta da fase 1: Vigia de Casca e o Cerne, tatu e armadura de lobo, variantes de clima dos animais, escadas,
+  lajes e portas das madeiras novas e da cerejeira.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

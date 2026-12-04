@@ -500,7 +500,7 @@ mod tests {
 
     #[test]
     fn existem_vilas_com_casas_porta_e_sino() {
-        let g = Generator { seed: 12345, biome_scale: 2.0, lift: DEEP, modern: true };
+        let g = Generator { seed: 12345, biome_scale: 2.0, lift: DEEP, modern: true, climate: false };
         let v = g.villages_near(-1500, -1500, 1500, 1500);
         println!("VILAS {:?}", v.iter().map(|v| (v.x, v.y, v.z, v.biome, v.buildings.len())).collect::<Vec<_>>());
         assert!(v.len() >= 3, "poucas vilas: {}", v.len());
@@ -524,7 +524,7 @@ mod tests {
 
     #[test]
     fn mundo_classico_nao_tem_vila() {
-        let g = Generator { seed: 12345, biome_scale: 2.0, lift: 0, modern: false };
+        let g = Generator { seed: 12345, biome_scale: 2.0, lift: 0, modern: false, climate: false };
         assert!(g.villages_near(-2000, -2000, 2000, 2000).is_empty());
     }
 

@@ -330,6 +330,12 @@ impl Game {
         }
         let supported = if place == block::SUGAR_CANE {
             self.cane_can_grow(bx, by, bz)
+        } else if place == block::BAMBOO {
+            self.bamboo_can_grow(bx, by, bz)
+        } else if place == block::VINE {
+            // o cipó fica pendurado embaixo de folhas, de um bloco ou de outro cipó, ou colado numa parede
+            let above = self.get(bx, by + 1, bz);
+            block::solid(above) || above == block::VINE || [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dz)| block::opaque_cube(self.get(bx + dx, by, bz + dz)))
         } else if place == ICICLE {
             by + 1 < SY && block::solid(self.get(bx, by + 1, bz)) // o pingente fica pendurado
         } else {
