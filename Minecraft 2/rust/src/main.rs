@@ -60,6 +60,7 @@ mod textures;
 mod tool_model;
 mod tools;
 mod trial;
+mod wind;
 mod ui;
 mod world;
 
@@ -340,6 +341,7 @@ struct Game {
     mob_id: i32,
     arrows: Vec<mobs::Arrow>,
     pending_damage: f64,
+    pending_poison: f64,
     blast_flash: f64,
     player_name: String,
     menu: menu::Menu,
@@ -499,6 +501,7 @@ impl Game {
             mob_id: 1,
             arrows: Vec::new(),
             pending_damage: 0.0,
+            pending_poison: 0.0,
             blast_flash: 0.0,
             player_name: String::new(),
             menu: menu::Menu::default(),
@@ -798,6 +801,7 @@ impl Game {
         self.ambient(dt);
         self.swing = (self.swing - dt).max(0.0);
         self.update_mobs(dt);
+        self.update_gusts(dt);
         self.tick_villages(dt);
         self.tick_explore(dt);
         self.tick_weather(dt);
@@ -1403,6 +1407,8 @@ fn load_lan_game(n: net::Net, w: net::Welcome, settings: save::Settings, name: S
     game
 }
 
+thread_local! { static TV_HP: std::cell::Cell<f64> = const { std::cell::Cell::new(20.0) }; }
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let arg = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
@@ -1943,6 +1949,61 @@ fn main() {
                             }
                         }
                     }
+                    if std::env::var("TESTE_VENTO").is_ok() {
+                        // vento e veneno, uma coisa de cada vez: no quadro 60 uma rajada no chão (pulo alto, sem dano
+                        // na queda), no 130 uma flecha envenenada, no 160 um redemoinho e um esqueleto do brejo, no 300 o
+                        // martelo de queda num golpe caindo de 6 blocos
+                        let (px, py, pz) = (game.player.x, game.player.y, game.player.z);
+                        if frame_no == 2 {
+                            game.creative = false;
+                        }
+                        if frame_no == 30 {
+                            let (bx, bz) = (px.floor() as i32, pz.floor() as i32);
+                            let top = (1..200).rev().find(|&y| block::solid(game.get(bx, y, bz))).unwrap_or(80);
+                            game.player.y = top as f64 + 1.0;
+                            game.player.vy = 0.0;
+                        }
+                        if (game.health - TV_HP.with(|h| h.get())).abs() > 0.01 {
+                            eprintln!("  quadro {frame_no}: vida {:.1} -> {:.1} y {py:.1} veneno {:.1}", TV_HP.with(|h| h.get()), game.health, game.ex.effects.poison);
+                            TV_HP.with(|h| h.set(game.health));
+                        }
+                        if frame_no == 60 {
+                            game.inv.s[game.slot] = inventory::Stack::new(wind::CHARGE, 8, 0);
+                            game.player.pitch = -1.5;
+                            game.ex.wind_cd = 0.0;
+                            let used = game.use_wind_charge();
+                            eprintln!("rajada no chão: {used}, y {py:.2} no chão {}", game.player.on_ground);
+                        }
+                        if (61..=110).contains(&frame_no) && frame_no % 4 == 0 {
+                            eprintln!("  quadro {frame_no}: y {py:.2} vy {:.1} queda {:.1}", game.player.vy, game.player.fall_dist);
+                        }
+                        if frame_no == 130 {
+                            let mut a = mobs::Arrow::new([px + 0.6, py + 1.0, pz], [-20.0, 0.0, 0.0], 2.0, -2, false);
+                            a.poison = wind::POISON_ARROW;
+                            game.spawn_arrow(a, -1);
+                        }
+                        if frame_no == 140 || frame_no == 200 {
+                            eprintln!("quadro {frame_no}: vida {:.1} veneno {:.1}", game.health, game.ex.effects.poison);
+                        }
+                        if frame_no == 160 {
+                            game.add_mob(mob::BREEZE, px + 6.0, py, pz + 2.0);
+                            game.add_mob(mob::BOGGED, px - 7.0, py, pz);
+                        }
+                        if frame_no % 20 == 0 && frame_no > 160 {
+                            let m: Vec<String> = game.mobs.iter().filter(|m| m.t == mob::BREEZE || m.t == mob::BOGGED).map(|m| format!("{} vida {:.0} y {:.1}", m.t, m.health, m.body.y)).collect();
+                            eprintln!("quadro {frame_no}: vida {:.1} veneno {:.1} rajadas {} y {py:.1} {m:?}", game.health, game.ex.effects.poison, game.ex.gusts.len());
+                        }
+                        if frame_no == 300 {
+                            if let Some(i) = game.mobs.iter().position(|m| m.t == mob::BOGGED || m.t == mob::BREEZE) {
+                                game.inv.s[game.slot] = inventory::Stack::new(wind::HAMMER, 1, 0);
+                                game.player.on_ground = false;
+                                game.player.fall_dist = 6.0;
+                                let before = game.mobs[i].health;
+                                game.hit_mob(i);
+                                eprintln!("martelo caindo 6: vida do bicho {before:.0} -> {:.0}, queda {:.1}", game.mobs[i].health, game.player.fall_dist);
+                            }
+                        }
+                    }
                     if showcase && std::env::var("VITRINE_SACOLA").is_ok() && frame_no == 60 {
                         // abre a sacola da mão e guarda 50 pedregulhos, 30 tábuas (só cabem 14) e um pincel (não cabe)
                         game.inv.s[game.slot] = inventory::Stack::new(bundle::BUNDLE, 1, 0);
@@ -2078,6 +2139,13 @@ fn main() {
                             game.set(px - 2, y0 + 2, pz + 6, block::variant(block::K_DOOR, copper::DOOR_MAT, 2, 0, 1), 0);
                             game.set(px + 1, y0 + 1, pz + 2, block::STONE, 0);
                             game.set(px + 1, y0 + 2, pz + 2, energy::TORCH_ON, 0);
+                        }
+                        if std::env::var("VITRINE_VENTO").is_ok() {
+                            // os lançadores das armadilhas (de frente para quem olha), o redemoinho e o esqueleto do brejo
+                            game.set(px + 1, y0 + 1, pz + 6, wind::ARROW_TRAP, 2);
+                            game.set(px - 1, y0 + 1, pz + 6, wind::WIND_TRAP, 2);
+                            game.add_mob(mob::BREEZE, px as f64 + 3.5, (y0 + 1) as f64, pz as f64 + 5.5);
+                            game.add_mob(mob::BOGGED, px as f64 - 2.5, (y0 + 1) as f64, pz as f64 + 5.5);
                         }
                         if std::env::var("VITRINE_GOLEM").is_ok() {
                             // Golem de Cobre: baú de cobre com pedregulho e lingotes; o baú comum só tem pedregulho

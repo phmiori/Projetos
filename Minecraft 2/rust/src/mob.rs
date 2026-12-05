@@ -43,7 +43,10 @@ pub const VIGIA: usize = 31;
 pub const ARMADILLO: usize = 32;
 // fase 2
 pub const COPPER_GOLEM: usize = 33;
-pub const TYPES: usize = 34;
+/// Grande Atualização, fase 5: Redemoinho (Salões de Cobre) e esqueleto do brejo (pântano, flechas venenosas)
+pub const BREEZE: usize = 34;
+pub const BOGGED: usize = 35;
+pub const TYPES: usize = 36;
 /// Escama de tatu e armadura de lobo (6 escamas)
 pub const SCUTE: i32 = 457;
 pub const WOLF_ARMOR: i32 = 458;
@@ -152,6 +155,7 @@ const SOUNDS: [Option<&str>; TYPES] = [
     None, None, None,
     None, None,
     None,
+    None, Some("esqueleto"),
 ];
 
 pub fn voice(t: usize) -> Option<&'static str> {
@@ -244,6 +248,8 @@ pub struct Mob {
     pub job_time: f64,
     /// sem trabalho: fica perto deste baú de cobre em vez de passear
     pub idle_at: Option<[f64; 3]>,
+    /// Redemoinho: ângulo das hastes e dos anéis que giram (só o desenho)
+    pub spin: f64,
 }
 
 /// O que a criatura enxerga do mundo e dos outros a cada passo.
@@ -328,6 +334,7 @@ impl Mob {
             job_cd: 0.0,
             job_time: 0.0,
             idle_at: None,
+            spin: rng.next() * 6.0,
         }
     }
 
@@ -359,7 +366,7 @@ impl Mob {
         self.t == WOLF || self.bear() || self.tiger() || self.t == MUSKOX || self.t == IRON_GOLEM
     }
     pub fn hostile(&self) -> bool {
-        matches!(self.t, ZOMBIE | SPIDER | CREEPER | SKELETON | ENDERMAN | VIGIA)
+        matches!(self.t, ZOMBIE | SPIDER | CREEPER | SKELETON | ENDERMAN | VIGIA | BREEZE | BOGGED)
     }
     pub fn attacks_player(&self) -> bool {
         (self.hostile() && (self.t != ENDERMAN || self.angry > 0.0)) || (!self.calm && (self.t == SHARK || self.scorpion() || (self.fighter() && self.angry > 0.0 && !self.tamed)))
@@ -401,6 +408,9 @@ impl Mob {
         }
         let w = s.w;
         self.body.update_fluids(w);
+        if self.t == BREEZE {
+            self.spin += dt * 7.0;
+        }
         if self.t == COPPER_GOLEM && !self.waxed && self.copper < 3 {
             // o Golem de Cobre oxida sozinho; oxidado de vez vira estátua até alguém raspar
             self.oxid_cd -= dt;
@@ -468,8 +478,8 @@ impl Mob {
         }
         let mut face = false;
         self.wants_shoot = false;
-        let hunting = self.t == SKELETON && s.can_target && dist < 22.0 && py.abs() < 10.0;
-        if !hunting {
+        let hunting = matches!(self.t, SKELETON | BOGGED) && s.can_target && dist < 22.0 && py.abs() < 10.0;
+        if !hunting && self.t != BREEZE {
             self.aim = 0.0;
         }
         if !self.calm && matches!(self.t, DEER | RABBIT | FOX | CAT) && dist < if self.t == DEER { 10.0 } else { 6.0 } && py.abs() < 4.0 {
@@ -510,6 +520,33 @@ impl Mob {
                     }
                 }
             }
+        } else if self.t == BREEZE && s.can_target && dist < 20.0 && py.abs() < 10.0 {
+            // Redemoinho: fica de 4 a 9 blocos, anda de lado, dá pulos altos e atira rajadas de vento
+            let (ux, uz) = (px / dist.max(0.01), pz / dist.max(0.01));
+            face = true;
+            if self.ai_timer <= 0.0 {
+                self.ai_timer = 1.2 + r.next() * 1.8;
+                self.dir_x = if r.next() < 0.5 { -1.0 } else { 1.0 };
+                if self.body.on_ground && r.next() < 0.6 {
+                    self.body.vy = 10.0;
+                }
+            }
+            if dist > 9.0 || !s.line_of_sight {
+                (tx, tz) = (ux, uz);
+            } else if dist < 4.0 {
+                (tx, tz) = (-ux, -uz);
+            } else {
+                (tx, tz) = (-uz * self.dir_x * 0.7, ux * self.dir_x * 0.7);
+            }
+            self.shot_cd -= dt;
+            if s.line_of_sight && self.shot_cd <= 0.0 {
+                self.aim += dt;
+                if self.aim >= 0.7 {
+                    self.wants_shoot = true;
+                    self.aim = 0.0;
+                    self.shot_cd = 1.6 + r.next() * 1.2;
+                }
+            }
         } else if hunting {
             // esqueleto: mantém distância (5 a 11 blocos), anda de lado e só atira com o alvo à vista
             let (ux, uz) = (px / dist.max(0.01), pz / dist.max(0.01));
@@ -538,7 +575,8 @@ impl Mob {
                 if self.aim >= AIM_TIME {
                     self.wants_shoot = true;
                     self.aim = 0.0;
-                    self.shot_cd = 0.8 + r.next();
+                    // o esqueleto do brejo atira mais devagar (as flechas dele envenenam)
+                    self.shot_cd = 0.8 + r.next() + if self.t == BOGGED { 1.4 } else { 0.0 };
                 }
             } else {
                 self.aim = (self.aim - dt * 2.0).max(0.0);
@@ -659,7 +697,8 @@ impl Mob {
         if self.body.in_water || self.body.in_lava {
             self.body.vy += (2.2 - self.body.vy) * (dt * 3.0).min(1.0); // boia
         } else {
-            self.body.vy = (self.body.vy - 28.0 * dt).max(-50.0);
+            // o Redemoinho cai devagar, como uma folha
+            self.body.vy = (self.body.vy - if self.t == BREEZE { 14.0 } else { 28.0 } * dt).max(-50.0);
         }
         if self.body.hit_wall && (tx != 0.0 || tz != 0.0) {
             if self.t == SPIDER {
@@ -673,7 +712,7 @@ impl Mob {
         }
         self.body.do_move(dt, w, false);
         self.walk += (self.body.vx * self.body.vx + self.body.vz * self.body.vz).sqrt() * dt;
-        if self.body.landed_fall > 4.0 {
+        if self.body.landed_fall > 4.0 && self.t != BREEZE {
             self.damage((self.body.landed_fall - 3.0).floor());
         }
         self.body.landed_fall = 0.0;
@@ -969,6 +1008,12 @@ impl Mob {
             ENDERMAN => vec![(crate::combat::ENDER_PEARL, n(r, 2))],
             VIGIA => vec![],
             ARMADILLO => vec![(SCUTE, n(r, 2))],
+            BREEZE => vec![(crate::wind::ROD, 1 + n(r, 2))],
+            BOGGED => {
+                let b = n(r, 3);
+                let a = if n(r, 2) == 0 { 1 + n(r, 2) } else { 0 };
+                vec![(BONE, b), (ARROW, 1 + a)]
+            }
             COPPER_GOLEM => {
                 let mut v = vec![(crate::copper::INGOT, 1 + n(r, 3))];
                 if !self.carry.empty() {
@@ -1076,6 +1121,8 @@ impl Mob {
         let m = &data().models;
         let name = if self.t == SKELETON && self.aim > 0.05 {
             "SKELETON_AIM".to_string()
+        } else if self.t == BOGGED && self.aim > 0.05 {
+            "BOGGED_AIM".to_string()
         } else if self.t == WOLF {
             (match (self.sitting, self.tamed) {
                 (true, true) => "WOLF_SIT_TAMED",
@@ -1130,6 +1177,10 @@ impl Mob {
             } else if bx.leg == 7 {
                 angle = tail_a;
                 mode = 3;
+            } else if (8..=10).contains(&bx.leg) {
+                // Redemoinho: hastes e anéis girando em volta do corpo
+                angle = (self.spin * [1.0, -1.6, 2.3][bx.leg as usize - 8]) as f32;
+                mode = 4;
             } else if bx.leg != 0 {
                 mode = 1;
             }
@@ -1153,6 +1204,11 @@ impl Mob {
                     let (nx, nz) = (rx * ca + rz * sa, -rx * sa + rz * ca);
                     lx = nx - bx.c[0];
                     lz = nz + bx.piv - bx.c[2];
+                } else if mode == 4 {
+                    let (rx, rz) = (bx.c[0] + lx, bx.c[2] + lz);
+                    let (ca, sa) = (angle.cos(), angle.sin());
+                    lx = rx * ca - rz * sa - bx.c[0];
+                    lz = rx * sa + rz * ca - bx.c[2];
                 } else if mode == 1 && angle != 0.0 {
                     let pv = if bx.piv.is_nan() { hy } else { bx.piv - bx.c[1] };
                     let py = ly - pv;

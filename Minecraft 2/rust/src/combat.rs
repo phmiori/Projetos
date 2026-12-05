@@ -35,6 +35,12 @@ pub struct Extras {
     pub brush: ([i32; 3], u8),
     /// geradores de desafio e cofres (fase 5)
     pub trials: crate::trial::Trials,
+    /// veneno (fase 5, parte 2), rajadas de vento voando e a espera entre duas rajadas atiradas
+    pub effects: crate::wind::Effects,
+    pub gusts: Vec<crate::wind::Gust>,
+    pub wind_cd: f64,
+    /// depois de uma rajada própria: a altura do estouro e há quanto tempo (a queda só conta abaixo dela)
+    pub wind_jump: Option<(f64, f64)>,
 }
 
 /// Pontos para passar do nível n para o seguinte.
@@ -54,6 +60,9 @@ pub fn level_of(xp: i32) -> (i32, f32) {
 
 /// Quanto tempo o golpe leva para recuperar a força, conforme o que está na mão.
 fn recharge(item: i32) -> f64 {
+    if item == crate::wind::HAMMER {
+        return 1.1;
+    }
     match crate::items::info(item).map_or(-1, |i| i.tool_kind) {
         crate::items::SWORD => 0.6,
         crate::items::AXE => 1.0,

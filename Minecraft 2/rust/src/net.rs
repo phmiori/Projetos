@@ -61,6 +61,10 @@ pub const FURNACE_SET: u8 = 36;
 pub const BLOOD: u8 = 37;
 /// amigo usou a chave do desafio num cofre (x, y, z); o anfitrião abre ou devolve a chave
 pub const VAULT_USE: u8 = 38;
+/// veneno (segundos) para o amigo acertado por uma flecha do esqueleto do brejo
+pub const POISON: u8 = 39;
+/// rajada de vento: posição, velocidade e quem atirou (o anfitrião repassa as dos amigos)
+pub const GUST: u8 = 40;
 pub const CLOSED: u8 = 99;
 
 /// Bloco e estado num inteiro do pacote BLOCK. Os bits 0-7 e 8-15 são os mesmos do Java (id e direção); o byte
@@ -1033,6 +1037,16 @@ impl Game {
                 let s = d.s();
                 self.notice(s);
             }
+            POISON => {
+                let secs = d.f();
+                self.poison(secs.clamp(0.0, 30.0));
+            }
+            GUST => {
+                let p = [d.f(), d.f(), d.f()];
+                let v = [d.f(), d.f(), d.f()];
+                let owner = d.i();
+                self.launch_gust(p, v, owner, false);
+            }
             BYE => {
                 let why = d.s();
                 self.net_ended(why);
@@ -1287,6 +1301,16 @@ impl Game {
                     if let Some(i) = self.add_mob(t as usize, x, y, z) {
                         self.mobs[i].yaw = yaw;
                     }
+                }
+            }
+            GUST => {
+                let p = [d.f(), d.f(), d.f()];
+                let v = [d.f(), d.f(), d.f()];
+                let _ = d.i();
+                if v.iter().all(|c| c.abs() <= 20.0) {
+                    self.launch_gust(p, v, -2, false);
+                    let o = Out::new(GUST).f(p[0]).f(p[1]).f(p[2]).f(v[0]).f(v[1]).f(v[2]).i(-2);
+                    self.net.as_ref().unwrap().send(o, Some(conn));
                 }
             }
             VAULT_USE => {

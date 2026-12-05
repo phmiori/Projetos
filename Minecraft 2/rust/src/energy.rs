@@ -284,6 +284,13 @@ impl Game {
             }
             return;
         }
+        if b == crate::wind::ARROW_TRAP || b == crate::wind::WIND_TRAP {
+            let on = self.powered(p);
+            if let Some(rot) = self.trap_react(b, p, on) {
+                self.energy_set(p, b, rot);
+            }
+            return;
+        }
         if b == crate::automation::CRAFTER {
             let on = self.powered(p);
             self.crafter_react(p, on);

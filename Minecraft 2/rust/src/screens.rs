@@ -276,7 +276,9 @@ impl Game {
             for i in 0..10 {
                 let f = ((self.health - i as f64 * 2.0) / 2.0).clamp(0.0, 1.0);
                 let f = if f >= 1.0 { 1.0 } else if f > 0.0 { 0.5 } else { 0.0 };
-                pixel_icon(ui, &HEART, x0 + i as f32 * 21.0 * k, row_y, px, rgba(220, 30, 40, 255), rgba(40, 10, 12, 200), f as f32);
+                // envenenado: corações verdes
+                let col = if self.poisoned() { rgba(110, 168, 40, 255) } else { rgba(220, 30, 40, 255) };
+                pixel_icon(ui, &HEART, x0 + i as f32 * 21.0 * k, row_y, px, col, rgba(40, 10, 12, 200), f as f32);
             }
             let armor = self.inv.armor_points();
             for i in 0..10 {

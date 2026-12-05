@@ -283,11 +283,13 @@ impl Game {
             self.food = MAX_FOOD;
             self.air = MAX_AIR;
             self.player.landed_fall = 0.0;
+            self.ex.effects.poison = 0.0;
             return;
         }
         if self.health <= 0.0 {
             return;
         }
+        self.tick_effects(dt);
         if self.player.landed_fall > 3.5 {
             self.damage((self.player.landed_fall - 3.0).floor());
         }
@@ -381,6 +383,7 @@ impl Game {
 
     /// Renasce no ponto de nascimento salvo, com a vida e a fome cheias.
     pub fn respawn(&mut self) {
+        self.ex.effects.poison = 0.0;
         self.health = MAX_HEALTH;
         self.food = MAX_FOOD;
         self.air = MAX_AIR;

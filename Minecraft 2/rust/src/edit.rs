@@ -200,7 +200,7 @@ impl Game {
     /// Botão direito: abre/fecha porta, ou coloca o bloco da mão (mesmas regras do placeBlock do Java).
     pub fn use_aimed(&mut self) {
         let Some(h) = self.aim else {
-            if !self.use_bundle() && !self.use_pearl() && !self.use_tool_item() {
+            if !self.use_bundle() && !self.use_wind_charge() && !self.use_pearl() && !self.use_tool_item() {
                 self.use_item();
             }
             return;
@@ -245,6 +245,10 @@ impl Game {
         }
         // cofre dos Salões de Cobre: abre com a chave do desafio
         if self.use_vault(target, hx, hy, hz) {
+            return;
+        }
+        // rajada de vento: atira (no chão, para saltar alto)
+        if self.use_wind_charge() {
             return;
         }
         // sacola na mão: abre

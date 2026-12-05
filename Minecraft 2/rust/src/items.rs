@@ -154,6 +154,9 @@ pub fn is_durable(id: i32) -> bool {
 
 /// Dano ao bater numa criatura com o item na mão (Items.damage do Java).
 pub fn damage(id: i32) -> f64 {
+    if id == crate::wind::HAMMER {
+        return 6.0;
+    }
     match info(id) {
         Some(i) if i.tool_kind >= 0 => {
             let m = i.tool_mat as f64;
@@ -372,8 +375,8 @@ mod tests {
 
         let dir = std::env::temp_dir().join(format!("mb-itens-{}", std::process::id()));
         let small = image::load_from_memory(include_bytes!("../dados/itens.png")).unwrap().to_rgba8();
-        // como no jogo: a folha tem 6 linhas (as 2 de baixo são dos itens novos)
-        let mut original = image::RgbaImage::new(small.width(), 6 * 16);
+        // como no jogo: a folha tem 8 linhas (as de baixo são dos itens novos)
+        let mut original = image::RgbaImage::new(small.width(), 8 * 16);
         image::imageops::replace(&mut original, &small, 0, 0);
         // na primeira vez os arquivos são criados e a folha não muda
         let mut sheet = original.clone();

@@ -47,6 +47,8 @@ pub struct Arrow {
     /// número na rede e quem atirou (0 = o anfitrião, -1 = criatura, outro = o amigo)
     pub id: i32,
     pub owner: i32,
+    /// segundos de veneno de quem for acertado (flecha do esqueleto do brejo)
+    pub poison: f64,
 }
 
 /// Flecha presa some depois de um minuto (Arrows.LIFE_STUCK); voando, depois de 30 s.
@@ -55,7 +57,7 @@ const LIFE_STUCK: f64 = 60.0;
 impl Arrow {
     pub fn new(p: [f64; 3], v: [f64; 3], damage: f64, shooter: i32, pickup: bool) -> Arrow {
         let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-6);
-        Arrow { p, v, d: [v[0] / l, v[1] / l, v[2] / l], life: 30.0, stuck: false, stuck_time: 0.0, damage, shooter, pickup, id: 0, owner: 0 }
+        Arrow { p, v, d: [v[0] / l, v[1] / l, v[2] / l], life: 30.0, stuck: false, stuck_time: 0.0, damage, shooter, pickup, id: 0, owner: 0, poison: 0.0 }
     }
 }
 
@@ -172,6 +174,9 @@ impl Game {
             // no mundo de outro, as criaturas vêm do anfitrião (MOBS); aqui só as pernas e o susto
             for m in self.mobs.iter_mut() {
                 m.hurt = (m.hurt - dt).max(0.0);
+                if m.t == mob::BREEZE {
+                    m.spin += dt * 7.0;
+                }
             }
             self.update_arrows(dt);
             return;
@@ -207,7 +212,7 @@ impl Game {
         // a comida na mão de cada jogador atrai quem come aquilo
         let offers: Vec<([f64; 3], i32)> = players.iter().filter(|q| q.2).map(|q| (q.1, q.4)).collect();
         let mut explosions = Vec::new();
-        let mut shots: Vec<([f64; 3], [f64; 3])> = Vec::new();
+        let mut shots: Vec<([f64; 3], [f64; 3], usize, i32)> = Vec::new();
         let mut player_hits: Vec<(Option<usize>, f64, f64, f64)> = Vec::new();
         let mut i = 0;
         while i < mobs.len() {
@@ -283,7 +288,7 @@ impl Game {
                 let dot = (d[0] * f[0] as f64 + d[1] * f[1] as f64 + d[2] * f[2] as f64) / len;
                 self.health > 0.0 && len < 48.0 && dot > 0.6 && self.line_of_sight([e[0] as f64, e[1] as f64, e[2] as f64], mid)
             };
-            let los = mobs[i].t == mob::SKELETON && {
+            let los = matches!(mobs[i].t, mob::SKELETON | mob::BOGGED | mob::BREEZE) && {
                 let m = &mobs[i];
                 self.line_of_sight([m.body.x, m.body.y + 1.5, m.body.z], [tp[0], tp[1] + 1.1, tp[2]])
             };
@@ -377,7 +382,7 @@ impl Game {
                 continue;
             }
             if m.wants_shoot {
-                shots.push(([m.body.x, m.body.y, m.body.z], tp));
+                shots.push(([m.body.x, m.body.y, m.body.z], tp, m.t, m.id));
             }
             if m.wants_attack {
                 player_hits.push((who, m.attack_damage(), m.body.x, m.body.z));
@@ -389,7 +394,7 @@ impl Game {
             let dist = (dx * dx + dz * dz).sqrt();
             // monstros queimam/somem sob o sol
             let mut gone = false;
-            if m.hostile() && m.t != mob::CREEPER && m.t != mob::ENDERMAN && m.t != mob::VIGIA && daylight > 0.75 && self.sky_light(m.body.x.floor() as i32, (m.body.y + 1.0).floor() as i32, m.body.z.floor() as i32) >= 14 {
+            if m.hostile() && m.t != mob::CREEPER && m.t != mob::ENDERMAN && m.t != mob::VIGIA && m.t != mob::BREEZE && daylight > 0.75 && self.sky_light(m.body.x.floor() as i32, (m.body.y + 1.0).floor() as i32, m.body.z.floor() as i32) >= 14 {
                 mobs[i].burn += dt;
                 gone = mobs[i].burn > 4.0;
             }
@@ -446,8 +451,12 @@ impl Game {
         for e in explosions {
             self.explode_at(e, mob::CREEPER_POWER);
         }
-        for (s, at) in shots {
-            self.shoot_arrow(s, at);
+        for (s, at, t, id) in shots {
+            match t {
+                mob::BREEZE => self.shoot_gust([s[0], s[1] + 1.4, s[2]], [at[0], at[1] + 1.0, at[2]], id),
+                mob::BOGGED => self.shoot_arrow(s, at, crate::wind::POISON_ARROW),
+                _ => self.shoot_arrow(s, at, 0.0),
+            }
         }
         self.update_arrows(dt);
 
@@ -725,7 +734,9 @@ impl Game {
                         let t = if roll < 0.38 {
                             mob::ZOMBIE
                         } else if roll < 0.62 {
-                            mob::SKELETON
+                            // no pântano, perto da superfície, o esqueleto é o do brejo
+                            let swamp = self.gen.climate && y > self.gen.sea() - 6 && self.gen.biome_at(x, z, self.gen.height_at(x, z) - 1) == crate::world::SWAMP;
+                            if swamp { mob::BOGGED } else { mob::SKELETON }
                         } else if roll < 0.82 {
                             mob::SPIDER
                         } else {
@@ -836,7 +847,7 @@ impl Game {
     }
 
     /// Flecha do esqueleto (em m) para o jogador mais perto (em `at`): arco calculado para a distância, com um pouco de erro.
-    fn shoot_arrow(&mut self, m: [f64; 3], at: [f64; 3]) {
+    fn shoot_arrow(&mut self, m: [f64; 3], at: [f64; 3], poison: f64) {
         let s = [m[0], m[1] + 1.45, m[2]];
         let (dx, dy, dz) = (at[0] - s[0], at[1] + 1.0 - s[1], at[2] - s[2]);
         let flat = (dx * dx + dz * dz).sqrt().max(0.5);
@@ -845,7 +856,9 @@ impl Game {
         let vx = dx / t * (1.0 + (self.rng.next() - 0.5) * e);
         let vz = dz / t * (1.0 + (self.rng.next() - 0.5) * e);
         let vy = (dy / t + 0.5 * ARROW_GRAVITY * t) * (1.0 + (self.rng.next() - 0.5) * e) + 0.4;
-        self.spawn_arrow(Arrow::new([s[0] + dx / flat * 0.45, s[1], s[2] + dz / flat * 0.45], [vx, vy, vz], ARROW_DAMAGE, -2, false), -1);
+        let mut a = Arrow::new([s[0] + dx / flat * 0.45, s[1], s[2] + dz / flat * 0.45], [vx, vy, vz], ARROW_DAMAGE, -2, false);
+        a.poison = poison;
+        self.spawn_arrow(a, -1);
     }
 
     /// Flechas (Arrows.update + BlockGame.arrowHit): gravidade, mais freio na água, acertam criaturas e o jogador,
@@ -868,7 +881,7 @@ impl Game {
             Some(n) if n.is_host() && !self.creative => n.remotes.values().filter(|r| r.has_state).filter_map(|r| r.conn.map(|c| (c, r.id, r.pos))).collect(),
             _ => Vec::new(),
         };
-        let mut friend_hits: Vec<(usize, f64, f64, f64)> = Vec::new();
+        let mut friend_hits: Vec<(usize, f64, f64, f64, f64)> = Vec::new();
         let shield = self.blocking();
         let mut blocked: Vec<(f64, f64)> = Vec::new();
         let mut idx = 0usize;
@@ -961,6 +974,7 @@ impl Game {
                         blocked.push((a.p[0] - a.d[0] * 2.0, a.p[2] - a.d[2] * 2.0));
                     } else {
                         self.pending_damage += a.damage;
+                        self.pending_poison = self.pending_poison.max(a.poison);
                     }
                     gone.push((a.id, 1, a.p));
                     crate::sound::play_at("flecha_criatura", a.p, ear, yaw, 0.9);
@@ -968,7 +982,7 @@ impl Game {
                 }
                 // um amigo (o dano vai para ele, com o empurrão vindo de trás da flecha)
                 if let Some(f) = friends.iter().find(|f| f.1 != a.owner && (a.p[0] - f.2[0]).abs() < 0.4 && (a.p[2] - f.2[2]).abs() < 0.4 && a.p[1] > f.2[1] && a.p[1] < f.2[1] + 1.8) {
-                    friend_hits.push((f.0, a.damage, a.p[0] - a.d[0] * 2.0, a.p[2] - a.d[2] * 2.0));
+                    friend_hits.push((f.0, a.damage, a.p[0] - a.d[0] * 2.0, a.p[2] - a.d[2] * 2.0, a.poison));
                     gone.push((a.id, 1, a.p));
                     crate::sound::play_at("flecha_criatura", a.p, ear, yaw, 0.9);
                     hits.push(a.p);
@@ -979,8 +993,11 @@ impl Game {
         });
         // anfitrião: avisa os amigos das flechas que prenderam e das que sumiram
         if let Some(n) = &self.net {
-            for (c, dmg, x, z) in &friend_hits {
+            for (c, dmg, x, z, poison) in &friend_hits {
                 n.send_to(*c, crate::net::Out::new(crate::net::DAMAGE).f(*dmg).f(*x).f(*z));
+                if *poison > 0.0 {
+                    n.send_to(*c, crate::net::Out::new(crate::net::POISON).f(*poison));
+                }
             }
             if n.is_host() {
                 for (id, kind, p) in &gone {
@@ -1021,6 +1038,10 @@ impl Game {
             let d = std::mem::take(&mut self.pending_damage);
             self.hit(d);
         }
+        if self.pending_poison > 0.0 {
+            let p = std::mem::take(&mut self.pending_poison);
+            self.poison(p);
+        }
     }
 
     // ------------------------------------------------------------------ o jogador e as criaturas
@@ -1052,7 +1073,9 @@ impl Game {
         }
         let (kx, kz) = (self.mobs[i].body.x - px, self.mobs[i].body.z - pz);
         let kl = (kx * kx + kz * kz).sqrt().max(0.01);
-        let (dmg, critical) = self.swing_damage(base);
+        let smash = self.hammer_smash(i);
+        let (mut dmg, critical) = self.swing_damage(base);
+        dmg += smash;
         if critical {
             let b = &self.mobs[i].body;
             self.hit_bits([b.x, b.y + b.h * 0.8, b.z], 0xFFF2A0, 12);
@@ -1311,6 +1334,7 @@ impl Game {
             ui.solid_quad([[p[0] - d[0], p[1] - d[1] - t, p[2] - d[2]], [p[0] + d[0], p[1] + d[1] - t, p[2] + d[2]], [p[0] + d[0], p[1] + d[1] + t, p[2] + d[2]], [p[0] - d[0], p[1] - d[1] + t, p[2] - d[2]]], col);
             ui.solid_quad([[p[0] - d[0] - t, p[1] - d[1], p[2] - d[2]], [p[0] + d[0] - t, p[1] + d[1], p[2] + d[2]], [p[0] + d[0] + t, p[1] + d[1], p[2] + d[2]], [p[0] - d[0] + t, p[1] - d[1], p[2] - d[2]]], col);
         }
+        self.draw_gusts(ui);
     }
 }
 

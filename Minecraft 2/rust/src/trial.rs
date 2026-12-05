@@ -123,6 +123,27 @@ impl Hall {
         v
     }
 
+    /// As armadilhas dos corredores: o lançador (na parede, de frente para o corredor), a placa de pressão ao lado
+    /// dele no chão, qual lançador (flechas ou vento) e o byte de estado (a frente).
+    pub fn traps(&self) -> Vec<([i32; 3], [i32; 3], Block, u8)> {
+        let mut v = Vec::new();
+        for d in (0..4).filter(|&d| self.sides[d]) {
+            let r = |k: i32| hash(self.x + d as i32, self.z + k, self.seed.wrapping_add(500));
+            if r(0) >= 0.75 {
+                continue;
+            }
+            let t = 9 + (r(1) * 6.0) as i32;
+            let l = if r(2) < 0.5 { 1 } else { -1 };
+            let (px, pz) = self.at(d, t, l);
+            let (wx, wz) = self.at(d, t, 2 * l);
+            // o lado +l é a direção (d + 3) % 4; o lançador olha para dentro
+            let rot = if l > 0 { (d + 1) % 4 } else { (d + 3) % 4 } as u8;
+            let trap = if r(3) < 0.6 { crate::wind::ARROW_TRAP } else { crate::wind::WIND_TRAP };
+            v.push(([wx, self.y, wz], [px, self.y, pz], trap, rot));
+        }
+        v
+    }
+
     fn bounds(&self) -> (i32, i32, i32, i32) {
         let r = SIDE + 7 + if self.sides.iter().any(|&s| s) { self.stair.1 + 2 } else { 0 };
         (self.x - r, self.z - r, self.x + r, self.z + r)
@@ -293,6 +314,10 @@ impl Generator {
                 }
             }
         }
+        for (p, plate, trap, rot) in h.traps() {
+            put(c, plate[0], plate[1], plate[2], crate::energy::PLATE, 0);
+            put(c, p[0], p[1], p[2], trap, rot);
+        }
         let (d, n) = h.stair;
         for i in 0..=n {
             let stage = aged(hash(i, d as i32, s + 3));
@@ -402,7 +427,8 @@ pub struct Trials {
 
 /// O monstro de cada gerador (sempre o mesmo, pela posição).
 pub fn spawner_mob(p: [i32; 3]) -> usize {
-    [mob::ZOMBIE, mob::SKELETON, mob::SPIDER][((hash3(p[0], p[1], p[2], 4242) * 3.0) as usize).min(2)]
+    const KINDS: [usize; 6] = [mob::ZOMBIE, mob::SKELETON, mob::SPIDER, mob::BREEZE, mob::BOGGED, mob::BREEZE];
+    KINDS[((hash3(p[0], p[1], p[2], 4242) * 6.0) as usize).min(5)]
 }
 
 /// Quantos monstros a onda tem, com `n` jogadores por perto.
@@ -412,7 +438,7 @@ pub fn wave_size(n: usize) -> i32 {
 
 /// O que sai do cofre: de 3 a 5 coisas, sorteadas.
 pub fn vault_loot(r: &mut Rng) -> Vec<Stack> {
-    let table: [(i32, i32, i32, f64); 11] = [
+    let table: [(i32, i32, i32, f64); 13] = [
         (296, 2, 5, 3.0),  // esmeralda
         (202, 2, 5, 3.0),  // lingote de ferro
         (203, 2, 4, 2.0),  // lingote de ouro
@@ -424,6 +450,8 @@ pub fn vault_loot(r: &mut Rng) -> Vec<Stack> {
         (314, 1, 2, 0.8),  // pérola do End
         (307, 2, 4, 1.0),  // cenoura dourada
         (crate::archaeology::TEMPLATE, 1, 1, 0.8),
+        (crate::wind::CORE, 1, 1, 0.6), // núcleo pesado (para o Martelo de Queda)
+        (crate::wind::CHARGE, 3, 6, 1.0),
     ];
     let total: f64 = table.iter().map(|t| t.3).sum();
     let n = 3 + (r.next() * 3.0) as usize;
@@ -721,6 +749,17 @@ mod tests {
         // o corredor liga o salão à sala lateral
         let (cx, cz) = h.at(d, 12, 0);
         assert_eq!(get(cx, h.y, cz), AIR);
+        // armadilhas: o lançador na parede olha para a placa, que fica no chão do corredor
+        let traps: Vec<_> = (0..10).flat_map(|rx| (0..10).map(move |rz| (rx, rz))).filter_map(|(rx, rz)| g.hall(rx, rz)).flat_map(|h| h.traps()).collect();
+        assert!(traps.len() >= 5, "poucas armadilhas: {}", traps.len());
+        for (p, plate, trap, rot) in traps.iter().take(6) {
+            let f = (rot & 3) as usize;
+            assert_eq!([p[0] + DIR_X[f], p[1], p[2] + DIR_Z[f]], *plate);
+            let c = g.generate(p[0].div_euclid(16), p[2].div_euclid(16));
+            let i = idx(p[0].rem_euclid(16), p[1], p[2].rem_euclid(16));
+            assert_eq!((c.blocks[i], c.rot.get(&(i as u16)).copied().unwrap_or(0)), (*trap, *rot));
+            assert_eq!(get(plate[0], plate[1], plate[2]), crate::energy::PLATE);
+        }
     }
 
     #[test]
@@ -728,7 +767,7 @@ mod tests {
         assert_eq!(wave_size(1), 4);
         assert_eq!(wave_size(3), 8);
         assert_eq!(wave_size(20), 12);
-        assert!([mob::ZOMBIE, mob::SKELETON, mob::SPIDER].contains(&spawner_mob([3, 50, -7])));
+        assert!([mob::ZOMBIE, mob::SKELETON, mob::SPIDER, mob::BREEZE, mob::BOGGED].contains(&spawner_mob([3, 50, -7])));
         let mut r = Rng::new();
         for _ in 0..200 {
             let l = vault_loot(&mut r);

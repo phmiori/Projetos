@@ -331,8 +331,7 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
 **Fase 5, primeira parte: Salões de Cobre, gerador de desafio e cofre** (`src/trial.rs`):
 - Blocos: tufo 581, tufo polido 582, tijolos de tufo 583, tufo talhado 584 (itens 541–544, receitas 2x2 e 1x2),
   gerador de desafio 585 (esperando), 586 (ativo, luz 10) e 587 (esgotado), cofre 588 (girável, luz 5); os itens 545
-  e 546 só servem no criativo. Item 540 Chave do desafio (ícone 191: a folha de 6 fileiras está cheia, a parte 2
-  precisa de mais uma fileira no `ui.rs`).
+  e 546 só servem no criativo. Item 540 Chave do desafio (ícone 191).
 - Tufo no mundo: `stone_kind`, bolsões (`noise3` > 0,74) entre a ardósia e y 56, só `climate`.
 - Estrutura (`Generator::hall`, só `climate`): 40% das regiões de 160 x 160 blocos, chão em `sea - 30`, salão
   central 15 x 15 x 7, 2 a 4 salas laterais 11 x 11 x 5 a 22 blocos do centro, corredores 3 x 4, escadaria de
@@ -353,6 +352,35 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   --foto-e-sair 440` (sobrevivência; mostra o gerador no stderr a cada 40 quadros, derruba a onda a partir do
   quadro 200 e no 420 abre o cofre mais perto duas vezes e como "Amigo").
 - Texturas: `python rust/ferramentas/gerar-saloes.py`.
+
+**Fase 5, segunda parte: vento, veneno, armadilhas e Martelo de Queda** (`src/wind.rs`):
+- Itens: 547 Rajada de vento (ícone 192), 548 Haste de vento (193), 549 Núcleo pesado (194, só no cofre, peso 0,6),
+  550 Martelo de Queda (195, durabilidade 500, dano 6). A folha de ícones agora tem 8 fileiras (`ITEMS_Y` no
+  `ui.rs`). Receitas: haste → 4 rajadas; núcleo em cima da haste → martelo; 7 tijolos de tufo + arco (ou rajada) +
+  pó de energia → lançador de flechas 589 (item 551) ou de vento 590 (item 552), giráveis.
+- Criaturas: 34 Redemoinho (30 de vida; fica a 4–9 blocos, anda de lado, pula com vy 10, mira 0,7 s e atira rajadas
+  a cada 1,6–2,8 s; gravidade 14, sem dano de queda, não queima no sol; solta 1–2 hastes) e 35 Esqueleto do brejo
+  (o esqueleto com musgo: mira mais devagar, +1,4 s entre tiros, flechas com `poison` = 4 s; troca o esqueleto no
+  pântano perto da superfície). Os geradores sorteiam entre 6 tipos (o redemoinho conta duas vezes). Modelos em
+  `bichos.txt`; as pernas 8/9/10 giram em torno de y (`spin`).
+- Rajadas (`Gust`: dono ≥ 0 criatura, -1 este jogador, -2 amigo, -3 armadilha): 15 blocos/s, 4 passos por quadro,
+  estouram em bloco, criatura ou jogador (raio 2,6). Empurram este jogador (vy até 6 + 13k; a própria rajada mede
+  do ponto do corpo mais perto, vy até 6 + 15k, e guarda `wind_jump`: acima da altura do estouro a queda não conta)
+  e, no anfitrião, as criaturas. Na LAN vão por GUST (40), que o anfitrião confere e repassa.
+- Veneno (`Effects`): 1 de dano a cada 1,25 s, nunca o último coração, corações verdes; some no criativo e ao
+  renascer. O amigo atingido recebe POISON (39).
+- Martelo (`hammer_smash` no `hit_mob`): caindo (`fall_dist` > 1,5), +4 por bloco nos 3 primeiros, +2 nos 5
+  seguintes e +1 dali em diante; zera a queda e empurra quem está a até 3,5 blocos.
+- Armadilhas (`Hall::traps`): 75% dos corredores têm uma placa de pressão a 9–14 blocos do centro, encostada num
+  lançador na parede (60% de flechas, 3 de dano; 40% de vento) virado para o corredor. O lançador dispara na subida
+  do sinal (`trap_react`, bit WAS_ON).
+- Testes: `martelo_e_vento` e as armadilhas em `saloes_so_nos_mundos_novos_e_inteiros`. No jogo:
+  `TESTE_VENTO=1 ./mundo-de-blocos.exe --semente 2024 --so-ler --posicao -60.5 120 400.5 0 0 --foto-e-sair 330`
+  (sobrevivência: quadro 60 rajada no chão, 130 flecha envenenada, 160 redemoinho e esqueleto do brejo, 300 golpe
+  do martelo caindo de 6 blocos); `VITRINE_VENTO=1 ... --vitrine --posicao -60.5 96 400.5 0 -0.3 --voando` mostra
+  os lançadores e os dois bichos.
+- Texturas e ícones: `python rust/ferramentas/gerar-vento.py`.
+- A fase 5 está completa.
 
 ## Próximos passos (na ordem sugerida)
 

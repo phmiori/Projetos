@@ -715,3 +715,8 @@
 @item|544|584
 @item|545|585
 @item|546|588
+# --- fase 5, parte 2: armadilhas dos Salões (disparam com sinal de energia, pela frente; ver src/wind.rs) ---
+589|0|589|0|1|lancador_flechas|Lançador de flechas||0|0|0|0|0|0|0|551|3.5|3|0
+590|0|590|0|1|lancador_vento|Lançador de vento||0|0|0|0|0|0|0|552|3.5|3|0
+@item|551|589
+@item|552|590
