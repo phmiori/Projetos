@@ -775,7 +775,11 @@ impl Game {
             }
         }
         for &(x, y, z, b) in &gone {
+            let rot = self.rotation_at(x, y, z);
             self.set(x, y, z, block::AIR, 0);
+            if b == crate::bundle::SHELF {
+                self.spill_shelf(x, y, z, rot);
+            }
             if b == crate::tools::TNT {
                 let s = 0.25 + self.rng.next() * 0.5;
                 self.prime(x, y, z, s, false); // reação em cadeia

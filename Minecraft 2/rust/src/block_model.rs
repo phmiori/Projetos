@@ -60,9 +60,11 @@ const ENERGY_ON: u8 = 40;
 const ENERGY_MID: u8 = 41;
 const STONE_G: u8 = 42;
 const STONE_DARK: u8 = 43;
+/// Lombadas dos livros da estante com nichos (vermelho, verde, azul, marrom).
+pub const BOOK_COLORS: [u8; 4] = [44, 45, 46, 47];
 
 /// Cor base de cada amostra e se tem veios de madeira.
-const SWATCHES: [([u8; 3], bool); 44] = [
+const SWATCHES: [([u8; 3], bool); 48] = [
     ([122, 86, 50], true),    // cabo da tocha
     ([255, 196, 72], false),  // brasa
     ([255, 244, 176], false), // ponta da chama
@@ -107,6 +109,10 @@ const SWATCHES: [([u8; 3], bool); 44] = [
     ([150, 70, 214], false),  // energia fraca
     ([138, 138, 134], false), // pedra
     ([98, 98, 96], false),    // pedra escura
+    ([150, 40, 36], false),   // livro vermelho
+    ([52, 110, 58], false),   // livro verde
+    ([48, 72, 140], false),   // livro azul
+    ([118, 78, 44], false),   // livro marrom
 ];
 
 pub const SWATCH_COUNT: usize = SWATCHES.len();
@@ -163,7 +169,7 @@ fn bx(lo: [i32; 3], hi: [i32; 3], sw: u8) -> MBox {
 
 /// Gira a caixa em volta do centro do bloco: o modelo é feito com a parede em +z (`f` = 0) e vai para a parede
 /// na direção `f` (0 +z, 1 -x, 2 -z, 3 +x, como o DIR_X/DIR_Z do jogo).
-fn turn(mut b: MBox, f: u8) -> MBox {
+pub fn turn(mut b: MBox, f: u8) -> MBox {
     let r = |x: i32, z: i32| -> (i32, i32) {
         match f & 3 {
             0 => (x, z),

@@ -356,7 +356,7 @@ impl Game {
             match open {
                 Open::Chest(k) => {
                     // funil: uma fileira de 5 no meio; bancada automática: grade 3x3 no meio; baú: 3 fileiras de 9
-                    let n = crate::containers::open_block(self, k).map_or(27, crate::automation::container_size);
+                    let n = crate::containers::open_size(self, k);
                     let cols = match n { 5 => 5, 9 => 3, _ => 9 };
                     let off = (9 - cols) as f32 / 2.0 * pitch;
                     let top = if n == 5 { pitch } else { 0.0 };
@@ -568,6 +568,7 @@ impl Game {
                 }
             }
             SlotRef::Result => self.take_result(shift),
+            SlotRef::Chest(i) if !shift && self.bundle_open() => self.bundle_click(i, right),
             _ => {
                 let st = self.get_slot(r);
                 if shift && !st.empty() {
@@ -733,7 +734,12 @@ impl Game {
         let (p, slots, s) = self.inv_layout(w, h);
         stone_panel(ui, p[0], p[1], p[2], p[3], k);
         let palette = self.creative && self.open.is_none() && !self.at_table;
+        let bundle_title = match &self.open {
+            Some(Open::Chest(k)) if crate::bundle::bundle_of_key(k).is_some() => format!("Sacola {}/64", self.chests.get(k).map_or(0, |c| crate::bundle::load(c))),
+            _ => String::new(),
+        };
         let title = match &self.open {
+            Some(Open::Chest(k)) if crate::bundle::bundle_of_key(k).is_some() => bundle_title.as_str(),
             Some(Open::Chest(k)) => match crate::containers::open_block(self, k) {
                 Some(b) if crate::automation::is_hopper(b) => "Funil",
                 Some(crate::automation::CRAFTER) => "Bancada automática",
@@ -838,6 +844,10 @@ impl Game {
                 let mut t = items::name(st.id);
                 if let Some(n) = crate::archaeology::trim_name(st.wear) {
                     t += &format!(" · {n}");
+                }
+                if st.id == crate::bundle::BUNDLE {
+                    let used = self.chests.get(&crate::bundle::bundle_key(st.wear)).map_or(0, |c| crate::bundle::load(c));
+                    t += &format!("  ({used}/64)");
                 }
                 let d = items::durability(st.id);
                 if d > 0 {

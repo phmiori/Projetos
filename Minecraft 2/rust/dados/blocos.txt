@@ -697,3 +697,6 @@
 @item|533|579
 @item|534|566
 @item|535|570
+# --- fase 4, parte 2: estante com nichos (livros nos bits 2..7 do byte de estado; ver src/bundle.rs) ---
+580|0|580|0|1|estante_nichos|Estante com nichos||0|0|0|0|0|0|0|539|1.5|2|-1
+@item|539|580

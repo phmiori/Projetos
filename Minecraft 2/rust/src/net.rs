@@ -672,6 +672,10 @@ impl Game {
         if self.is_host() && was != b && (block::is_chest(was) || was == block::FURNACE || was == block::FURNACE_LIT) {
             self.spill_container(x, y, z, was); // um amigo quebrou o baú/fornalha: o conteúdo cai no chão
         }
+        if self.is_host() && was == crate::bundle::SHELF && b != was {
+            let r = self.rotation_at(x, y, z);
+            self.spill_shelf(x, y, z, r); // um amigo quebrou a estante: os livros caem
+        }
         self.set(x, y, z, b, rot);
         if self.is_host() && b == crate::copper::PUMPKIN {
             self.try_copper_golem(x, y, z); // um amigo montou um Golem de Cobre
@@ -1185,8 +1189,8 @@ impl Game {
             }
             CHEST_OPEN => {
                 let (x, y, z) = (d.i(), d.i(), d.i());
-                if !block::is_chest(self.get(x, y, z)) {
-                    return;
+                if !block::is_chest(self.get(x, y, z)) && y != crate::bundle::BUNDLE_Y {
+                    return; // nem baú nem sacola
                 }
                 let k = self.chest_for(x, y, z);
                 let s = crate::containers::serialize_slots(&self.chests[&k]).replace("\\:", ":");
@@ -1195,8 +1199,17 @@ impl Game {
             CHEST_SET => {
                 let (x, y, z) = (d.i(), d.i(), d.i());
                 let s = d.s();
-                if block::is_chest(self.get(x, y, z)) {
-                    self.chests.insert(key(x, y, z), crate::containers::parse_slots(&s, crate::containers::CHEST_SIZE));
+                if block::is_chest(self.get(x, y, z)) || y == crate::bundle::BUNDLE_Y {
+                    let mut slots = crate::containers::parse_slots(&s, crate::containers::CHEST_SIZE);
+                    if y == crate::bundle::BUNDLE_Y {
+                        // sacola: confere o limite de 64 (o que passar disso não é aceito)
+                        let mut ok = vec![Stack::default(); crate::containers::CHEST_SIZE];
+                        for st in slots.iter().take(crate::bundle::BUNDLE_SLOTS) {
+                            crate::bundle::put(&mut ok, *st);
+                        }
+                        slots = ok;
+                    }
+                    self.chests.insert(key(x, y, z), slots);
                 }
             }
             FURNACE_OPEN => {

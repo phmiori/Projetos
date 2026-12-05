@@ -39,6 +39,14 @@ pub fn open_block(g: &Game, k: &str) -> Option<crate::block::Block> {
     parse_key(k).map(|(x, y, z)| g.get(x, y, z))
 }
 
+/// Quantos espaços tem o recipiente aberto: sacola 9, funil 5, bancada automática 9, baú 27.
+pub fn open_size(g: &Game, k: &str) -> usize {
+    if crate::bundle::bundle_of_key(k).is_some() {
+        return crate::bundle::BUNDLE_SLOTS;
+    }
+    open_block(g, k).map_or(CHEST_SIZE, crate::automation::container_size)
+}
+
 fn parse_key(k: &str) -> Option<(i32, i32, i32)> {
     let v: Vec<i32> = k.split(',').filter_map(|s| s.trim().parse().ok()).collect();
     if v.len() == 3 { Some((v[0], v[1], v[2])) } else { None }
@@ -216,8 +224,11 @@ impl Game {
     pub fn add_to_open(&mut self, st: Stack) -> i32 {
         match self.open.clone() {
             Some(Open::Chest(k)) => {
+                if crate::bundle::bundle_of_key(&k).is_some() {
+                    return self.chests.get_mut(&k).map_or(st.count, |c| crate::bundle::put(c, st));
+                }
                 // funil e bancada automática usam só os primeiros 5 ou 9 espaços
-                let n = open_block(self, &k).map_or(CHEST_SIZE, crate::automation::container_size);
+                let n = open_size(self, &k);
                 self.chests.get_mut(&k).map_or(st.count, |c| {
                     let n = n.min(c.len());
                     add_to(&mut c[..n], st.id, st.count, st.wear)

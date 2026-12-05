@@ -310,6 +310,25 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   os vasos, o pincel limpando uma areia antiga, com o achado no stderr, e a armadura enfeitada).
 - Texturas: `python rust/ferramentas/gerar-arqueologia.py`.
 
+**Fase 4, segunda parte: sacola e estante com nichos** (`src/bundle.rs`):
+- Itens: sacola 536 (pilha 1), papel 537, livro 538; estante com nichos é o bloco 580 (item 539, girável).
+- Sacola: o conteúdo fica no mapa dos baús numa posição que não existe (`x` = número da sacola, `y = -1000`,
+  `z = 0`), gravado no meta.properties como `bau.N,-1000,0` (mundos antigos não mudam). O número fica no desgaste do
+  item; a sacola nova ganha um número sorteado ao abrir (`use_bundle`, no botão direito com ou sem bloco mirado).
+  Na LAN o amigo abre e devolve com CHEST_OPEN/CHEST_SET (o anfitrião aceita `y = -1000` e confere o limite).
+  9 espaços (`containers::open_size`); limite de 64 com peso 64/pilha máxima (`put`, `room`); `bundle_click`
+  substitui o clique comum nos espaços da sacola; o Shift+clique passa pelo `add_to_open`, que também limita.
+- Estante: os 6 nichos são os bits 2..7 do byte de estado (0..1 = direção da frente). `use_shelf` só age na frente:
+  acha o nicho pelo ponto do clique (`niche_at`, o contrário do `turn`), tira o livro ou guarda o da mão. Os livros
+  são caixas (`books`, 3 lombadas por nicho, cores 44–47 das amostras) desenhadas pelo `mesher` por cima do cubo
+  normal. Quebrar, explodir ou um amigo quebrar solta os livros (`spill_shelf`, no anfitrião).
+- Testes: `sacola_guarda_ate_64_de_tipos_diferentes`, `estante_tem_seis_nichos`. No jogo:
+  `VITRINE_SACOLA=1 ... --vitrine` (3 estantes: cheia, 3 livros, vazia; no quadro 60 abre a sacola e guarda 50
+  pedregulhos, 14 das 30 tábuas e recusa o pincel; tire a foto depois do quadro 60 para ver a tela).
+- Texturas: `python rust/ferramentas/gerar-sacola-estante.py`.
+- A fase 4 está completa. A folha de ícones dos itens (6 fileiras de 32) está cheia até o 190: itens novos com
+  desenho próprio vão precisar de mais uma fileira.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

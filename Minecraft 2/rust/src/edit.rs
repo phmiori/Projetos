@@ -167,7 +167,11 @@ impl Game {
         if block::info(b).hardness < 0.0 {
             return false;
         }
+        let rot = self.rotation_at(x, y, z);
         self.set(x, y, z, AIR, 0);
+        if b == crate::bundle::SHELF {
+            self.spill_shelf(x, y, z, rot); // os livros caem
+        }
         if block::is_chest(b) || b == FURNACE || b == FURNACE_LIT {
             self.spill_container(x, y, z, b); // o que havia dentro cai no chão
         }
@@ -196,7 +200,7 @@ impl Game {
     /// Botão direito: abre/fecha porta, ou coloca o bloco da mão (mesmas regras do placeBlock do Java).
     pub fn use_aimed(&mut self) {
         let Some(h) = self.aim else {
-            if !self.use_pearl() && !self.use_tool_item() {
+            if !self.use_bundle() && !self.use_pearl() && !self.use_tool_item() {
                 self.use_item();
             }
             return;
@@ -233,6 +237,14 @@ impl Game {
         if target == block::BELL {
             self.sfx("coletar", [hx as f64 + 0.5, hy as f64 + 0.5, hz as f64 + 0.5], 1.0);
             self.notice("Blém! Blém!".into());
+            return;
+        }
+        // estante com nichos: tira ou guarda um livro (só na frente)
+        if target == crate::bundle::SHELF && self.use_shelf(hx, hy, hz, h.prev, h.t) {
+            return;
+        }
+        // sacola na mão: abre
+        if self.use_bundle() {
             return;
         }
         // pincel: limpa a areia e o cascalho antigos (com o pincel na mão, não coloca nada)

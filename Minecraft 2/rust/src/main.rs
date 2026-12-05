@@ -19,6 +19,7 @@ mod automation;
 mod avatar;
 mod block;
 mod block_model;
+mod bundle;
 mod book;
 mod breeding;
 mod chat;
@@ -1906,6 +1907,16 @@ fn main() {
                         game.inv.s[0] = inventory::Stack::new(296, 12, 0);
                         game.open_trade(100_002);
                     }
+                    if showcase && std::env::var("VITRINE_SACOLA").is_ok() && frame_no == 60 {
+                        // abre a sacola da mão e guarda 50 pedregulhos, 30 tábuas (só cabem 14) e um pincel (não cabe)
+                        game.inv.s[game.slot] = inventory::Stack::new(bundle::BUNDLE, 1, 0);
+                        game.use_bundle();
+                        let a = game.add_to_open(inventory::Stack::new(4, 50, 0));
+                        let b = game.add_to_open(inventory::Stack::new(8, 30, 0));
+                        let c = game.add_to_open(inventory::Stack::new(archaeology::BRUSH, 1, 0));
+                        let k = bundle::bundle_key(game.inv.s[game.slot].wear);
+                        eprintln!("sacola {k}: sobrou pedregulho {a}, tábuas {b}, pincel {c}; carga {}", bundle::load(&game.chests[&k]));
+                    }
                     if showcase && std::env::var("VITRINE_ARQUEOLOGIA").is_ok() && frame_no >= 60 && frame_no % 5 == 0 && frame_no <= 140 {
                         // passa o pincel na areia antiga da frente (uma passada a cada 5 quadros)
                         let [px, py, pz] = *VITRINE_AT.get().unwrap_or(&[0, 0, 0]);
@@ -1970,6 +1981,12 @@ fn main() {
                             let x = px - 5 + i as i32 * 1;
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
+                        }
+                        if std::env::var("VITRINE_SACOLA").is_ok() {
+                            // estantes viradas para quem olha: uma cheia, uma com 3 livros, uma vazia
+                            for (i, books) in [63u8, 0b10101, 0].iter().enumerate() {
+                                game.set(px - 2 + i as i32 * 2, y0 + 1, pz + 3, bundle::SHELF, 2 | (books << 2));
+                            }
                         }
                         if std::env::var("VITRINE_ARQUEOLOGIA").is_ok() {
                             // areia e cascalho antigos nos 4 estágios, os 6 vasos e uma areia antiga para o pincel;
