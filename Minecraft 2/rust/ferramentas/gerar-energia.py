@@ -62,7 +62,44 @@ def torch(d):
     d.rectangle([29, 6, 35, 10], fill=MID)
 
 
+def hopper():
+    """Funil: ferro escuro com rebites e a borda clara em cima."""
+    face = Image.new("RGBA", (64, 64), (74, 74, 78, 255))
+    d = ImageDraw.Draw(face)
+    d.rectangle([0, 0, 63, 63], outline=(44, 44, 48))
+    d.rectangle([2, 2, 61, 5], fill=(112, 112, 118))
+    for x, y in [(8, 10), (55, 10), (8, 55), (55, 55)]:
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(46, 46, 50))
+    for y in range(14, 60, 9):
+        d.line([6, y, 57, y], fill=(66, 66, 70))
+    top = face.copy()
+    ImageDraw.Draw(top).rectangle([12, 12, 51, 51], fill=(28, 28, 30), outline=(50, 50, 54))
+    im = Image.new("RGBA", (256, 192), (0, 0, 0, 0))
+    for f in FACES:
+        im.paste(top if f == (64, 0) else face, f)
+    im.save(T + "funil.png")
+
+
+def crafter():
+    """Bancada automática: a bancada com ferro e veios de energia; a frente (meio da cruz) tem a boca de saída."""
+    src = np.asarray(Image.open(T + "bancada.png").convert("RGBA")).astype(float)
+    lum = src[..., :3] @ np.array([0.3, 0.55, 0.15])
+    iron = np.stack([lum * 0.62, lum * 0.62, lum * 0.68], -1)
+    src[..., :3] = np.clip(src[..., :3] * 0.45 + iron * 0.55, 0, 255)
+    im = Image.fromarray(src.astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    for fx, fy in FACES:
+        d.rectangle([fx, fy, fx + 63, fy + 63], outline=(40, 40, 44))
+        d.line([fx + 4, fy + 60, fx + 59, fy + 60], fill=MID, width=2)
+    fx, fy = 64, 64
+    d.rectangle([fx + 18, fy + 20, fx + 45, fy + 43], fill=(24, 24, 26), outline=DARK)
+    d.rectangle([fx + 26, fy + 8, fx + 37, fy + 13], fill=ON)
+    im.save(T + "bancada_automatica.png")
+
+
 ore()
+hopper()
+crafter()
 sprite("po_energia", dust)
 sprite("alavanca", lever)
 sprite("botao_energia", button)

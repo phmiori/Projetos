@@ -284,6 +284,11 @@ impl Game {
             }
             return;
         }
+        if b == crate::automation::CRAFTER {
+            let on = self.powered(p);
+            self.crafter_react(p, on);
+            return;
+        }
         if b == crate::tools::TNT && self.powered(p) {
             if !self.primed.iter().any(|q| (q.0, q.1, q.2) == (p[0], p[1], p[2])) {
                 self.prime(p[0], p[1], p[2], 3.0, true);

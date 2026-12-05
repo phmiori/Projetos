@@ -42,8 +42,9 @@ pub const BED: Block = 162;
 pub const CHEST: Block = 165;
 /// Baú de cobre (fase 2): baú comum de onde o Golem de Cobre tira os itens para arrumar.
 pub const COPPER_CHEST: Block = 548;
+/// Baú, baú de cobre, funil ou bancada automática: os recipientes guardados em `Game::chests`.
 pub fn is_chest(b: Block) -> bool {
-    b == CHEST || b == COPPER_CHEST
+    b == CHEST || b == COPPER_CHEST || (560..=565).contains(&b)
 }
 pub const FURNACE_LIT: Block = 170;
 pub const PACKED_ICE: Block = 216;

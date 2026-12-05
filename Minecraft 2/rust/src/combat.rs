@@ -30,6 +30,7 @@ pub struct Extras {
     pub weather: Weather,
     /// fila e estado da energia (fase 3)
     pub energy: crate::energy::Energy,
+    pub hopper_timer: f64,
 }
 
 /// Pontos para passar do nível n para o seguinte.

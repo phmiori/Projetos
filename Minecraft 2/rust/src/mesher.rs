@@ -368,7 +368,7 @@ pub fn build(reg: &Region) -> Mesh {
                     continue;
                 }
 
-                let rot = if block::table().blocks[b as usize].rotatable { reg.rotation(x, y, z) } else { 0 };
+                let rot = if block::table().blocks[b as usize].rotatable { reg.rotation(x, y, z) & 3 } else { 0 };
                 let top_rot = if rot == 0 && (b == GRASS || b == SAND) { random_rot(x, y, z) } else { rot };
                 for f in 0..6 {
                     let n = N[f];

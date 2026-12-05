@@ -273,7 +273,22 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
 - Teste no jogo: `VITRINE_ENERGIA=1 ... --vitrine --foto-e-sair 280` liga e desliga a alavanca e escreve no console
   o sinal de cada pó, a lâmpada, a porta e a tocha. Testes: `pecas_de_energia_na_tabela`,
   `minerio_de_energia_so_nos_mundos_novos`.
-- Falta da fase 3: funil e bancada automática.
+
+**Fase 3, segunda parte: funil e bancada automática** (`src/automation.rs`):
+- **Funil**: blocos 560 (bico para baixo) e 561–564 (bico para +z, -x, -z, +x; `hopper_for` escolhe pelo lado
+  clicado), item 516. **Bancada automática**: bloco 565 (gira como a fornalha; a frente é `rot & 3`), item 517.
+  Os dois guardam os itens no mesmo mapa dos baús (`block::is_chest` inclui os dois; o vetor tem sempre 27, mas o
+  funil usa 5 e a bancada 9, e a tela mostra 5 numa fileira ou a grade 3x3 — `containers::open_block`).
+- `tick_hoppers` (anfitrião, a cada 0,4 s): para cada funil carregado (achado pelas chaves do mapa dos baús) sem
+  sinal, empurra 1 item (`feed`: baú/funil; bancada só nos espaços que já têm o item, o mais vazio; fornalha: de cima
+  na entrada, de lado no combustível) e puxa 1 (`draw_from`: baú/funil de cima, ou a saída da fornalha) ou recolhe
+  os itens soltos logo acima (avisa a LAN com DROP_GONE).
+- Bancada: `energy::react` chama `crafter_react`; na subida do sinal (bit 0x40) `crafter_pulse` monta a receita
+  (`items::match_recipe` 3x3), tira 1 de cada espaço e põe o resultado no baú/funil da frente ou solta pela frente.
+- O `mesher` agora usa `rot & 3` para girar blocos (os bits de cima do estado ficam livres).
+- Teste no jogo: `VITRINE_AUTOMACAO=1 ... --vitrine --foto-e-sair 400` (baú com 12 tábuas → funil → bancada com o
+  molde 2x2 → baú; a alavanca dá 3 pulsos e saem 3 bancadas). Teste `funil_e_bancada_automatica`.
+- A fase 3 está completa.
 
 ## Próximos passos (na ordem sugerida)
 

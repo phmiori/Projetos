@@ -34,6 +34,11 @@ pub fn key(x: i32, y: i32, z: i32) -> String {
     format!("{x},{y},{z}")
 }
 
+/// O bloco do recipiente aberto (pela chave "x,y,z").
+pub fn open_block(g: &Game, k: &str) -> Option<crate::block::Block> {
+    parse_key(k).map(|(x, y, z)| g.get(x, y, z))
+}
+
 fn parse_key(k: &str) -> Option<(i32, i32, i32)> {
     let v: Vec<i32> = k.split(',').filter_map(|s| s.trim().parse().ok()).collect();
     if v.len() == 3 { Some((v[0], v[1], v[2])) } else { None }
@@ -210,7 +215,14 @@ impl Game {
     /// Guarda itens no baú aberto. Retorna o que não coube.
     pub fn add_to_open(&mut self, st: Stack) -> i32 {
         match self.open.clone() {
-            Some(Open::Chest(k)) => self.chests.get_mut(&k).map_or(st.count, |c| add_to(c, st.id, st.count, st.wear)),
+            Some(Open::Chest(k)) => {
+                // funil e bancada automática usam só os primeiros 5 ou 9 espaços
+                let n = open_block(self, &k).map_or(CHEST_SIZE, crate::automation::container_size);
+                self.chests.get_mut(&k).map_or(st.count, |c| {
+                    let n = n.min(c.len());
+                    add_to(&mut c[..n], st.id, st.count, st.wear)
+                })
+            }
             Some(Open::Furnace(k)) => {
                 let Some(f) = self.furnaces.get_mut(&k) else { return st.count };
                 // o que assa vai para a entrada; o que queima, para o combustível

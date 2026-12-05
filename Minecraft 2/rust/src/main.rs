@@ -14,6 +14,7 @@
 //! Uso: mundo-de-blocos [--mundo pasta] [--semente N] [--posicao x y z yaw pitch] [--hora 0..1] [--comparar arquivo]
 
 mod amigo_teste;
+mod automation;
 mod avatar;
 mod block;
 mod block_model;
@@ -803,6 +804,7 @@ impl Game {
         if !self.is_client() {
             self.tick_growth(dt);
             self.tick_energy(dt);
+            self.tick_hoppers(dt);
         }
         self.survival(dt);
         let (lp, rp, mp) = (self.l_pending, self.r_pending, self.m_pending);
@@ -1903,6 +1905,19 @@ fn main() {
                         game.inv.s[0] = inventory::Stack::new(296, 12, 0);
                         game.open_trade(100_002);
                     }
+                    if showcase && std::env::var("VITRINE_AUTOMACAO").is_ok() && frame_no % 30 == 0 && frame_no >= 60 {
+                        let [px, py, pz] = *VITRINE_AT.get().unwrap_or(&[0, 0, 0]);
+                        if [150, 180, 240, 270, 330, 360].contains(&frame_no) {
+                            let b = game.get(px - 2, py, pz + 4);
+                            game.use_energy(b, px - 2, py, pz + 4);
+                        }
+                        let show = |g: &mut Game, x: i32, y: i32, n: usize| {
+                            let k = g.chest_for(x, y, pz + 3);
+                            g.chests[&k].iter().take(n).map(|s| if s.empty() { "-".to_string() } else { format!("{}x{}", s.id, s.count) }).collect::<Vec<_>>().join(" ")
+                        };
+                        let (a, h, c, d) = (show(&mut game, px - 3, py + 1, 3), show(&mut game, px - 3, py, 5), show(&mut game, px - 2, py, 9), show(&mut game, px - 1, py, 3));
+                        eprintln!("automação quadro {frame_no}: baú [{a}] funil [{h}] bancada [{c}] saída [{d}]");
+                    }
                     if showcase && std::env::var("VITRINE_ENERGIA").is_ok() && [60, 90, 150, 200, 260].contains(&frame_no) {
                         let [px, py, pz] = *VITRINE_AT.get().unwrap_or(&[0, 0, 0]);
                         let lever = [px - 6, py, pz + 3];
@@ -1946,6 +1961,22 @@ fn main() {
                             let x = px - 5 + i as i32 * 1;
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
+                        }
+                        if std::env::var("VITRINE_AUTOMACAO").is_ok() {
+                            // baú com tábuas -> funil (bico para +x) -> bancada automática (molde 2x2 de tábuas, frente +x)
+                            // -> baú; uma alavanca encostada na bancada dá os pulsos
+                            let _ = VITRINE_AT.set([px, y0 + 1, pz]);
+                            game.set(px - 3, y0 + 2, pz + 3, block::CHEST, 0);
+                            let k = game.chest_for(px - 3, y0 + 2, pz + 3);
+                            game.chests.get_mut(&k).unwrap()[0] = inventory::Stack::new(8, 12, 0);
+                            game.set(px - 3, y0 + 1, pz + 3, automation::hopper_for(1, 0, 0), 0);
+                            game.set(px - 2, y0 + 1, pz + 3, automation::CRAFTER, 3);
+                            let k = game.chest_for(px - 2, y0 + 1, pz + 3);
+                            for i in [0, 1, 3, 4] {
+                                game.chests.get_mut(&k).unwrap()[i] = inventory::Stack::new(8, 1, 0);
+                            }
+                            game.set(px - 1, y0 + 1, pz + 3, block::CHEST, 0);
+                            game.set(px - 2, y0 + 1, pz + 4, energy::LEVER, 0);
                         }
                         if std::env::var("VITRINE_ENERGIA").is_ok() {
                             // alavanca -> 9 pós -> lâmpada de cobre; ramo até uma porta de cobre; tocha num bloco ao lado do pó

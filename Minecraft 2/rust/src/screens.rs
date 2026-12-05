@@ -354,9 +354,14 @@ impl Game {
         let mut y = py + 44.0 * k;
         if let Some(open) = &self.open {
             match open {
-                Open::Chest(_) => {
-                    for i in 0..27 {
-                        slots.push((SlotRef::Chest(i), x0 + (i % 9) as f32 * pitch, y + (i / 9) as f32 * pitch));
+                Open::Chest(k) => {
+                    // funil: uma fileira de 5 no meio; bancada automática: grade 3x3 no meio; baú: 3 fileiras de 9
+                    let n = crate::containers::open_block(self, k).map_or(27, crate::automation::container_size);
+                    let cols = match n { 5 => 5, 9 => 3, _ => 9 };
+                    let off = (9 - cols) as f32 / 2.0 * pitch;
+                    let top = if n == 5 { pitch } else { 0.0 };
+                    for i in 0..n {
+                        slots.push((SlotRef::Chest(i), x0 + off + (i % cols) as f32 * pitch, y + top + (i / cols) as f32 * pitch));
                     }
                 }
                 Open::Furnace(_) => {
@@ -719,7 +724,12 @@ impl Game {
         stone_panel(ui, p[0], p[1], p[2], p[3], k);
         let palette = self.creative && self.open.is_none() && !self.at_table;
         let title = match &self.open {
-            Some(Open::Chest(_)) => "Baú",
+            Some(Open::Chest(k)) => match crate::containers::open_block(self, k) {
+                Some(b) if crate::automation::is_hopper(b) => "Funil",
+                Some(crate::automation::CRAFTER) => "Bancada automática",
+                Some(crate::block::COPPER_CHEST) => "Baú de cobre",
+                _ => "Baú",
+            },
             Some(Open::Furnace(_)) => "Fornalha",
             None if self.at_table => "Bancada",
             None if self.creative => "Criativo",

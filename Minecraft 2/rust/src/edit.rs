@@ -362,6 +362,11 @@ impl Game {
         let rot = if block::info(place).rotatable { (facing + 2) & 3 } else { 0 };
         self.set(bx, by, bz, place, rot);
         self.pay();
+        if crate::automation::is_hopper(place) {
+            // funil: o bico aponta para o bloco clicado de lado (ou para baixo)
+            let hb = crate::automation::hopper_for(hx - bx, hy - by, hz - bz);
+            self.set(bx, by, bz, hb, 0);
+        }
         if place == crate::copper::PUMPKIN {
             self.try_copper_golem(bx, by, bz); // abóbora em cima de bloco de cobre
         }
