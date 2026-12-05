@@ -423,6 +423,16 @@ impl Game {
         *self.palette.get(self.palette_scroll * PAL_COLS + i).unwrap_or(&0)
     }
 
+    /// O que a grade monta: a armadura enfeitada (peça + molde + material) ou a receita comum.
+    pub fn craft_result(&self) -> Option<Stack> {
+        let n = self.craft_size();
+        let grid: Vec<Stack> = (0..n * n).map(|i| self.craft[(i / n) * 3 + i % n]).collect();
+        if let Some(s) = crate::archaeology::trim_craft(&grid) {
+            return Some(s);
+        }
+        items::match_recipe(&self.craft_grid(), n).map(|r| Stack::new(r.out, r.count, 0))
+    }
+
     pub fn craft_grid(&self) -> Vec<i32> {
         let n = self.craft_size();
         (0..n * n).map(|i| self.craft[(i / n) * 3 + i % n].id).collect()
@@ -621,16 +631,16 @@ impl Game {
     /// Pega o resultado da grade (gasta um de cada ingrediente). Com Shift, faz o máximo que der direto na mochila.
     fn take_result(&mut self, all: bool) {
         loop {
-            let Some(rec) = items::match_recipe(&self.craft_grid(), self.craft_size()) else { return };
+            let Some(out) = self.craft_result() else { return };
             if all {
-                if self.inv.add(rec.out, rec.count, 0) > 0 {
+                if self.inv.add(out.id, out.count, out.wear) > 0 {
                     return; // não coube tudo (o que coube fica; raro)
                 }
             } else {
-                if !self.cursor.empty() && (self.cursor.id != rec.out || self.cursor.count + rec.count > items::max_stack(rec.out)) {
+                if !self.cursor.empty() && (self.cursor.id != out.id || self.cursor.wear != out.wear || self.cursor.count + out.count > items::max_stack(out.id)) {
                     return;
                 }
-                self.cursor = Stack::new(rec.out, self.cursor.count.max(0) + rec.count, 0);
+                self.cursor = Stack::new(out.id, self.cursor.count.max(0) + out.count, out.wear);
             }
             let n = self.craft_size();
             for i in 0..n * n {
@@ -743,7 +753,7 @@ impl Game {
             ui.shadow(11.0 * k, p[0] + p[2] - 106.0 * k, p[1] + 30.0 * k, &format!("rodinha: {}/{}", self.palette_scroll + 1, rows.saturating_sub(PAL_ROWS) + 1), rgba(170, 158, 140, 230));
         }
         let hover = self.slot_at(w, h, self.mouse.0, self.mouse.1);
-        let recipe = if palette || self.open.is_some() { None } else { items::match_recipe(&self.craft_grid(), self.craft_size()) };
+        let recipe = if palette || self.open.is_some() { None } else { self.craft_result() };
         // fornalha: chama (o calor que resta) entre a entrada e o combustível, a seta com o progresso e uma dica
         if let Some(Open::Furnace(key)) = &self.open {
             let f = self.furnaces.get(key);
@@ -783,7 +793,7 @@ impl Game {
                     let id = self.palette_item(i);
                     Stack::new(id, 1, 0)
                 }
-                SlotRef::Result => recipe.map_or(Stack::default(), |rec| Stack::new(rec.out, rec.count, 0)),
+                SlotRef::Result => recipe.unwrap_or_default(),
                 _ => self.get_slot(r),
             };
             if let SlotRef::Inv(i) = r {
@@ -821,14 +831,17 @@ impl Game {
         if let Some(r) = hover {
             let st = match r {
                 SlotRef::Palette(i) => Stack::new(self.palette_item(i), 1, 0),
-                SlotRef::Result => recipe.map_or(Stack::default(), |rec| Stack::new(rec.out, rec.count, 0)),
+                SlotRef::Result => recipe.unwrap_or_default(),
                 _ => self.get_slot(r),
             };
             if !st.empty() && self.cursor.empty() {
                 let mut t = items::name(st.id);
+                if let Some(n) = crate::archaeology::trim_name(st.wear) {
+                    t += &format!(" · {n}");
+                }
                 let d = items::durability(st.id);
                 if d > 0 {
-                    t += &format!("  ({}/{})", d - st.wear, d);
+                    t += &format!("  ({}/{})", d - crate::archaeology::real_wear(st.wear), d);
                 }
                 let tw = ui.text_width(13.0 * k, &t) + 14.0 * k;
                 let (tx, ty) = (self.mouse.0 + 14.0 * k, self.mouse.1 - 6.0 * k);

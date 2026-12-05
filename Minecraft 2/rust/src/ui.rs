@@ -450,8 +450,16 @@ impl Ui {
             self.shadow(13.0 * k, x + s - w + 2.0 * k, y + s + 1.0 * k, &t, [1.0; 4]);
         }
         let max = items::durability(st.id);
-        if max > 0 && st.wear > 0 {
-            let f = (1.0 - st.wear as f32 / max as f32).clamp(0.0, 1.0);
+        let used = crate::archaeology::real_wear(st.wear);
+        if let Some((_, c)) = crate::archaeology::trim(st.wear) {
+            // armadura enfeitada: um losango da cor do enfeite no canto
+            let (cx, cy, r) = (x + 4.0 * k, y + 4.0 * k, 3.0 * k);
+            let col = rgba((c >> 16) as u8, (c >> 8) as u8, c as u8, 255);
+            self.rect(cx - r - k, cy - k * 0.5, 2.0 * r + 2.0 * k, k * 2.0, rgba(0, 0, 0, 200));
+            self.rect(cx - r, cy - r + k, 2.0 * r, 2.0 * r - k, col);
+        }
+        if max > 0 && used > 0 {
+            let f = (1.0 - used as f32 / max as f32).clamp(0.0, 1.0);
             self.rect(x + 2.0 * k, y + s - 3.0 * k, s - 4.0 * k, 3.0 * k, rgba(0, 0, 0, 200));
             let c = [1.0 - f, 0.3 + 0.6 * f, 0.15, 1.0];
             self.rect(x + 2.0 * k, y + s - 3.0 * k, (s - 4.0 * k) * f, 2.0 * k, c);

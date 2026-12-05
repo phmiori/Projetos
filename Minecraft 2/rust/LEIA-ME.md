@@ -290,6 +290,26 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   molde 2x2 → baú; a alavanca dá 3 pulsos e saem 3 bancadas). Teste `funil_e_bancada_automatica`.
 - A fase 3 está completa.
 
+**Fase 4, primeira parte: arqueologia** (`src/archaeology.rs`):
+- Blocos 566–569 (areia antiga, estágios 0–3) e 570–573 (cascalho antigo): um bloco por estágio, para a textura
+  mostrar o achado aparecendo. Não soltam nada ao quebrar. Vasos decorados 574–579 (forma de caixas, um por desenho,
+  itens 528–533; 4 cacos iguais em cruz). Itens: pincel 518 (64 usos), cacos 519–524, moldes 525–527.
+- Pincel (`use_brush`, chamado no `use_aimed`): o botão direito segurado repete a cada 0,2 s; 3 passadas avançam um
+  estágio (`Extras.brush` guarda o bloco e as passadas); no último vira areia/cascalho e o achado (`find`) pula pela
+  face mirada (`spawn_drop`, que no cliente pede ao anfitrião). O pincel na mão não coloca blocos.
+- Ruínas (`world::ruin_site`/`build_ruin`, só `climate`): 6% dos pedaços, se o centro for deserto (tipo 0), praia
+  (1) ou savana (2) e o 7x7 em volta for plano e fora da água. Paredes de arenito, tijolos de pedra ou tijolos, o meio
+  de areia ou cascalho e 4 a 7 blocos antigos enterrados (até 2 abaixo do chão). Teste
+  `ruinas_com_areia_antiga_so_nos_mundos_novos`.
+- Moldes: o enfeite fica nos bits altos do desgaste (`wear >> 16` = molde * 16 + material; o desgaste de verdade é
+  `wear & 0xFFFF`, usado no `use_tool`, na barra e no nome). `trim_craft` (peça + molde + material, em qualquer lugar
+  da grade) entra antes das receitas no `craft_result` da tela. O boneco (`players::body`) recebe o id com os bits do
+  enfeite: pintura troca a cor, faixa e detalhes desenham caixas a mais. Teste
+  `molde_enfeita_a_armadura_e_guarda_o_desgaste`.
+- Teste no jogo: `VITRINE_ARQUEOLOGIA=1 [VITRINE_SOBREVIVENCIA=1] ... --vitrine [--tela inventario]` (os estágios,
+  os vasos, o pincel limpando uma areia antiga, com o achado no stderr, e a armadura enfeitada).
+- Texturas: `python rust/ferramentas/gerar-arqueologia.py`.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

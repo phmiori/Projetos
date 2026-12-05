@@ -31,6 +31,8 @@ pub struct Extras {
     /// fila e estado da energia (fase 3)
     pub energy: crate::energy::Energy,
     pub hopper_timer: f64,
+    /// bloco que o pincel está limpando e quantas passadas já levou (fase 4)
+    pub brush: ([i32; 3], u8),
 }
 
 /// Pontos para passar do nível n para o seguinte.

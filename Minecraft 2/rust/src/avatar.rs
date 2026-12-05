@@ -25,7 +25,10 @@ impl Game {
         let head_pitch = (-dy / (160.0 * k)).atan().clamp(-0.55, 0.55);
         let body_yaw = head_yaw * 0.4;
         let pose = Pose { head_yaw: head_yaw - body_yaw, head_pitch, left_arm: 0.06, right_arm: -0.06, leg: 0.0 };
-        let armor = [0, 1, 2, 3].map(|i| self.inv.s[SIZE + i].id.max(0));
+        let armor = [0, 1, 2, 3].map(|i| {
+            let st = self.inv.s[SIZE + i];
+            if st.empty() { 0 } else { st.id | (st.wear & !0xFFFF) }
+        });
         // de frente para quem olha
         let base = mul(&rot_y(body_yaw), &translate(0.0, 0.0, 0.0));
 

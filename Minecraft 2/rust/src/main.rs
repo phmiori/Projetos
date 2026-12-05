@@ -14,6 +14,7 @@
 //! Uso: mundo-de-blocos [--mundo pasta] [--semente N] [--posicao x y z yaw pitch] [--hora 0..1] [--comparar arquivo]
 
 mod amigo_teste;
+mod archaeology;
 mod automation;
 mod avatar;
 mod block;
@@ -1905,6 +1906,14 @@ fn main() {
                         game.inv.s[0] = inventory::Stack::new(296, 12, 0);
                         game.open_trade(100_002);
                     }
+                    if showcase && std::env::var("VITRINE_ARQUEOLOGIA").is_ok() && frame_no >= 60 && frame_no % 5 == 0 && frame_no <= 140 {
+                        // passa o pincel na areia antiga da frente (uma passada a cada 5 quadros)
+                        let [px, py, pz] = *VITRINE_AT.get().unwrap_or(&[0, 0, 0]);
+                        let b = game.get(px, py, pz + 2);
+                        game.use_brush(b, px, py, pz + 2, [px, py, pz + 1]);
+                        let finds: Vec<String> = game.drops.iter().map(|d| items::name(d.st.id)).collect();
+                        eprintln!("pincel quadro {frame_no}: bloco {} achados {finds:?} desgaste {}", game.get(px, py, pz + 2), game.inv.s[game.slot].wear);
+                    }
                     if showcase && std::env::var("VITRINE_AUTOMACAO").is_ok() && frame_no % 30 == 0 && frame_no >= 60 {
                         let [px, py, pz] = *VITRINE_AT.get().unwrap_or(&[0, 0, 0]);
                         if [150, 180, 240, 270, 330, 360].contains(&frame_no) {
@@ -1961,6 +1970,30 @@ fn main() {
                             let x = px - 5 + i as i32 * 1;
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
+                        }
+                        if std::env::var("VITRINE_ARQUEOLOGIA").is_ok() {
+                            // areia e cascalho antigos nos 4 estágios, os 6 vasos e uma areia antiga para o pincel;
+                            // a armadura vestida com os 3 moldes (para ver no inventário)
+                            let _ = VITRINE_AT.set([px, y0 + 1, pz]);
+                            for s in 0..4 {
+                                game.set(px - 6 + s, y0 + 1, pz + 4, archaeology::SAND + s as block::Block, 0);
+                                game.set(px + 3 + s, y0 + 1, pz + 4, archaeology::GRAVEL + s as block::Block, 0);
+                            }
+                            for d in 0..6 {
+                                game.set(px - 5 + d * 2, y0 + 1, pz + 6, archaeology::POT + d as block::Block, 0);
+                            }
+                            game.set(px, y0 + 1, pz + 2, archaeology::SAND, 0);
+                            game.inv.s[game.slot] = inventory::Stack::new(archaeology::BRUSH, 1, 0);
+                            let trimmed = |id: i32, tpl: i32, mat: i32| inventory::Stack::new(id, 1, (tpl << 4 | mat) << 16);
+                            let pieces: Vec<i32> = (200..520).filter(|&id| items::info(id).map_or(false, |i| i.armor_piece >= 0 && items::name(id).ends_with("ferro"))).collect();
+                            for (k, id) in pieces.iter().take(4).enumerate() {
+                                let piece = items::info(*id).unwrap().armor_piece as usize;
+                                game.inv.s[inventory::SIZE + piece] = trimmed(*id, [1, 2, 1, 2][k], [2, 6, 3, 4][k]);
+                            }
+                            game.inv.s[1] = trimmed(pieces[1], 3, 7);
+                            if std::env::var("VITRINE_SOBREVIVENCIA").is_ok() {
+                                game.creative = false; // para ver o boneco no inventário e o pincel gastar
+                            }
                         }
                         if std::env::var("VITRINE_AUTOMACAO").is_ok() {
                             // baú com tábuas -> funil (bico para +x) -> bancada automática (molde 2x2 de tábuas, frente +x)

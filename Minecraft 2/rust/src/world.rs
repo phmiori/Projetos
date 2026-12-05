@@ -393,6 +393,9 @@ impl Generator {
         if let Some(s) = self.igloo_site(cx, cz) {
             self.build_igloo(&mut c, s);
         }
+        if let Some((s, kind)) = self.ruin_site(cx, cz) {
+            self.build_ruin(&mut c, s, kind);
+        }
         self.build_villages(&mut c);
         c.prepare();
         c
@@ -776,6 +779,85 @@ impl Generator {
         put(ox - 2, fy, oz - 2, TABLE, 3);
         put(ox - 2, fy, oz, BED, 0);
         put(ox + 2, fy, oz + 1, TORCH, 0);
+    }
+
+    // ------------------------------------------------------------------ ruínas (fase 4: arqueologia)
+
+    /// Ruína soterrada neste pedaço (só nos mundos novos)? Devolve o centro (y = chão) e o tipo: 0 deserto,
+    /// 1 praia, 2 savana. Cabe inteira no pedaço (7x7 em volta do centro).
+    pub fn ruin_site(&self, cx: i32, cz: i32) -> Option<([i32; 3], u8)> {
+        if !self.climate || hash(cx, cz, self.sd(400)) >= 0.06 {
+            return None;
+        }
+        let x = cx * 16 + 6 + (hash(cx, cz, self.sd(401)) * 4.0) as i32;
+        let z = cz * 16 + 6 + (hash(cx, cz, self.sd(402)) * 4.0) as i32;
+        let (top, sea) = (self.height_at(x, z) - 1, self.sea());
+        let biome = self.biome_at(x, z, top);
+        let kind = if biome == DESERT {
+            0
+        } else if top <= sea + 1 && !matches!(biome, TUNDRA | ICE_FIELD | SWAMP | MOUNTAINS) {
+            1
+        } else if biome == SAVANNA {
+            2
+        } else {
+            return None;
+        };
+        let (mut lo, mut hi) = (i32::MAX, i32::MIN);
+        for dx in -3..=3 {
+            for dz in -3..=3 {
+                let t = self.height_at(x + dx, z + dz) - 1;
+                if t < sea || t + 8 >= self.build_top() {
+                    return None; // dentro da água ou alto demais
+                }
+                lo = lo.min(t);
+                hi = hi.max(t);
+            }
+        }
+        if hi - lo > 2 {
+            return None;
+        }
+        Some(([x, lo, z], kind))
+    }
+
+    /// Paredes quebradas saindo do chão, o meio cheio de areia (ou cascalho) e, escondidos nela, os blocos antigos.
+    fn build_ruin(&self, c: &mut Chunk, s: [i32; 3], kind: u8) {
+        let (ox, g, oz) = (s[0] - c.cx * 16, s[1], s[2] - c.cz * 16);
+        let wall = match kind {
+            0 => SANDSTONE,
+            1 => 31, // tijolos de pedra
+            _ => 9,  // tijolos
+        };
+        let (fill, ancient) = if kind == 2 { (GRAVEL, crate::archaeology::GRAVEL) } else { (SAND, crate::archaeology::SAND) };
+        let seed = self.sd(403);
+        for dx in -3i32..=3 {
+            for dz in -3i32..=3 {
+                let (lx, lz) = (ox + dx, oz + dz);
+                let edge = dx.abs() == 3 || dz.abs() == 3;
+                for y in g + 1..(g + 9).min(SY) {
+                    c.blocks[idx(lx, y, lz)] = AIR; // o que havia em cima (plantas, cactos, árvores pequenas)
+                }
+                c.blocks[idx(lx, g - 3, lz)] = wall;
+                for y in g - 2..=g {
+                    c.blocks[idx(lx, y, lz)] = if edge { wall } else { fill };
+                }
+                if edge {
+                    // a parede sai do chão em pedaços: 0 a 2 blocos (as quinas mais altas)
+                    let corner = dx.abs() == 3 && dz.abs() == 3;
+                    let up = (hash(s[0] + dx, s[2] + dz, seed) * 3.0) as i32 + corner as i32;
+                    for y in g + 1..=g + up.min(2) {
+                        c.blocks[idx(lx, y, lz)] = wall;
+                    }
+                }
+            }
+        }
+        // de 4 a 7 blocos antigos no meio: quase todos enterrados, alguns rentes ao chão
+        let n = 4 + (hash(s[0], s[2], seed + 1) * 4.0) as i32;
+        for i in 0..n {
+            let dx = (hash(i, s[0], seed + 2) * 5.0) as i32 - 2;
+            let dz = (hash(i, s[2], seed + 3) * 5.0) as i32 - 2;
+            let y = g - (hash(i, s[0] + s[2], seed + 4) * 3.0) as i32;
+            c.blocks[idx(ox + dx, y, oz + dz)] = ancient;
+        }
     }
 
     // ------------------------------------------------------------------ árvores e plantas
@@ -1231,6 +1313,29 @@ mod tests {
         let (new, old) = (count(true), count(false));
         println!("minério de energia em 16 pedaços: {new}");
         assert!(new > 10 && old == 0);
+    }
+
+    #[test]
+    fn ruinas_com_areia_antiga_so_nos_mundos_novos() {
+        let g = Generator { seed: 2024, biome_scale: 2.0, lift: DEEP, modern: true, climate: true };
+        let mut kinds = [0; 3];
+        for cx in -60..60 {
+            for cz in -60..60 {
+                if let Some((s, kind)) = g.ruin_site(cx, cz) {
+                    kinds[kind as usize] += 1;
+                    if kinds[kind as usize] == 1 {
+                        let c = g.generate(cx, cz);
+                        let n = c.blocks.iter().filter(|&&b| crate::archaeology::ancient(b).is_some()).count();
+                        println!("ruína tipo {kind} em {s:?}: {n} blocos antigos");
+                        assert!(n >= 3);
+                    }
+                }
+            }
+        }
+        println!("ruínas (deserto, praia, savana): {kinds:?}");
+        assert!(kinds.iter().all(|&k| k > 0));
+        let old = Generator { seed: 2024, biome_scale: 2.0, lift: DEEP, modern: true, climate: false };
+        assert!((0..40).all(|cx| (0..40).all(|cz| old.ruin_site(cx, cz).is_none())));
     }
 
     #[test]

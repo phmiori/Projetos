@@ -235,6 +235,10 @@ impl Game {
             self.notice("Blém! Blém!".into());
             return;
         }
+        // pincel: limpa a areia e o cascalho antigos (com o pincel na mão, não coloca nada)
+        if self.use_brush(target, hx, hy, hz, h.prev) {
+            return;
+        }
         // energia: alavanca e botão
         if self.use_energy(target, hx, hy, hz) {
             return;

@@ -48,12 +48,22 @@ pub struct Pose {
     pub head_yaw: f32,
 }
 
-/// Cor de cada material de armadura (couro, ferro, diamante), pelo nome da peça.
-fn armor_color(id: i32) -> Option<u32> {
+/// Cor de cada material de armadura (couro, ferro, diamante), pelo nome da peça. `v` é o id da peça com o enfeite
+/// nos bits altos (como no desgaste): o molde de pintura troca a cor toda.
+fn armor_color(v: i32) -> Option<u32> {
+    let id = v & 0xFFFF;
     if id <= 0 {
         return None;
     }
-    Some(crate::items::armor_color(&crate::items::name(id)))
+    match crate::archaeology::trim(v & !0xFFFF) {
+        Some((3, c)) => Some(c),
+        _ => Some(crate::items::armor_color(&crate::items::name(id))),
+    }
+}
+
+/// Cor dos enfeites de faixa (1) e de detalhes (2) da peça.
+fn armor_trim(v: i32, kind: u8) -> Option<u32> {
+    crate::archaeology::trim(v & !0xFFFF).filter(|t| t.0 == kind).map(|t| t.1)
 }
 
 /// O corpo do personagem (Remote.writeModel do Java) em `base` (pés na origem, de frente para +z), com a armadura
@@ -64,6 +74,8 @@ pub fn body(out: &mut Sink, base: &Tf, persona: [usize; 4], pose: &Pose, light: 
     let (skin_d, shirt_d, pants_d, hair_d) = (darker(skin, 0.82), darker(shirt, 0.78), darker(pants, 0.8), darker(hair, 0.8));
     let (shoe, white, iris, mouth) = (0x3A2A1C, 0xF4F4F4, 0x3B5BA8, darker(skin, 0.6));
     let [helmet, chest, legs, boots] = armor.map(armor_color);
+    let [band_h, band_c, band_l, band_b] = armor.map(|v| armor_trim(v, 1));
+    let [det_h, det_c, det_l, det_b] = armor.map(|v| armor_trim(v, 2));
     for side in [-1.0f32, 1.0] {
         let a = if side < 0.0 { pose.leg } else { -pose.leg };
         let t = limb(base, side * 2.0 * P, 12.0 * P, a);
@@ -80,6 +92,20 @@ pub fn body(out: &mut Sink, base: &Tf, persona: [usize; 4], pose: &Pose, light: 
         }
         if let Some(c) = boots {
             bx(out, &t, [-2.35 * P, -12.25 * P, -2.65 * P], [2.35 * P, -8.6 * P, 2.35 * P], darker(c, 0.92), light);
+            if let Some(e) = band_b {
+                bx(out, &t, [-2.45 * P, -9.6 * P, -2.75 * P], [2.45 * P, -8.6 * P, 2.45 * P], e, light);
+            }
+            if let Some(e) = det_b {
+                bx(out, &t, [-2.45 * P, -12.35 * P, 2.0 * P], [2.45 * P, -11.0 * P, 2.6 * P], e, light); // biqueira
+            }
+        }
+        if legs.is_some() {
+            if let Some(e) = band_l {
+                bx(out, &t, [-2.4 * P, -5.0 * P, -2.4 * P], [2.4 * P, -3.8 * P, 2.4 * P], e, light);
+            }
+            if let Some(e) = det_l {
+                bx(out, &t, [-1.5 * P, -6.2 * P, 2.3 * P], [1.5 * P, -3.4 * P, 2.55 * P], e, light); // joelheira
+            }
         }
     }
     if chest.is_none() {
@@ -93,7 +119,11 @@ pub fn body(out: &mut Sink, base: &Tf, persona: [usize; 4], pose: &Pose, light: 
     }
     if let Some(c) = chest {
         bx(out, base, [-4.5 * P, 12.6 * P, -2.5 * P], [4.5 * P, 24.4 * P, 2.5 * P], c, light);
-        bx(out, base, [-2.6 * P, 15.0 * P, 2.5 * P], [2.6 * P, 21.5 * P, 2.7 * P], darker(c, 1.12), light); // placa do peito
+        bx(out, base, [-2.6 * P, 15.0 * P, 2.5 * P], [2.6 * P, 21.5 * P, 2.7 * P], det_c.unwrap_or(darker(c, 1.12)), light); // placa do peito
+        if let Some(e) = band_c {
+            bx(out, base, [-4.6 * P, 13.4 * P, -2.6 * P], [4.6 * P, 14.6 * P, 2.6 * P], e, light); // faixa na cintura
+            bx(out, base, [-4.6 * P, 22.2 * P, -2.6 * P], [4.6 * P, 23.2 * P, 2.6 * P], e, light);
+        }
     }
     let arm_r = limb(base, -6.0 * P, 22.0 * P, pose.right_arm);
     let arm_l = limb(base, 6.0 * P, 22.0 * P, pose.left_arm);
@@ -104,7 +134,7 @@ pub fn body(out: &mut Sink, base: &Tf, persona: [usize; 4], pose: &Pose, light: 
         bx(out, t, [-1.9 * P, -10.0 * P, -1.9 * P], [1.9 * P, -4.0 * P, 1.9 * P], skin, light);
         bx(out, t, [-1.95 * P, -10.6 * P, -1.95 * P], [1.95 * P, -9.4 * P, 1.95 * P], skin_d, light);
         if let Some(c) = chest {
-            bx(out, t, [-2.45 * P, -4.6 * P, -2.45 * P], [2.45 * P, 2.45 * P, 2.45 * P], darker(c, 0.93), light); // ombreira
+            bx(out, t, [-2.45 * P, -4.6 * P, -2.45 * P], [2.45 * P, 2.45 * P, 2.45 * P], det_c.unwrap_or(darker(c, 0.93)), light); // ombreira
         }
     }
     let head = mul(&mul(&mul(base, &translate(0.0, 24.0 * P, 0.0)), &rot_y(pose.head_yaw)), &rot_x(-pose.head_pitch * 0.8));
@@ -134,7 +164,13 @@ pub fn body(out: &mut Sink, base: &Tf, persona: [usize; 4], pose: &Pose, light: 
             let (a, b) = if sx < 0.0 { (-4.6 * P, -3.9 * P) } else { (3.9 * P, 4.6 * P) };
             bx(out, &head, [a, 1.6 * P, -3.4 * P], [b, 5.6 * P, 2.6 * P], darker(c, 0.94), light);
         }
-        bx(out, &head, [-4.6 * P, 5.3 * P, 4.0 * P], [4.6 * P, 5.8 * P, 4.6 * P], darker(c, 0.8), light); // aba
+        bx(out, &head, [-4.6 * P, 5.3 * P, 4.0 * P], [4.6 * P, 5.8 * P, 4.6 * P], det_h.unwrap_or(darker(c, 0.8)), light); // aba
+        if let Some(e) = band_h {
+            bx(out, &head, [-4.7 * P, 6.2 * P, -4.7 * P], [4.7 * P, 7.0 * P, 4.7 * P], e, light);
+        }
+        if let Some(e) = det_h {
+            bx(out, &head, [-0.6 * P, 8.9 * P, -4.0 * P], [0.6 * P, 9.6 * P, 3.6 * P], e, light); // crista
+        }
     }
     arm_r
 }

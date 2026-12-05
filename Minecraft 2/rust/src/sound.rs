@@ -261,7 +261,7 @@ pub fn break_sound(b: crate::block::Block) -> &'static str {
     if b == 18 || b == ICE || b == PACKED_ICE || b == BLUE_ICE || b == 218 {
         return "quebrar_vidro";
     }
-    if b == SAND || b == GRAVEL || b == SNOW {
+    if b == SAND || b == GRAVEL || b == SNOW || (566..=573).contains(&b) {
         return "quebrar_areia";
     }
     if b == WOOL {
@@ -278,7 +278,7 @@ pub fn break_sound(b: crate::block::Block) -> &'static str {
 /// Som do passo sobre o bloco (BlockGame.stepSound).
 pub fn step_sound(b: crate::block::Block) -> &'static str {
     use crate::block::*;
-    if b == SAND || b == GRAVEL || b == SNOW {
+    if b == SAND || b == GRAVEL || b == SNOW || (566..=573).contains(&b) {
         return "passo_areia";
     }
     match info(b).material {

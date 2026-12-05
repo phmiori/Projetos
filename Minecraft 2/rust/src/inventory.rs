@@ -117,7 +117,7 @@ impl Inventory {
             return false;
         }
         st.wear += 1;
-        if st.wear >= items::durability(st.id) {
+        if crate::archaeology::real_wear(st.wear) >= items::durability(st.id) {
             *st = Stack::default();
             return true;
         }
