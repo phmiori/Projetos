@@ -59,6 +59,8 @@ pub const FURNACE_OPEN: u8 = 34;
 pub const FURNACE_DATA: u8 = 35;
 pub const FURNACE_SET: u8 = 36;
 pub const BLOOD: u8 = 37;
+/// amigo usou a chave do desafio num cofre (x, y, z); o anfitrião abre ou devolve a chave
+pub const VAULT_USE: u8 = 38;
 pub const CLOSED: u8 = 99;
 
 /// Bloco e estado num inteiro do pacote BLOCK. Os bits 0-7 e 8-15 são os mesmos do Java (id e direção); o byte
@@ -1285,6 +1287,15 @@ impl Game {
                     if let Some(i) = self.add_mob(t as usize, x, y, z) {
                         self.mobs[i].yaw = yaw;
                     }
+                }
+            }
+            VAULT_USE => {
+                let (x, y, z) = (d.i(), d.i(), d.i());
+                let name = self.net.as_ref().unwrap().remotes.get(&rid).map(|r| r.name.clone()).unwrap_or_default();
+                if !self.open_vault(x, y, z, &name) {
+                    let n = self.net.as_ref().unwrap();
+                    n.send_to(conn, Out::new(TOAST).s("Este cofre já se abriu para você"));
+                    n.send_to(conn, Out::new(GIVE).i(crate::trial::KEY).i(1).s("Cofre"));
                 }
             }
             MOB_USE => {

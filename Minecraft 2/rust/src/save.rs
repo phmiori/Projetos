@@ -46,6 +46,9 @@ pub struct WorldInfo {
     pub persona: [usize; 4],
     /// amigos da LAN: estado salvo de cada um ("lan.<nome>")
     pub lan_players: HashMap<String, String>,
+    /// geradores de desafio descansando ("gerador.x,y,z") e cofres já abertos ("cofre.x,y,z")
+    pub spawners: Vec<(String, String)>,
+    pub vaults: Vec<(String, String)>,
 }
 
 /// Duração de um dia inteiro (dia e noite), em segundos: 48 minutos, como no Java.
@@ -131,6 +134,8 @@ pub fn read_world(dir: &Path) -> Option<WorldInfo> {
         lan_players: p.iter().filter_map(|(k, v)| k.strip_prefix("lan.").map(|k| (k.to_string(), v.clone()))).collect(),
         chests: p.iter().filter_map(|(k, v)| k.strip_prefix("bau.").map(|k| (k.to_string(), v.clone()))).collect(),
         furnaces: p.iter().filter_map(|(k, v)| k.strip_prefix("fornalha.").map(|k| (k.to_string(), v.clone()))).collect(),
+        spawners: p.iter().filter_map(|(k, v)| k.strip_prefix("gerador.").map(|k| (k.to_string(), v.clone()))).collect(),
+        vaults: p.iter().filter_map(|(k, v)| k.strip_prefix("cofre.").map(|k| (k.to_string(), v.clone()))).collect(),
         spawn: match (num("spawn.x"), num("spawn.y"), num("spawn.z")) {
             (Some(x), Some(y), Some(z)) => Some([x, y, z]),
             _ => None,

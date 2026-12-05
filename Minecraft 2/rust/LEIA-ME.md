@@ -326,8 +326,33 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   `VITRINE_SACOLA=1 ... --vitrine` (3 estantes: cheia, 3 livros, vazia; no quadro 60 abre a sacola e guarda 50
   pedregulhos, 14 das 30 tábuas e recusa o pincel; tire a foto depois do quadro 60 para ver a tela).
 - Texturas: `python rust/ferramentas/gerar-sacola-estante.py`.
-- A fase 4 está completa. A folha de ícones dos itens (6 fileiras de 32) está cheia até o 190: itens novos com
-  desenho próprio vão precisar de mais uma fileira.
+- A fase 4 está completa.
+
+**Fase 5, primeira parte: Salões de Cobre, gerador de desafio e cofre** (`src/trial.rs`):
+- Blocos: tufo 581, tufo polido 582, tijolos de tufo 583, tufo talhado 584 (itens 541–544, receitas 2x2 e 1x2),
+  gerador de desafio 585 (esperando), 586 (ativo, luz 10) e 587 (esgotado), cofre 588 (girável, luz 5); os itens 545
+  e 546 só servem no criativo. Item 540 Chave do desafio (ícone 191: a folha de 6 fileiras está cheia, a parte 2
+  precisa de mais uma fileira no `ui.rs`).
+- Tufo no mundo: `stone_kind`, bolsões (`noise3` > 0,74) entre a ardósia e y 56, só `climate`.
+- Estrutura (`Generator::hall`, só `climate`): 40% das regiões de 160 x 160 blocos, chão em `sea - 30`, salão
+  central 15 x 15 x 7, 2 a 4 salas laterais 11 x 11 x 5 a 22 blocos do centro, corredores 3 x 4, escadaria de
+  degraus de cobre cortado (encerados) saindo do fundo de uma sala até um chão seco (até 90 degraus; sem chão seco
+  não há salão). Cada pedaço desenha a sua parte (`build_halls`, depois das vilas), em 3 passadas: cascas, ar e o
+  que fica dentro (geradores, cofres, lâmpadas no chão em volta dos geradores, na faixa de cobre das paredes e no
+  teto, colunas, vasos). O cobre vem envelhecido e encerado (bit 0x80), então não muda com o tempo.
+- Gerador (`tick_trials`, só no anfitrião): a cada 0,5 s procura geradores a até 9 blocos de cada jogador da
+  sobrevivência (este e os amigos da LAN); acorda com `wave_size(n)` = 4 + 2 por jogador a mais (até 12) monstros
+  do tipo `spawner_mob` (pela posição), até 2–4 vivos de cada vez. Vencida a onda: uma chave por jogador que lutou
+  (`who`), bloco esgotado, descanso de 1200 s gravado em `gerador.x,y,z`. Sem ninguém a 20 blocos por 30 s, a onda
+  desiste. Gerador ativo ou esgotado sem estado (mundo fechado no meio) volta a esperar.
+- Cofre (`use_vault`/`open_vault`): com a chave na mão; abre uma vez por nome (`cofre.x,y,z` = nomes separados
+  por `;`) e joga `vault_loot` (3 a 5 sorteios) pela frente. O amigo manda VAULT_USE (38) e tira a chave; se o
+  anfitrião recusar, devolve com TOAST e GIVE.
+- Testes: `saloes_so_nos_mundos_novos_e_inteiros`, `gerador_e_cofre`. No jogo (semente 2024, salão em -109 58 387):
+  `TESTE_SALOES=1 ./mundo-de-blocos.exe --semente 2024 --so-ler --posicao -125.5 58.3 387.5 4.712 -0.05 --voando
+  --foto-e-sair 440` (sobrevivência; mostra o gerador no stderr a cada 40 quadros, derruba a onda a partir do
+  quadro 200 e no 420 abre o cofre mais perto duas vezes e como "Amigo").
+- Texturas: `python rust/ferramentas/gerar-saloes.py`.
 
 ## Próximos passos (na ordem sugerida)
 

@@ -397,6 +397,7 @@ impl Generator {
             self.build_ruin(&mut c, s, kind);
         }
         self.build_villages(&mut c);
+        self.build_halls(&mut c);
         c.prepare();
         c
     }
@@ -599,6 +600,10 @@ impl Generator {
             return DEEPSLATE;
         }
         let (fx, fy, fz) = (x as f64 / 13.0, y as f64 / 11.0, z as f64 / 13.0);
+        // tufo (Grande Atualização, fase 5): bolsões logo acima da ardósia
+        if self.climate && y < 56 && noise3(fx * 0.8, fy, fz * 0.8, self.sd(342)) > 0.74 {
+            return crate::trial::TUFF;
+        }
         for (k, rock) in [(325, GRANITE), (326, DIORITE), (327, ANDESITE)] {
             if noise3(fx, fy, fz, self.sd(k)) > 0.78 {
                 return rock;

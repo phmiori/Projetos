@@ -700,3 +700,18 @@
 # --- fase 4, parte 2: estante com nichos (livros nos bits 2..7 do byte de estado; ver src/bundle.rs) ---
 580|0|580|0|1|estante_nichos|Estante com nichos||0|0|0|0|0|0|0|539|1.5|2|-1
 @item|539|580
+# --- Grande Atualização, fase 5: Salões de Cobre (tufo, gerador de desafio nos 3 estados e cofre; ver src/trial.rs) ---
+581|0|581|0|0|tufo|Tufo||0|0|0|0|0|0|0|541|1.5|3|0
+582|0|582|0|0|tufo_polido|Tufo polido||0|0|0|0|0|0|0|542|1.5|3|0
+583|0|583|0|0|tijolos_tufo|Tijolos de tufo||0|0|0|0|0|0|0|543|1.5|3|0
+584|0|584|0|0|tufo_talhado|Tufo talhado||0|0|0|0|0|0|0|544|1.5|3|0
+585|1|585|0|0|gerador_desafio|Gerador de desafio||0|0|0|0|0|0|0|0|12.0|3|-1
+586|1|586|10|0|gerador_desafio_ativo|Gerador de desafio (ativo)||0|0|0|0|0|0|0|0|12.0|3|-1
+587|1|587|0|0|gerador_desafio_esgotado|Gerador de desafio (esgotado)||0|0|0|0|0|0|0|0|12.0|3|-1
+588|0|588|5|1|cofre|Cofre||0|0|0|0|0|0|0|0|12.0|3|-1
+@item|541|581
+@item|542|582
+@item|543|583
+@item|544|584
+@item|545|585
+@item|546|588

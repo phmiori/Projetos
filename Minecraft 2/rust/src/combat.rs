@@ -33,6 +33,8 @@ pub struct Extras {
     pub hopper_timer: f64,
     /// bloco que o pincel está limpando e quantas passadas já levou (fase 4)
     pub brush: ([i32; 3], u8),
+    /// geradores de desafio e cofres (fase 5)
+    pub trials: crate::trial::Trials,
 }
 
 /// Pontos para passar do nível n para o seguinte.

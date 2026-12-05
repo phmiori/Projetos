@@ -59,6 +59,7 @@ mod survival;
 mod textures;
 mod tool_model;
 mod tools;
+mod trial;
 mod ui;
 mod world;
 
@@ -807,6 +808,7 @@ impl Game {
             self.tick_growth(dt);
             self.tick_energy(dt);
             self.tick_hoppers(dt);
+            self.tick_trials(dt);
         }
         self.survival(dt);
         let (lp, rp, mp) = (self.l_pending, self.r_pending, self.m_pending);
@@ -936,7 +938,8 @@ impl Game {
         done.sort();
         let villages: Vec<(String, String)> = done.iter().enumerate().map(|(i, r)| (i.to_string(), format!("{};{}", r.0, r.1))).collect();
         let boats: Vec<(String, String)> = self.ex.boats.iter().enumerate().map(|(i, b)| (i.to_string(), b.save())).collect();
-        if let Err(e) = save::update_meta(&dir, &v, &[("vila.", villages), ("barco.", boats), ("bau.", chests), ("fornalha.", furnaces), ("criatura.", mob_lines), ("lobo.", wolf_lines), ("lan.", lan_lines)]) {
+        let (spawners, vaults) = self.save_trials();
+        if let Err(e) = save::update_meta(&dir, &v, &[("vila.", villages), ("barco.", boats), ("bau.", chests), ("fornalha.", furnaces), ("criatura.", mob_lines), ("lobo.", wolf_lines), ("lan.", lan_lines), ("gerador.", spawners), ("cofre.", vaults)]) {
             println!("não consegui gravar o meta.properties: {e}");
         }
     }
@@ -1365,6 +1368,7 @@ fn load_game(info: Option<save::WorldInfo>, seed_arg: Option<i32>, settings: sav
         game.ex.weather = weather::Weather::load(&w.weather);
         game.ex.villages_done = w.villages.iter().filter_map(|s| s.split_once(';').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))).collect();
         game.ex.boats = w.boats.iter().filter_map(|s| explore::Boat::load(s)).collect();
+        game.load_trials(&w.spawners, &w.vaults);
     }
     game
 }
@@ -1906,6 +1910,38 @@ fn main() {
                         game.mobs.push(m);
                         game.inv.s[0] = inventory::Stack::new(296, 12, 0);
                         game.open_trade(100_002);
+                    }
+                    if std::env::var("TESTE_SALOES").is_ok() {
+                        // Salões de Cobre: sobrevivência perto de um gerador; a partir do quadro 200 os monstros da
+                        // onda caem; no 420 a chave abre o cofre mais perto (e a segunda vez é recusada)
+                        if frame_no == 2 {
+                            game.creative = false;
+                        }
+                        let ids: Vec<i32> = game.ex.trials.map.values().flat_map(|t| t.ids.clone()).collect();
+                        if frame_no % 40 == 0 {
+                            for (p, t) in &game.ex.trials.map {
+                                eprintln!("quadro {frame_no}: gerador {p:?} bloco {} faltam {} vivos {} quem {:?} descanso {:.0}", game.get(p[0], p[1], p[2]), t.left, t.ids.len(), t.who, t.cd);
+                            }
+                            let keys = game.drops.iter().filter(|d| d.st.id == trial::KEY).count();
+                            eprintln!("quadro {frame_no}: chaves no chão {keys}, monstros {}", game.mobs.iter().filter(|m| m.hostile()).count());
+                        }
+                        if frame_no >= 200 && frame_no % 15 == 0 {
+                            for m in game.mobs.iter_mut().filter(|m| ids.contains(&m.id)) {
+                                m.health = 0.0;
+                            }
+                        }
+                        if frame_no == 420 {
+                            eprintln!("jogador em {:.1} {:.1} {:.1}, vida {:.1}", game.player.x, game.player.y, game.player.z, game.health);
+                            let (px, py, pz) = (game.player.x as i32, game.player.y as i32, game.player.z as i32);
+                            let spot = (-12..=12).flat_map(|x| (-12..=12).flat_map(move |z| (-3..=3).map(move |y| (px + x, py + y, pz + z)))).find(|&(x, y, z)| game.get(x, y, z) == trial::VAULT);
+                            if let Some((x, y, z)) = spot {
+                                let name = game.player_name.clone();
+                                let a = game.open_vault(x, y, z, &name);
+                                let b = game.open_vault(x, y, z, &name);
+                                let c = game.open_vault(x, y, z, "Amigo");
+                                eprintln!("cofre {x},{y},{z}: primeira {a}, segunda {b}, amigo {c}; itens no chão {}", game.drops.len());
+                            }
+                        }
                     }
                     if showcase && std::env::var("VITRINE_SACOLA").is_ok() && frame_no == 60 {
                         // abre a sacola da mão e guarda 50 pedregulhos, 30 tábuas (só cabem 14) e um pincel (não cabe)

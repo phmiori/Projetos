@@ -243,6 +243,10 @@ impl Game {
         if target == crate::bundle::SHELF && self.use_shelf(hx, hy, hz, h.prev, h.t) {
             return;
         }
+        // cofre dos Salões de Cobre: abre com a chave do desafio
+        if self.use_vault(target, hx, hy, hz) {
+            return;
+        }
         // sacola na mão: abre
         if self.use_bundle() {
             return;
