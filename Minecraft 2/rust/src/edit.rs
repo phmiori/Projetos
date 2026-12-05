@@ -54,6 +54,7 @@ impl Game {
         c.recompute_sky_column(lx, lz);
         self.modified.insert(k);
         self.net_block(x, y, z, b, rot);
+        self.energy_touch(x, y, z, old, b);
         // redesenha este pedaço e os vizinhos (a luz que vaza de lado e as faces da borda mudam)
         for dx in -1..=1 {
             for dz in -1..=1 {
@@ -232,6 +233,10 @@ impl Game {
         if target == block::BELL {
             self.sfx("coletar", [hx as f64 + 0.5, hy as f64 + 0.5, hz as f64 + 0.5], 1.0);
             self.notice("Blém! Blém!".into());
+            return;
+        }
+        // energia: alavanca e botão
+        if self.use_energy(target, hx, hy, hz) {
             return;
         }
         // cobre: machado raspa, cera encera, lâmpada liga e desliga

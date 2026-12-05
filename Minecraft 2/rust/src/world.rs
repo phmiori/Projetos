@@ -589,6 +589,10 @@ impl Generator {
             return EMERALD_ORE;
         }
         if y < 30 || (y < 36 && hash3(x, y, z, self.sd(324)) < (36 - y) as f64 / 6.0) {
+            // energia (Grande Atualização, fase 3): veios pequenos na ardósia, só nos mundos novos
+            if self.climate && y < 26 && hash3(x >> 1, y >> 1, z >> 1, self.sd(340)) < 0.006 && hash3(x, y, z, self.sd(341)) < 0.6 {
+                return crate::energy::ORE;
+            }
             return DEEPSLATE;
         }
         let (fx, fy, fz) = (x as f64 / 13.0, y as f64 / 11.0, z as f64 / 13.0);
@@ -1216,6 +1220,17 @@ mod tests {
                 assert!(block::table().slots[i.texture as usize] != u16::MAX, "bloco {b} sem textura no atlas");
             }
         }
+    }
+
+    #[test]
+    fn minerio_de_energia_so_nos_mundos_novos() {
+        let count = |climate: bool| {
+            let g = Generator { seed: 2024, biome_scale: 2.0, lift: DEEP, modern: true, climate };
+            (0..4).flat_map(|cx| (0..4).map(move |cz| (cx, cz))).map(|(cx, cz)| g.generate(cx, cz).blocks.iter().filter(|&&b| b == crate::energy::ORE).count()).sum::<usize>()
+        };
+        let (new, old) = (count(true), count(false));
+        println!("minério de energia em 16 pedaços: {new}");
+        assert!(new > 10 && old == 0);
     }
 
     #[test]

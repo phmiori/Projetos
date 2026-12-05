@@ -257,6 +257,24 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   estágios no zoológico com `ZOO_TIPOS="33 33o1 33o2 33o3"`.
 - A fase 2 está completa.
 
+**Fase 3, primeira parte: energia** (`src/energy.rs`):
+- Blocos 549 a 559: minério de energia (só nos mundos novos, veios na ardósia abaixo de y 26, solta 4–5 pós), pó
+  apagado/aceso, alavanca, botão, placa de pressão e tocha de energia (ligada/apagada). Itens 510 a 515. São modelos
+  de caixas coloridas (`block_model`: amostras novas de energia e pedra; o pó desenha os braços pelos vizinhos em
+  `energy::dust_links`); as texturas de `ferramentas/gerar-energia.py` são o minério e os ícones.
+- **Sinal do pó no byte de estado** (0–15). Qualquer `set` com energia por perto põe a posição numa fila
+  (`energy_touch`); `tick_energy` atende até 48 por quadro: acha os pedaços de pó ligados (até 1024), semeia 15 no
+  pó encostado em fonte ligada ou em bloco carregado forte, espalha perdendo 1 por bloco e avisa os consumidores.
+- Carga: fonte apoiada num bloco (e tocha embaixo) carrega **forte** (alimenta pó e consumidores); pó aceso em cima
+  carrega **fraco** (só consumidores). A tocha apaga com o bloco de apoio carregado (atraso 0,1 s).
+- Consumidores: lâmpada de cobre troca a cada pulso e porta abre/fecha só na mudança (bit 0x40 do estado = "estava
+  com sinal"; a cera continua no 0x80); dinamite acende. Botão solta em 1 s, placa 0,5 s depois que saem de cima
+  (jogador do anfitrião e criaturas). Só o anfitrião calcula.
+- Teste no jogo: `VITRINE_ENERGIA=1 ... --vitrine --foto-e-sair 280` liga e desliga a alavanca e escreve no console
+  o sinal de cada pó, a lâmpada, a porta e a tocha. Testes: `pecas_de_energia_na_tabela`,
+  `minerio_de_energia_so_nos_mundos_novos`.
+- Falta da fase 3: funil e bancada automática.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

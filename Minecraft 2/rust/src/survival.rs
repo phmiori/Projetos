@@ -239,6 +239,12 @@ impl Game {
                 self.drop_at_block(upper as i32, x, y, z);
             }
         }
+        if b == crate::energy::ORE {
+            // o minério de energia solta 4 ou 5 pós
+            for _ in 0..3 + (self.rng.next() < 0.5) as i32 {
+                self.drop_at_block(crate::energy::DUST_ITEM, x, y, z);
+            }
+        }
         if b == block::LEAVES && self.rng.next() < 0.08 {
             self.drop_at_block(items::APPLE, x, y, z);
         }

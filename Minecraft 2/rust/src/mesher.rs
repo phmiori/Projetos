@@ -281,6 +281,9 @@ pub fn build(reg: &Region) -> Mesh {
                     let attach = crate::block_model::crystal_attach(|dx, dy, dz| block::opaque_cube(reg.at(x + dx, y + dy, z + dz)));
                     let n = center.rot.get(&(idx(lx, y, lz) as u16)).copied().unwrap_or(0);
                     Some(crate::block_model::crystal(b, x, y, z, attach, n + 1))
+                } else if crate::energy::is_dust(b) {
+                    let level = center.rot.get(&(idx(lx, y, lz) as u16)).copied().unwrap_or(0);
+                    Some(crate::block_model::dust(if b == crate::energy::DUST_ON { level.max(1) } else { 0 }, crate::energy::dust_links(|dx, dy, dz| reg.at(x + dx, y + dy, z + dz))))
                 } else {
                     crate::block_model::parts(b, x, y, z)
                 };

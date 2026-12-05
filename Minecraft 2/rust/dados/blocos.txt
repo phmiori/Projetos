@@ -647,3 +647,21 @@
 # --- fase 2, parte 2: baú de cobre (o Golem de Cobre tira dele) ---
 548|0|548|0|1|bau_cobre|Baú de cobre||0|0|0|0|0|0|0|509|2.0|2|-1
 @item|509|548
+# --- Grande Atualização, fase 3: energia (o sinal do pó fica no byte de estado; ver src/energy.rs) ---
+549|0|549|0|0|minerio_energia|Minério de energia||0|0|0|0|0|0|0|510|3.5|3|1
+550|2|550|0|0|po_energia|Pó de energia||0|0|0|0|0|1|0|510|0.0|0|-1
+551|2|550|0|0|po_energia|Pó de energia (aceso)||0|0|0|0|0|1|0|510|0.0|0|-1
+552|2|552|0|0|alavanca|Alavanca||0|0|0|0|0|1|0|511|0.4|0|-1
+553|2|552|0|0|alavanca|Alavanca (ligada)||0|0|0|0|0|1|0|511|0.4|0|-1
+554|2|554|0|0|botao_energia|Botão||0|0|0|0|0|1|0|512|0.4|0|-1
+555|2|554|0|0|botao_energia|Botão (apertado)||0|0|0|0|0|1|0|512|0.4|0|-1
+556|2|556|0|0|placa_pressao|Placa de pressão||0|0|0|0|0|1|0|513|0.4|3|-1
+557|2|556|0|0|placa_pressao|Placa de pressão (pisada)||0|0|0|0|0|1|0|513|0.4|3|-1
+558|2|558|7|0|tocha_energia|Tocha de energia||0|0|0|0|0|1|0|514|0.05|0|-1
+559|2|558|0|0|tocha_energia|Tocha de energia (apagada)||0|0|0|0|0|1|0|514|0.05|0|-1
+@item|510|550
+@item|511|552
+@item|512|554
+@item|513|556
+@item|514|558
+@item|515|549

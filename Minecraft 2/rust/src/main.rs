@@ -29,6 +29,7 @@ mod weather;
 mod containers;
 mod copper;
 mod edit;
+mod energy;
 mod fluid;
 mod inventory;
 mod item_model;
@@ -68,6 +69,9 @@ use glutin_winit::{DisplayBuilder, GlWindow};
 use physics::{Input, Player};
 use raw_window_handle::HasRawWindowHandle;
 use save::DAY_LENGTH;
+
+/// Teste da vitrine de energia: onde ela foi montada (o jogador pode subir um pouco depois).
+static VITRINE_AT: std::sync::OnceLock<[i32; 3]> = std::sync::OnceLock::new();
 use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU32;
 use std::path::PathBuf;
@@ -798,6 +802,7 @@ impl Game {
         self.tick_primed(dt);
         if !self.is_client() {
             self.tick_growth(dt);
+            self.tick_energy(dt);
         }
         self.survival(dt);
         let (lp, rp, mp) = (self.l_pending, self.r_pending, self.m_pending);
@@ -1898,6 +1903,18 @@ fn main() {
                         game.inv.s[0] = inventory::Stack::new(296, 12, 0);
                         game.open_trade(100_002);
                     }
+                    if showcase && std::env::var("VITRINE_ENERGIA").is_ok() && [60, 90, 150, 200, 260].contains(&frame_no) {
+                        let [px, py, pz] = *VITRINE_AT.get().unwrap_or(&[0, 0, 0]);
+                        let lever = [px - 6, py, pz + 3];
+                        if frame_no == 90 || frame_no == 200 {
+                            let b = game.get(lever[0], lever[1], lever[2]);
+                            game.use_energy(b, lever[0], lever[1], lever[2]);
+                        } else {
+                            let lvl: Vec<u8> = (-5..=3).map(|x| if game.get(px + x, py, pz + 3) == energy::DUST_ON { game.rotation_at(px + x, py, pz + 3) } else { 0 }).collect();
+                            let door = block::info(game.get(px - 2, py, pz + 6)).flag;
+                            eprintln!("energia quadro {frame_no}: alavanca {} pó {lvl:?} lâmpada {} porta aberta {door} tocha {}", game.get(lever[0], lever[1], lever[2]), game.get(px + 4, py, pz + 3), game.get(px + 1, py + 1, pz + 2));
+                        }
+                    }
                     if showcase && frame_no % 120 == 0 && std::env::var("VITRINE_GOLEM").is_ok() {
                         let (px, py, pz) = (game.player.x.floor() as i32, game.player.y.floor() as i32, game.player.z.floor() as i32);
                         let _ = (px, py, pz);
@@ -1929,6 +1946,21 @@ fn main() {
                             let x = px - 5 + i as i32 * 1;
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
+                        }
+                        if std::env::var("VITRINE_ENERGIA").is_ok() {
+                            // alavanca -> 9 pós -> lâmpada de cobre; ramo até uma porta de cobre; tocha num bloco ao lado do pó
+                            let _ = VITRINE_AT.set([px, y0 + 1, pz]);
+                            game.set(px - 6, y0 + 1, pz + 3, energy::LEVER, 0);
+                            for x in -5..=3 {
+                                game.set(px + x, y0 + 1, pz + 3, energy::DUST, 0);
+                            }
+                            game.set(px + 4, y0 + 1, pz + 3, copper::LAMP[0], 0);
+                            game.set(px - 2, y0 + 1, pz + 4, energy::DUST, 0);
+                            game.set(px - 2, y0 + 1, pz + 5, energy::DUST, 0);
+                            game.set(px - 2, y0 + 1, pz + 6, block::variant(block::K_DOOR, copper::DOOR_MAT, 2, 0, 0), 0);
+                            game.set(px - 2, y0 + 2, pz + 6, block::variant(block::K_DOOR, copper::DOOR_MAT, 2, 0, 1), 0);
+                            game.set(px + 1, y0 + 1, pz + 2, block::STONE, 0);
+                            game.set(px + 1, y0 + 2, pz + 2, energy::TORCH_ON, 0);
                         }
                         if std::env::var("VITRINE_GOLEM").is_ok() {
                             // Golem de Cobre: baú de cobre com pedregulho e lingotes; o baú comum só tem pedregulho

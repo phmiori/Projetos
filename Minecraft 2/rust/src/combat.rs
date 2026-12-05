@@ -28,6 +28,8 @@ pub struct Extras {
     pub riding: Option<usize>,
     pub fishing: Option<Fishing>,
     pub weather: Weather,
+    /// fila e estado da energia (fase 3)
+    pub energy: crate::energy::Energy,
 }
 
 /// Pontos para passar do nível n para o seguinte.

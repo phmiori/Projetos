@@ -55,9 +55,14 @@ const SAPPHIRE: u8 = 35;
 const SAPPHIRE_LIGHT: u8 = 36;
 const AMETHYST: u8 = 37;
 const AMETHYST_LIGHT: u8 = 38;
+const ENERGY_DARK: u8 = 39;
+const ENERGY_ON: u8 = 40;
+const ENERGY_MID: u8 = 41;
+const STONE_G: u8 = 42;
+const STONE_DARK: u8 = 43;
 
 /// Cor base de cada amostra e se tem veios de madeira.
-const SWATCHES: [([u8; 3], bool); 39] = [
+const SWATCHES: [([u8; 3], bool); 44] = [
     ([122, 86, 50], true),    // cabo da tocha
     ([255, 196, 72], false),  // brasa
     ([255, 244, 176], false), // ponta da chama
@@ -97,6 +102,11 @@ const SWATCHES: [([u8; 3], bool); 39] = [
     ([126, 170, 255], false), // safira clara
     ([132, 64, 196], false),  // ametista
     ([214, 160, 255], false), // ametista clara
+    ([72, 26, 92], false),    // pó de energia apagado
+    ([206, 120, 255], false), // energia forte
+    ([150, 70, 214], false),  // energia fraca
+    ([138, 138, 134], false), // pedra
+    ([98, 98, 96], false),    // pedra escura
 ];
 
 pub const SWATCH_COUNT: usize = SWATCHES.len();
@@ -194,6 +204,7 @@ pub fn parts(b: Block, x: i32, y: i32, z: i32) -> Option<Vec<MBox>> {
     let mut v = Vec::with_capacity(32);
     let rnd = |k: u32| hash(x, y, z, k);
     match b {
+        _ if (crate::energy::LEVER..=crate::energy::TORCH_OFF).contains(&b) => crate::energy::model(b, &mut v),
         TORCH => {
             v.push(bx([7, 0, 7], [9, 9, 9], STICK));
             v.push(MBox { glow: true, ..bx([7, 9, 7], [9, 11, 9], EMBER) });
@@ -459,4 +470,25 @@ mod tests {
             }
         }
     }
+}
+
+/// Peças de energia (crate::energy): caixas com as amostras deste arquivo.
+pub fn energy_box(lo: [i32; 3], hi: [i32; 3], kind: u8, glow: bool, lean: [i32; 2]) -> MBox {
+    let sw = [ENERGY_DARK, ENERGY_ON, ENERGY_MID, STONE_G, STONE_DARK, STICK][kind as usize];
+    MBox { lo, hi, sw, glow, lean }
+}
+
+/// Pó de energia: miolo e braços para os vizinhos ligados (+z, -x, -z, +x); sem vizinho, só um ponto.
+pub fn dust(level: u8, conn: [bool; 4]) -> Vec<MBox> {
+    let (kind, glow) = if level == 0 { (0, false) } else if level >= 8 { (1, true) } else { (2, true) };
+    let mut v = vec![energy_box([6, 0, 6], [10, 1, 10], kind, glow, [0, 0])];
+    let n = conn.iter().filter(|c| **c).count();
+    for f in 0..4u8 {
+        // um vizinho só: a linha segue reta para o outro lado também
+        let on = conn[f as usize] || (n == 1 && conn[((f + 2) % 4) as usize]);
+        if on {
+            v.push(turn(energy_box([7, 0, 10], [9, 1, 16], kind, glow, [0, 0]), f));
+        }
+    }
+    v
 }
