@@ -577,7 +577,7 @@ fn parts(id: i32, name: &str, a: C3, b: C3) -> Option<Vec<Part>> {
             v.push(cbox([0.0, 0.21, 0.09], [0.025, 0.02, 0.006], [0.45, 0.33, 0.12]));
         }
         // ovos de criatura: ovo com pintas
-        265..=295 | 459 | 460 => {
+        265..=295 | 459 | 460 | 599..=603 => {
             let prof = |t: f32| round(t) * (1.0 - 0.17 * t);
             blob(&mut v, [0.0, 0.0, 0.0], [0.21, 0.3, 0.21], 10, a, &prof);
             spots(&mut v, [0.0; 3], [0.21, 0.3, 0.21], 9, 0.038, b, id as u32, &prof);

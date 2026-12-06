@@ -303,6 +303,8 @@ struct Game {
     at_table: bool,
     palette: Vec<i32>,
     palette_scroll: usize,
+    /// aba aberta no inventário criativo (`items::creative_tabs`)
+    palette_tab: usize,
     /// livro de receitas
     book: book::Book,
     mouse: (f32, f32),
@@ -468,8 +470,9 @@ impl Game {
             craft: [Stack::default(); 9],
             at_table: false,
             ex: combat::Extras::default(),
-            palette: items::palette(),
+            palette: items::creative_tabs()[0].items.clone(),
             palette_scroll: 0,
+            palette_tab: 0,
             book: book::Book::default(),
             mouse: (0.0, 0.0),
             controls_open: false,
@@ -1604,6 +1607,10 @@ fn main() {
             game.controls_open = true;
         }
         Some("morte") => game.screen = Screen::Dead,
+        Some(t) if t.starts_with("aba") => {
+            game.screen = Screen::Inventory;
+            game.set_palette_tab(t.trim_start_matches("aba").parse().unwrap_or(0));
+        }
         Some(t) if t.starts_with("paleta") => {
             game.screen = Screen::Inventory;
             game.palette_scroll = t.trim_start_matches("paleta").parse().unwrap_or(0);

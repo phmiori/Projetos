@@ -195,3 +195,9 @@
 549|Núcleo pesado|64|0|-1|-1|1.0|0|-1|0|194
 550|Martelo de Queda|1|500|-1|-1|1.0|0|-1|0|195
 559|Arreio|1|0|-1|-1|1.0|0|-1|0|196
+# --- ovos das criaturas da Grande Atualização que faltavam (golem de cobre, redemoinho, esqueleto do brejo, Guardião Cego e baleia-nuvem) ---
+599|Ovo de golem de cobre|64|0|-1|-1|1.0|0|-1|0|197
+600|Ovo de redemoinho|64|0|-1|-1|1.0|0|-1|0|198
+601|Ovo de esqueleto do brejo|64|0|-1|-1|1.0|0|-1|0|199
+602|Ovo de Guardião Cego|64|0|-1|-1|1.0|0|-1|0|200
+603|Ovo de baleia-nuvem|64|0|-1|-1|1.0|0|-1|0|201

@@ -338,6 +338,84 @@ pub fn palette() -> Vec<i32> {
     l
 }
 
+/// Uma aba do inventário criativo: o nome, o item que aparece nela e o que ela tem.
+pub struct Tab {
+    pub name: &'static str,
+    pub icon: i32,
+    pub items: Vec<i32>,
+}
+
+/// Blocos do mundo como ele nasce: terra, pedras, minérios, troncos, folhas, gelo, água...
+const NATURAL: &[i32] = &[
+    1, 2, 3, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 22, 23, 24, 28, 29, 34, 166, 400, 401, 402, 413, 414, 415, 416,
+    417, 418, 419, 420, 423, 424, 437, 438, 439, 440, 441, 443, 444, 445, 453, 515, 534, 535, 541, 553, 558,
+];
+/// Blocos que fazem alguma coisa (bancada, baú, cama, vasos, cofre...).
+const USEFUL: &[i32] = &[19, 20, 21, 161, 162, 165, 427, 432, 456, 509, 528, 529, 530, 531, 532, 533, 539, 545, 546, 555, 560];
+/// Energia e máquinas: pó, alavanca, botão, placa, tocha de energia, lâmpadas, funil, lançadores, sensor.
+const POWER: &[i32] = &[510, 511, 512, 513, 514, 488, 489, 490, 491, 516, 517, 551, 552, 554];
+/// Itens que se usam na mão (além das ferramentas com tipo): arco, flechas, escudo, balde, barco, pincel...
+const GEAR: &[i32] = &[250, 251, 264, 308, 309, 310, 311, 312, 313, 314, 518, 536, 547, 550, 559];
+const SEED_ITEMS: &[i32] = &[237, 301];
+
+/// Em que aba do criativo fica cada item (a posição em `creative_tabs`).
+fn tab_of(id: i32) -> usize {
+    let b = block::block_of_item(id);
+    if b != block::AIR && info(id).is_none() {
+        return if NATURAL.contains(&id) {
+            0
+        } else if USEFUL.contains(&id) {
+            3
+        } else if POWER.contains(&id) {
+            4
+        } else if block::info(b).shape == 2 {
+            2
+        } else {
+            1
+        };
+    }
+    let i = info(id);
+    if crate::mobs::egg_type(id).is_some() {
+        8
+    } else if id == 458 || i.map_or(false, |i| i.armor_piece >= 0) {
+        6
+    } else if i.map_or(false, |i| i.tool_kind >= 0) || GEAR.contains(&id) {
+        5
+    } else if i.map_or(false, |i| i.food > 0) {
+        7
+    } else if SEED_ITEMS.contains(&id) {
+        2
+    } else {
+        9
+    }
+}
+
+/// As abas do inventário criativo, cada item da paleta em uma só (na ordem da paleta).
+pub fn creative_tabs() -> &'static [Tab] {
+    static TABS: OnceLock<Vec<Tab>> = OnceLock::new();
+    TABS.get_or_init(|| {
+        let mut tabs: Vec<Tab> = [
+            ("Natureza", 1),
+            ("Construção", 9),
+            ("Plantas", 26),
+            ("Utilidades", 165),
+            ("Energia e máquinas", 511),
+            ("Ferramentas e armas", 219),
+            ("Armaduras", 257),
+            ("Comida", 205),
+            ("Ovos de criaturas", 265),
+            ("Materiais", 204),
+        ]
+        .into_iter()
+        .map(|(name, icon)| Tab { name, icon, items: Vec::new() })
+        .collect();
+        for id in palette() {
+            tabs[tab_of(id)].items.push(id);
+        }
+        tabs
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -357,6 +435,20 @@ mod tests {
         for (from, (to, _)) in &tables().furnace {
             assert!(exists(*from) && (*to == 0 || exists(*to)), "fornalha: {from} -> {to}");
         }
+    }
+
+    #[test]
+    fn criativo_tem_abas_com_tudo() {
+        let tabs = creative_tabs();
+        let all: Vec<i32> = tabs.iter().flat_map(|t| t.items.iter().cloned()).collect();
+        assert_eq!(all.len(), palette().len(), "cada item em uma só aba");
+        for t in tabs {
+            assert!(!t.items.is_empty(), "aba {} vazia", t.name);
+            assert!(t.items.contains(&t.icon), "o ícone da aba {} não está nela", t.name);
+        }
+        let tab = |id: i32| tabs.iter().position(|t| t.items.contains(&id)).unwrap();
+        assert_eq!((tab(3), tab(42), tab(26), tab(165), tab(511)), (0, 1, 2, 3, 4));
+        assert_eq!((tab(219), tab(264), tab(257), tab(458), tab(205), tab(603), tab(204)), (5, 5, 6, 6, 7, 8, 9));
     }
 
     #[test]

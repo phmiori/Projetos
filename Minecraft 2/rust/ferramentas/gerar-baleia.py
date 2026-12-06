@@ -106,6 +106,11 @@ def egg(name, base, spot, seed):
 
 egg("ovo_de_tatu", (176, 112, 96), (236, 176, 156), 31)
 egg("ovo_de_vigia_de_casca", (70, 66, 62), (244, 132, 36), 32)
+egg("ovo_de_golem_de_cobre", (190, 104, 60), (96, 172, 150), 33)
+egg("ovo_de_redemoinho", (176, 200, 236), (246, 250, 255), 34)
+egg("ovo_de_esqueleto_do_brejo", (150, 160, 124), (74, 96, 52), 35)
+egg("ovo_de_guardiao_cego", (24, 46, 58), (70, 226, 236), 36)
+egg("ovo_de_baleia_nuvem", (236, 238, 246), (140, 182, 232), 37)
 
 
 # ---------------------------------------------------------------- canto da baleia

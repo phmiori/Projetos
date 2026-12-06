@@ -494,6 +494,13 @@ a geração no meio criaria emendas entre os pedaços já gerados e os novos).
   tons com luz e sombra em degraus e quase nenhum chuvisco. As cores vêm de `textures/originais-16px`; os blocos com
   desenho (baú, porta, fornalha, plantas...) são ampliados com bordas suaves. Rode
   `python rust/ferramentas/estilizar-texturas.py` (ou com os nomes de algumas texturas) na pasta do jogo.
+- Inventário criativo em abas (`items::creative_tabs`, `screens.rs` `tab_rects`/`set_palette_tab`): Natureza,
+  Construção, Plantas, Utilidades, Energia e máquinas, Ferramentas e armas, Armaduras, Comida, Ovos de criaturas e
+  Materiais. Blocos: listas `NATURAL`, `USEFUL`, `POWER` em `items.rs`; o resto com forma de planta vai para Plantas
+  e o resto para Construção. Itens: pelo tipo (ovo, armadura, ferramenta/`GEAR`, comida). Teste
+  `criativo_tem_abas_com_tudo` (cada item em uma só aba); foto: `--tela abaN`.
+- Ovos de todas as criaturas: 265–295 (antigas), 459–460 (vigia e tatu) e 599–603 (golem de cobre, redemoinho,
+  esqueleto do brejo, Guardião Cego e baleia-nuvem); `mobs::egg_type`. Ícones no `gerar-baleia.py` (`egg`).
 - `ferramentas/estilo_desenhado.py`: as mesmas funções do estilo desenhado (`stone`, `bricks`, `cells_stone`,
   `slab`, `tiles`, `columns`, `cracked`, `sculk`...) para os `gerar-*.py` da Grande Atualização. Tufo, ardósia,
   basalto, lodo-eco, sensor, gritador, filhote seco, areia e cascalho antigos e os lançadores já saem nesse estilo

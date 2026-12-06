@@ -10,6 +10,8 @@ use crate::{Game, Screen};
 
 const PAL_COLS: usize = 9;
 const PAL_ROWS: usize = 6;
+/// Altura da fileira das abas do criativo (em px na escala 1).
+const TAB_ROW: f32 = 48.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum SlotRef {
@@ -344,7 +346,7 @@ impl Game {
         let top_h = if self.open.is_some() {
             3.0 * pitch + 30.0 * k
         } else if self.creative && !self.at_table {
-            PAL_ROWS as f32 * pitch + 30.0 * k
+            PAL_ROWS as f32 * pitch + TAB_ROW * k + 30.0 * k
         } else {
             (self.craft_size().max(4)) as f32 * pitch + 30.0 * k
         };
@@ -379,6 +381,7 @@ impl Game {
                 }
             }
         } else if self.creative && !self.at_table {
+            y += TAB_ROW * k;
             for r in 0..PAL_ROWS {
                 for c in 0..PAL_COLS {
                     slots.push((SlotRef::Palette(r * PAL_COLS + c), x0 + c as f32 * pitch, y + r as f32 * pitch));
@@ -403,6 +406,9 @@ impl Game {
             }
             slots.push((SlotRef::Result, gx + (n as f32 + 1.6) * pitch, y + (n as f32 - 1.0) / 2.0 * pitch));
         }
+        if self.creative && !self.at_table && self.open.is_none() {
+            y -= TAB_ROW * k;
+        }
         y += top_h;
         for r in 0..3 {
             for c in 0..9 {
@@ -419,6 +425,32 @@ impl Game {
     pub fn slot_at(&self, w: f32, h: f32, mx: f32, my: f32) -> Option<SlotRef> {
         let (_, slots, s) = self.inv_layout(w, h);
         slots.into_iter().find(|&(_, x, y)| mx >= x && mx < x + s && my >= y && my < y + s).map(|(r, _, _)| r)
+    }
+
+    /// As abas do criativo (em cima da paleta): o retângulo de cada uma.
+    pub fn tab_rects(&self, w: f32, h: f32) -> Vec<[f32; 4]> {
+        if !self.creative || self.open.is_some() || self.at_table {
+            return Vec::new();
+        }
+        let k = Self::ui_scale(h as u32);
+        let (_, slots, _) = self.inv_layout(w, h);
+        let Some(&(_, x0, y0)) = slots.iter().find(|(r, _, _)| *r == SlotRef::Palette(0)) else { return Vec::new() };
+        let tabs = items::creative_tabs().len();
+        let grid_w = PAL_COLS as f32 * 48.0 * k - 4.0 * k;
+        let tw = (grid_w + 4.0 * k) / tabs as f32;
+        (0..tabs).map(|i| [x0 + i as f32 * tw, y0 - TAB_ROW * k, tw - 4.0 * k, (TAB_ROW - 8.0) * k]).collect()
+    }
+
+    /// Abre uma aba do criativo (volta a paleta para o começo).
+    pub fn set_palette_tab(&mut self, i: usize) {
+        let tabs = items::creative_tabs();
+        self.palette_tab = i.min(tabs.len() - 1);
+        self.palette = tabs[self.palette_tab].items.clone();
+        self.palette_scroll = 0;
+    }
+
+    fn tab_at(&self, w: f32, h: f32, mx: f32, my: f32) -> Option<usize> {
+        self.tab_rects(w, h).iter().position(|r| mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3])
     }
 
     fn palette_item(&self, i: usize) -> i32 {
@@ -539,6 +571,13 @@ impl Game {
                 }
                 return;
             }
+        }
+        if let Some(t) = self.tab_at(w, h, mx, my) {
+            if t != self.palette_tab {
+                crate::sound::play("clique", 0.4);
+                self.set_palette_tab(t);
+            }
+            return;
         }
         let Some(r) = self.slot_at(w, h, mx, my) else {
             // fora dos espaços: fora do painel, joga fora o que está no cursor
@@ -750,7 +789,7 @@ impl Game {
             },
             Some(Open::Furnace(_)) => "Fornalha",
             None if self.at_table => "Bancada",
-            None if self.creative => "Criativo",
+            None if self.creative => items::creative_tabs()[self.palette_tab].name,
             None => "Inventário",
         };
         let grid_w = 9.0 * 48.0 * k - 4.0 * k;
@@ -759,6 +798,18 @@ impl Game {
         if palette {
             let rows = self.palette.len().div_ceil(PAL_COLS);
             ui.shadow(11.0 * k, p[0] + p[2] - 106.0 * k, p[1] + 30.0 * k, &format!("rodinha: {}/{}", self.palette_scroll + 1, rows.saturating_sub(PAL_ROWS) + 1), rgba(170, 158, 140, 230));
+        }
+        // abas do criativo: o item de cada tipo; a aberta fica mais clara e com moldura dourada
+        let tab_hover = self.tab_at(w, h, self.mouse.0, self.mouse.1);
+        for (i, r) in self.tab_rects(w, h).into_iter().enumerate() {
+            let on = i == self.palette_tab;
+            ui.rect(r[0], r[1], r[2], r[3], if on { rgba(120, 112, 104, 245) } else if tab_hover == Some(i) { rgba(84, 76, 70, 240) } else { rgba(48, 45, 48, 235) });
+            bevel(ui, r[0], r[1], r[2], r[3], !on, k);
+            if on {
+                ui.frame(r[0] - k, r[1] - k, r[2] + 2.0 * k, r[3] + 2.0 * k, 2.0 * k, rgba(232, 190, 90, 255));
+            }
+            let s2 = (r[3] - 6.0 * k).min(r[2] - 6.0 * k);
+            ui.item(Stack::new(items::creative_tabs()[i].icon, 1, 0), r[0] + (r[2] - s2) / 2.0, r[1] + (r[3] - s2) / 2.0, s2, k);
         }
         let hover = self.slot_at(w, h, self.mouse.0, self.mouse.1);
         let recipe = if palette || self.open.is_some() { None } else { self.craft_result() };
@@ -861,6 +912,15 @@ impl Game {
                 ui.frame(tx, ty - 16.0 * k, tw, 22.0 * k, k, rgba(90, 40, 160, 255));
                 ui.shadow(13.0 * k, tx + 7.0 * k, ty, &t, rgba(255, 255, 255, 255));
             }
+        }
+        // nome da aba embaixo do mouse
+        if let (Some(i), true) = (tab_hover, self.cursor.empty()) {
+            let t = items::creative_tabs()[i].name;
+            let tw = ui.text_width(13.0 * k, t) + 14.0 * k;
+            let (tx, ty) = (self.mouse.0 + 14.0 * k, self.mouse.1 - 6.0 * k);
+            ui.rect(tx, ty - 16.0 * k, tw, 22.0 * k, rgba(16, 10, 24, 235));
+            ui.frame(tx, ty - 16.0 * k, tw, 22.0 * k, k, rgba(90, 40, 160, 255));
+            ui.shadow(13.0 * k, tx + 7.0 * k, ty, t, rgba(255, 255, 255, 255));
         }
         // o item preso no mouse
         if !self.cursor.empty() {

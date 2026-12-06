@@ -14,6 +14,21 @@ use crate::{Game, Loaded};
 pub const SPAWN_EGG: i32 = 265;
 /// Ovos das criaturas da Grande Atualização (os de 265 a 295 já estavam todos usados)
 const NEW_EGGS: i32 = 459;
+/// Ovos das criaturas que vieram depois do tatu (golem de cobre até a baleia-nuvem): 599 em diante
+const LATER_EGGS: i32 = 599;
+
+/// O ovo de cada criatura (o contrário de `egg_type`).
+#[cfg(test)]
+pub fn egg_of(t: usize) -> i32 {
+    let t = t as i32;
+    if t < mob::VIGIA as i32 {
+        SPAWN_EGG + t
+    } else if t < mob::COPPER_GOLEM as i32 {
+        NEW_EGGS + t - mob::VIGIA as i32
+    } else {
+        LATER_EGGS + t - mob::COPPER_GOLEM as i32
+    }
+}
 
 /// A criatura que sai de um ovo.
 pub fn egg_type(item: i32) -> Option<usize> {
@@ -22,6 +37,8 @@ pub fn egg_type(item: i32) -> Option<usize> {
         Some((item - SPAWN_EGG) as usize)
     } else if (NEW_EGGS..NEW_EGGS + mob::COPPER_GOLEM as i32 - old).contains(&item) {
         Some((item - NEW_EGGS + old) as usize)
+    } else if (LATER_EGGS..LATER_EGGS + (mob::TYPES - mob::COPPER_GOLEM) as i32).contains(&item) {
+        Some((item - LATER_EGGS) as usize + mob::COPPER_GOLEM)
     } else {
         None
     }
@@ -1700,6 +1717,13 @@ mod tests {
         assert_eq!(egg_type(295), Some(mob::ENDERMAN));
         assert_eq!(egg_type(459), Some(mob::VIGIA));
         assert_eq!(egg_type(460), Some(mob::ARMADILLO));
+        assert_eq!(egg_type(599), Some(mob::COPPER_GOLEM));
+        assert_eq!(egg_type(603), Some(mob::WHALE));
+        assert_eq!(egg_type(604), None);
+        for t in 0..mob::TYPES {
+            assert_eq!(egg_type(egg_of(t)), Some(t), "ovo da criatura {t}");
+            assert!(crate::items::exists(egg_of(t)), "o ovo da criatura {t} não existe");
+        }
         for i in [264, 296, 297, 440, 458, 461] {
             assert_eq!(egg_type(i), None, "item {i}");
         }
