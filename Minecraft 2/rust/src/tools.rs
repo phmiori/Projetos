@@ -290,6 +290,9 @@ impl Game {
                 if b == crate::energy::BUTTON_ON || b == crate::energy::PLATE_ON {
                     self.energy_random_tick(b, x, y, z);
                 }
+                if b == crate::abyss::SENSOR_ON {
+                    self.abyss_random_tick(b, x, y, z);
+                }
             }
         }
     }

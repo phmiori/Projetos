@@ -47,3 +47,5 @@ flecha_madeira.wav flecha prendendo em madeira, terra ou planta
 flecha_pedra.wav   flecha batendo em pedra, vidro ou metal
 flecha_criatura.wav flecha acertando uma criatura ou jogador
 clique.wav         clicar num botão do menu
+eco_sensor.wav     o sensor de eco ouvindo um som (Abismo Silencioso)
+grito.wav          o gritador gritando (Abismo Silencioso)

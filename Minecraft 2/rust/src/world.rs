@@ -387,6 +387,9 @@ impl Generator {
             }
         }
         self.decorate(&mut c, &heights, &biomes);
+        if self.climate {
+            self.grow_abyss(&mut c);
+        }
         if self.modern {
             self.grow_crystals(&mut c);
         }
@@ -503,6 +506,10 @@ impl Generator {
             if open {
                 out[y as usize] = if y <= lava_level { LAVA } else { AIR };
             }
+        }
+        // Abismo Silencioso (fase 6): salões baixos e largos na ardósia
+        if self.climate {
+            self.abyss_carve(x, z, out);
         }
         (h, biome)
     }

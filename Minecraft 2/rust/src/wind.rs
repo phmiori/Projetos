@@ -198,6 +198,7 @@ impl Game {
         }
         self.hit_bits(c, 0xE6F0FF, 18);
         self.sfx("explosao", c, 0.22);
+        self.vibrate(c, false);
         // a rajada da própria pessoa conta do ponto do corpo mais perto (no chão, embaixo dos pés, é o pulo alto)
         let own = owner == -1;
         let cy = if own { c[1].clamp(self.player.y, self.player.y + self.player.h) } else { self.player.y + 0.9 };

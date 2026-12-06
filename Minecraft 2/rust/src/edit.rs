@@ -157,6 +157,7 @@ impl Game {
         let b = self.get(x, y, z);
         if self.destroy(x, y, z) {
             self.sfx(crate::sound::break_sound(b), [x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5], 0.9);
+            self.vibrate([x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5], true);
             self.block_bits(b, x, y, z, 14);
         }
     }
@@ -191,6 +192,7 @@ impl Game {
         if let Some(h) = self.aim {
             let [x, y, z] = h.prev;
             self.sfx("colocar", [x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5], 0.7);
+            self.vibrate([x as f64 + 0.5, y as f64 + 0.5, z as f64 + 0.5], true);
         }
         if !self.creative {
             self.inv.take_one(self.slot);

@@ -127,6 +127,26 @@ impl Game {
     }
 
     /// Fumacinha subindo (pavio aceso).
+    /// Ondas do Abismo: o sensor solta faíscas azul-turquesa; o grito, anéis que sobem.
+    pub fn echo_bits(&mut self, p: [f64; 3], shriek: bool) {
+        if shriek {
+            for ring in 0..3 {
+                for k in 0..14 {
+                    let a = k as f64 / 14.0 * std::f64::consts::TAU;
+                    let r = 0.35 + ring as f64 * 0.12;
+                    let q = [p[0] + a.cos() * r, p[1] + ring as f64 * 0.35, p[2] + a.sin() * r];
+                    self.particle(q, [a.cos() * 0.6, 2.2 + ring as f64 * 0.5, a.sin() * 0.6], 1.4, 0.07, -0.5, rgb(0x2FD6E0), true);
+                }
+            }
+        } else {
+            for _ in 0..8 {
+                let q = [p[0] + (self.r() - 0.5) * 0.7, p[1], p[2] + (self.r() - 0.5) * 0.7];
+                let up = 1.2 + self.r();
+                self.particle(q, [0.0, up, 0.0], 0.6, 0.05, -0.5, rgb(0x46E6F0), true);
+            }
+        }
+    }
+
     pub fn smoke(&mut self, p: [f64; 3]) {
         let grey = (150.0 + self.r() * 90.0) as u32;
         let q = [p[0] + (self.r() - 0.5) * 0.3, p[1], p[2] + (self.r() - 0.5) * 0.3];

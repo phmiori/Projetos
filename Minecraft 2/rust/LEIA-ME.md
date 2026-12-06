@@ -382,6 +382,33 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
 - Texturas e ícones: `python rust/ferramentas/gerar-vento.py`.
 - A fase 5 está completa.
 
+**Fase 6, primeira parte: Abismo Silencioso, lodo-eco, sensor de eco e gritador** (`src/abyss.rs`):
+- Blocos: lodo-eco 591 (item 553, pá, dureza 0,6), sensor de eco 592 (apagado, luz 1) e 593 (aceso, luz 6; item
+  554), gritador 594 (item 555). Sensor e gritador são modelos de caixas (base de meia altura; o sensor tem 4
+  antenas, que pegam a textura pela posição: metade de cima das faces de lado).
+- No mundo (só `climate`): `Generator::abyss` (ruído 2D de 120 blocos, > 0,67, ~17% das colunas) escava salões
+  baixos entre y 12 e 26 (`abyss_carve`, no fim do `column`) e `grow_abyss` (antes dos cristais) forra de lodo o
+  chão (quase todo), o teto e as paredes da pedra exposta entre y 11 e 29, e põe no chão sensores (2%) e gritadores
+  (0,6%, com o bit `NATURAL` no byte de estado).
+- Sons (`vibrate`): passos (não agachado; `footsteps` agora diz se deu um passo), aterrissar depois de 0,35 s no
+  ar (`abyss_steps`), quebrar e pôr blocos, flechas batendo (`thuds` no `update_arrows`), rajadas e explosões. O
+  amigo da LAN manda os dele ao anfitrião (VIBE, 41; o anfitrião confere se está a até 12 blocos do amigo); o
+  resto só o anfitrião ouve. `tick_abyss` (anfitrião) acende os sensores a até 8 blocos por 1,5 s (+0,5 s de
+  descanso); o sensor aceso é fonte de energia (`energy::source_on`).
+- Gritador (`shriek`): quando um sensor a até 8 blocos dele ouve um jogador (não do criativo), grita (5 s entre
+  gritos; som e partículas a todos por ABYSS 42, tipo 0). Se for `NATURAL`, conta um aviso para o nome do jogador
+  (até 3; 10 s de calma; cai 1 a cada 10 min) e escurece a tela dele por 8 s (ABYSS tipo 1 para o amigo). A
+  escuridão é a neblina com força acima de 1 (`uMist` 1 a 2 encurta o fim da neblina até 6 blocos).
+- Lodo que se espalha (`sculk_feed`, no `damage_mob` quando a criatura morre): lodo a até 5 blocos bebe a
+  experiência e cobre 3 + 2 x experiência blocos de pedra exposta ligados ao lodo (5% com um sensor em cima); sem
+  pedra para cobrir, a experiência fica com o jogador.
+- Testes: `abismo_so_nos_mundos_novos`, `lodo_cobre_so_pedra`. No jogo (semente 2024, gritador em -272 17 -26):
+  `TESTE_ABISMO=1 ./mundo-de-blocos.exe --semente 2024 --so-ler --posicao -272.5 20 -22.5 3.14 -0.25
+  --foto-e-sair 230` (sobrevivência: quadro 60 um passo acende os sensores, o pó e a lâmpada de cobre e dá o
+  aviso 1; quadro 140 outro passo sem aviso; quadro 200 um zumbi morre ali). `VITRINE_ABISMO=1 [VITRINE_ESCURO=1]
+  ... --vitrine` mostra os blocos (e a escuridão do aviso) e, no quadro 90, o lodo se espalhando na ardósia.
+- Texturas e sons (`eco_sensor`, `grito`): `python rust/ferramentas/gerar-abismo.py`.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

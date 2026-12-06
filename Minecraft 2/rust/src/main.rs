@@ -60,6 +60,7 @@ mod textures;
 mod tool_model;
 mod tools;
 mod trial;
+mod abyss;
 mod wind;
 mod ui;
 mod world;
@@ -570,25 +571,26 @@ impl Game {
     }
 
     /// Passos (a cada ~1,9 bloco andado no chão) e respingo ao cair na água (BlockGame.footsteps).
-    fn footsteps(&mut self, dt: f64) {
+    fn footsteps(&mut self, dt: f64) -> bool {
         let p = &self.player;
         if p.in_water && !self.was_in_water && p.vy < -2.5 {
             sound::play("respingo", 0.7);
         }
         self.was_in_water = p.in_water;
         if !p.on_ground || p.flying || p.in_water {
-            return;
+            return false;
         }
         self.step_acc += (p.vx * p.vx + p.vz * p.vz).sqrt() * dt;
         self.walk_dist += (p.vx * p.vx + p.vz * p.vz).sqrt() * dt;
         if self.step_acc < 1.9 {
-            return;
+            return false;
         }
         self.step_acc = 0.0;
         let below = self.get(p.x.floor() as i32, (p.y - 0.1).floor() as i32, p.z.floor() as i32);
         if below != block::AIR {
             sound::play(sound::step_sound(below), 0.4);
         }
+        true
     }
 
     fn forward(&self) -> [f32; 3] {
@@ -786,7 +788,8 @@ impl Game {
         } else {
             self.fluid_queue.clear();
         }
-        self.footsteps(dt);
+        let stepped = self.footsteps(dt);
+        self.abyss_steps(dt, stepped);
 
         // mira (7 blocos no criativo, 5 na sobrevivência, como no Java)
         let eye = self.eye();
@@ -802,6 +805,7 @@ impl Game {
         self.swing = (self.swing - dt).max(0.0);
         self.update_mobs(dt);
         self.update_gusts(dt);
+        self.tick_abyss(dt);
         self.tick_villages(dt);
         self.tick_explore(dt);
         self.tick_weather(dt);
@@ -986,7 +990,14 @@ impl Game {
         // tochas na mão (a sua e a dos amigos): luz que anda junto, nos shaders dos blocos e da água
         let hand = self.held_lights();
         let hand_n = hand.len() as i32;
-        let mist = self.mist;
+        // escuridão do Abismo (o gritador avisou): neblina preta e curta por cima da do bioma (força 1 a 2)
+        let dark = self.darkness();
+        let mist = if dark > 0.0 {
+            let k = 1.0 - dark;
+            [self.mist[0] * k, self.mist[1] * k, self.mist[2] * k, self.mist[3].max(dark) + dark]
+        } else {
+            self.mist
+        };
         let mut hand_flat = [0f32; 32];
         for (i, h) in hand.iter().enumerate() {
             hand_flat[i * 4..i * 4 + 4].copy_from_slice(h);
@@ -2004,6 +2015,77 @@ fn main() {
                             }
                         }
                     }
+                    if std::env::var("TESTE_ABISMO").is_ok() {
+                        // Abismo: no quadro 60 um passo perto dos sensores (acendem, o gritador grita, aviso 1 e
+                        // escuridão), no 140 outro (calma de 10 s: sem aviso), no 200 um zumbi morre em cima do lodo
+                        let (px, py, pz) = (game.player.x, game.player.y, game.player.z);
+                        let (bx, by, bz) = (px.floor() as i32, py.floor() as i32, pz.floor() as i32);
+                        let around = |game: &Game, b: block::Block| {
+                            let mut v = Vec::new();
+                            for x in bx - 10..=bx + 10 {
+                                for z in bz - 10..=bz + 10 {
+                                    for y in by - 6..=by + 6 {
+                                        if game.get(x, y, z) == b {
+                                            v.push([x, y, z]);
+                                        }
+                                    }
+                                }
+                            }
+                            v
+                        };
+                        if frame_no == 2 {
+                            game.creative = false;
+                        }
+                        if frame_no == 30 {
+                            let top = (1..by + 1).rev().find(|&y| block::solid(game.get(bx, y, bz))).unwrap_or(by);
+                            game.player.y = top as f64 + 1.0;
+                            game.player.vy = 0.0;
+                        }
+                        if frame_no == 40 {
+                            let sensors = around(&game, abyss::SENSOR);
+                            eprintln!("abismo: lodo {} sensores {} gritadores {:?}", around(&game, abyss::SCULK).len(), sensors.len(), around(&game, abyss::SHRIEKER));
+                            // pó de energia e uma lâmpada de cobre do lado do sensor mais perto
+                            let ok = |s: &&[i32; 3]| (((s[0] - bx).pow(2) + (s[1] - by).pow(2) + (s[2] - bz).pow(2)) as f64).sqrt() < 7.0 && game.get(s[0] + 1, s[1], s[2]) == block::AIR && game.get(s[0] + 2, s[1], s[2]) == block::AIR && block::solid(game.get(s[0] + 1, s[1] - 1, s[2]));
+                            if let Some(s) = sensors.iter().find(ok) {
+                                game.set(s[0] + 1, s[1], s[2], energy::DUST, 0);
+                                game.set(s[0] + 2, s[1], s[2], copper::LAMP[0], 0);
+                                eprintln!("  pó em {:?}", [s[0] + 1, s[1], s[2]]);
+                            }
+                        }
+                        if frame_no == 60 || frame_no == 140 {
+                            game.vibrate([px, py, pz], true);
+                        }
+                        if frame_no == 62 || frame_no == 142 || frame_no == 100 {
+                            let lit = around(&game, abyss::SENSOR_ON);
+                            let dust = around(&game, energy::DUST_ON).len();
+                            eprintln!("quadro {frame_no}: sensores acesos {} pó aceso {dust} avisos {:?} escuridão {:.1} lâmpadas acesas {}", lit.len(), game.ex.abyss.warnings, game.ex.abyss.darkness, around(&game, copper::LAMP_ON[0]).len());
+                        }
+                        if frame_no == 200 {
+                            let before = around(&game, abyss::SCULK).len();
+                            let xp = game.ex.xp;
+                            match game.add_mob(mob::ZOMBIE, px, py, pz) {
+                                Some(i) => {
+                                    game.mobs[i].hurt = 0.0;
+                                    game.damage_mob(i, 100.0, [0.0, 0.0]);
+                                    let hp = game.mobs[i].health;
+                                    let again = game.sculk_feed([px, py, pz], 5);
+                                    eprintln!("  vida do zumbi {hp:.0}; o lodo bebe de novo? {again}");
+                                }
+                                None => eprintln!("  o zumbi não coube"),
+                            }
+                            eprintln!("zumbi morreu no lodo: lodo {before} -> {} xp {xp} -> {}", around(&game, abyss::SCULK).len(), game.ex.xp);
+                        }
+                    }
+                    if showcase && std::env::var("VITRINE_ESCURO").is_ok() && frame_no == 60 {
+                        game.abyss_warned(1); // a escuridão do aviso, para ver na foto
+                    }
+                    if showcase && std::env::var("VITRINE_ABISMO").is_ok() && frame_no == 90 {
+                        let [px, py, pz] = *VITRINE_AT.get().unwrap_or(&[0, 0, 0]);
+                        let count = |game: &Game| (px - 9..=px + 9).flat_map(|x| (pz - 2..=pz + 14).map(move |z| (x, z))).filter(|&(x, z)| game.get(x, py - 1, z) == abyss::SCULK).count();
+                        let before = count(&game);
+                        let drank = game.sculk_feed([px as f64 + 0.5, py as f64, pz as f64 + 4.5], 5);
+                        eprintln!("vitrine do abismo: o lodo bebeu {drank}, lodo no chão {before} -> {}", count(&game));
+                    }
                     if showcase && std::env::var("VITRINE_SACOLA").is_ok() && frame_no == 60 {
                         // abre a sacola da mão e guarda 50 pedregulhos, 30 tábuas (só cabem 14) e um pincel (não cabe)
                         game.inv.s[game.slot] = inventory::Stack::new(bundle::BUNDLE, 1, 0);
@@ -2146,6 +2228,19 @@ fn main() {
                             game.set(px - 1, y0 + 1, pz + 6, wind::WIND_TRAP, 2);
                             game.add_mob(mob::BREEZE, px as f64 + 3.5, (y0 + 1) as f64, pz as f64 + 5.5);
                             game.add_mob(mob::BOGGED, px as f64 - 2.5, (y0 + 1) as f64, pz as f64 + 5.5);
+                        }
+                        if std::env::var("VITRINE_ABISMO").is_ok() {
+                            // Abismo: chão de lodo-eco, um sensor apagado, um aceso e um gritador; atrás, ardósia
+                            // para o lodo se espalhar quando o zumbi morrer (quadro 90)
+                            for x in px - 4..=px + 4 {
+                                for z in pz + 3..=pz + 8 {
+                                    game.set(x, y0, z, if z >= pz + 6 { block::DEEPSLATE } else { abyss::SCULK }, 0);
+                                }
+                            }
+                            game.set(px - 2, y0 + 1, pz + 4, abyss::SENSOR, 0);
+                            game.set(px, y0 + 1, pz + 4, abyss::SENSOR_ON, 0);
+                            game.set(px + 2, y0 + 1, pz + 4, abyss::SHRIEKER, abyss::NATURAL);
+                            let _ = VITRINE_AT.set([px, y0 + 1, pz]);
                         }
                         if std::env::var("VITRINE_GOLEM").is_ok() {
                             // Golem de Cobre: baú de cobre com pedregulho e lingotes; o baú comum só tem pedregulho

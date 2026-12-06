@@ -54,9 +54,11 @@ vec3 skyColor(vec3 d){
         col = mix(col, cl, a*0.92); } } }
   return col; }
 vec3 fog(vec3 col, float dist, vec3 dir){
-  float fe = mix(uViewDist, clamp(uViewDist, 24.0, 52.0), uMist);
-  float fs = mix(uViewDist*0.55, 3.0, uMist); float f = clamp((dist-fs)/(fe-fs),0.0,1.0);
-  vec3 fc = mix(skyBase(dir.y), uMistCol*mix(0.1,1.0,uDaylight), uMist);
+  // uMist de 1 a 2: a escuridão do Abismo encurta a neblina até uns 6 blocos
+  float m1 = min(uMist, 1.0); float m2 = clamp(uMist - 1.0, 0.0, 1.0);
+  float fe = mix(mix(uViewDist, clamp(uViewDist, 24.0, 52.0), m1), 6.0, sqrt(m2));
+  float fs = mix(mix(uViewDist*0.55, 3.0, m1), 0.0, sqrt(m2)); float f = clamp((dist-fs)/(fe-fs),0.0,1.0);
+  vec3 fc = mix(skyBase(dir.y), uMistCol*mix(0.1,1.0,uDaylight), m1);
   col = mix(col, fc, f*(2.0-f));
   if (uUnderwater==1) col = mix(col, vec3(0.063,0.188,0.416)*mix(0.25,1.0,uDaylight), min(0.9, 0.45+dist/30.0));
   return col; }
@@ -172,7 +174,7 @@ out vec4 frag;
 {SKY_FUNCS}
 void main(){{ vec3 d = normalize(uFwd + uRight*vNdc.x*uTanX + uUp*vNdc.y*uTanY);
   vec3 c = skyColor(d);
-  c = mix(c, uMistCol*mix(0.1,1.0,uDaylight), uMist*0.85*(1.0-clamp(d.y,0.0,1.0)*0.5));
+  c = mix(c, uMistCol*mix(0.1,1.0,uDaylight), min(uMist, 1.0)*mix(0.85, 1.0, clamp(uMist - 1.0, 0.0, 1.0))*(1.0-clamp(d.y,0.0,1.0)*0.5*(1.0-clamp(uMist - 1.0, 0.0, 1.0))));
   if (uUnderwater==1) c = mix(c, vec3(0.063,0.188,0.416)*mix(0.25,1.0,uDaylight), 0.9);
   frag = vec4(c, 1.0); }}
 "#

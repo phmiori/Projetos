@@ -12,7 +12,7 @@ const NAMES: &[&str] = &[
     "drop", "coletar", "passo_grama", "passo_areia", "passo_pedra", "passo_madeira", "dano", "comer", "respingo", "porco",
     "ovelha", "galinha", "morto_vivo", "aranha", "vaca", "pavio", "explosao", "criatura_dano", "esqueleto", "passaro",
     "lobo", "urso", "raposa", "domar", "rugido", "miau", "pinguim", "boi", "arco_tensao", "arco_disparo",
-    "flecha_madeira", "flecha_pedra", "flecha_criatura", "clique",
+    "flecha_madeira", "flecha_pedra", "flecha_criatura", "clique", "eco_sensor", "grito",
 ];
 
 struct Voice {

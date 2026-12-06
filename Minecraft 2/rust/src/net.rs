@@ -65,6 +65,10 @@ pub const VAULT_USE: u8 = 38;
 pub const POISON: u8 = 39;
 /// rajada de vento: posição, velocidade e quem atirou (o anfitrião repassa as dos amigos)
 pub const GUST: u8 = 40;
+/// amigo → anfitrião: um som que ele fez (x, y, z, se conta para os gritadores)
+pub const VIBE: u8 = 41;
+/// anfitrião → amigos: 0 = um gritador gritou (x, y, z); 1 = você foi notado (nível do aviso)
+pub const ABYSS: u8 = 42;
 pub const CLOSED: u8 = 99;
 
 /// Bloco e estado num inteiro do pacote BLOCK. Os bits 0-7 e 8-15 são os mesmos do Java (id e direção); o byte
@@ -860,6 +864,7 @@ impl Game {
                 let (x, y, z, v) = (d.i(), d.i(), d.i(), d.i());
                 let (b, rot) = unpack_block(v);
                 self.remote_set(x, y, z, b, rot);
+                self.abyss_block_fx(x, y, z, b);
             }
             TIME => {
                 self.time = d.dbl();
@@ -1046,6 +1051,15 @@ impl Game {
                 let v = [d.f(), d.f(), d.f()];
                 let owner = d.i();
                 self.launch_gust(p, v, owner, false);
+            }
+            ABYSS => {
+                if d.i() == 0 {
+                    let at = [d.f(), d.f(), d.f()];
+                    self.shriek_fx(at);
+                } else {
+                    let level = d.i().clamp(1, crate::abyss::MAX_WARN as i32) as u8;
+                    self.abyss_warned(level);
+                }
             }
             BYE => {
                 let why = d.s();
@@ -1311,6 +1325,14 @@ impl Game {
                     self.launch_gust(p, v, -2, false);
                     let o = Out::new(GUST).f(p[0]).f(p[1]).f(p[2]).f(v[0]).f(v[1]).f(v[2]).i(-2);
                     self.net.as_ref().unwrap().send(o, Some(conn));
+                }
+            }
+            VIBE => {
+                let p = [d.f(), d.f(), d.f()];
+                let counts = d.bo();
+                let near = self.net.as_ref().unwrap().remotes.get(&rid).map_or(false, |r| (0..3).all(|k| (r.pos[k] - p[k]).abs() < 12.0));
+                if near {
+                    self.ex.abyss.vibes.push(crate::abyss::Vibe { p, who: if counts { conn as i64 } else { -1 } });
                 }
             }
             VAULT_USE => {

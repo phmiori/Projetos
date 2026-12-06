@@ -58,12 +58,12 @@ pub fn is_dust(b: Block) -> bool {
 
 /// Fonte ligada?
 pub fn source_on(b: Block) -> bool {
-    matches!(b, LEVER_ON | BUTTON_ON | PLATE_ON | TORCH_ON)
+    matches!(b, LEVER_ON | BUTTON_ON | PLATE_ON | TORCH_ON | crate::abyss::SENSOR_ON)
 }
 
 /// Bloco que mexe com a energia (mudar ele, ou perto dele, pede recálculo).
 pub fn relevant(b: Block) -> bool {
-    (DUST..=TORCH_OFF).contains(&b)
+    (DUST..=TORCH_OFF).contains(&b) || b == crate::abyss::SENSOR || b == crate::abyss::SENSOR_ON
 }
 
 /// Braços do pó (+z, -x, -z, +x): pó vizinho no mesmo nível, um degrau abaixo (se não houver bloco no caminho)

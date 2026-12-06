@@ -41,6 +41,8 @@ pub struct Extras {
     pub wind_cd: f64,
     /// depois de uma rajada própria: a altura do estouro e há quanto tempo (a queda só conta abaixo dela)
     pub wind_jump: Option<(f64, f64)>,
+    /// Abismo Silencioso (fase 6): sons ouvidos, sensores acesos, gritadores, avisos e escuridão
+    pub abyss: crate::abyss::Abyss,
 }
 
 /// Pontos para passar do nível n para o seguinte.

@@ -759,6 +759,7 @@ impl Game {
     pub fn explode_at(&mut self, c: [f64; 3], power: f64) {
         self.sfx("explosao", c, 1.0);
         self.explosion_bits(c, power);
+        self.vibrate(c, false);
         let rad = power.ceil() as i32;
         let (bx, by, bz) = (c[0].floor() as i32, c[1].floor() as i32, c[2].floor() as i32);
         let mut gone = Vec::new();
@@ -875,6 +876,8 @@ impl Game {
         let (px, py, pz) = (self.player.x, self.player.y, self.player.z);
         let mut killed: Vec<i32> = Vec::new();
         let mut hits: Vec<[f64; 3]> = Vec::new();
+        // flechas que bateram num bloco (os sensores de eco ouvem)
+        let mut thuds: Vec<[f64; 3]> = Vec::new();
         let mut picked = 0;
         // amigos que uma flecha pode acertar (só no anfitrião, e nunca o próprio atirador)
         let friends: Vec<(usize, i32, [f64; 3])> = match &self.net {
@@ -956,6 +959,7 @@ impl Game {
                 if block::solid(hb) {
                     let hard = block::info(hb).material == block::M_ROCK || hb == 18 || hb == 131;
                     crate::sound::play_at(if hard { "flecha_pedra" } else { "flecha_madeira" }, a.p, ear, yaw, 0.7);
+                    thuds.push(a.p);
                     a.stuck = true;
                     a.stuck_time = 0.0;
                     a.v = [0.0; 3];
@@ -1006,6 +1010,9 @@ impl Game {
             }
         }
         let _ = stuck_now;
+        for p in thuds {
+            self.vibrate(p, false);
+        }
         for (x, z) in blocked {
             self.shield_blocks(x, z);
         }
@@ -1140,7 +1147,10 @@ impl Game {
             let pos = [m.body.x, m.body.y + 0.4, m.body.z];
             let xp = if m.is_baby() || m.t == mob::VILLAGER { 0 } else if m.hostile() { 5 } else { 2 };
             let loot = m.drops(&mut self.rng);
-            self.add_xp(xp);
+            // lodo-eco perto bebe a experiência e se espalha
+            if !self.sculk_feed(pos, xp) {
+                self.add_xp(xp);
+            }
             for (id, n) in loot {
                 let (vx, vz) = ((self.rng.next() - 0.5) * 3.0, (self.rng.next() - 0.5) * 3.0);
                 self.spawn_drop(Stack::new(id, n, 0), pos, [vx, 3.5, vz], 0.5);
