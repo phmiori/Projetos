@@ -34,6 +34,12 @@ impl Rng {
     pub fn new() -> Rng {
         Rng(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(7) | 1)
     }
+    /// Sorteio que sempre dá a mesma sequência para a mesma semente (baús das estruturas).
+    pub fn seeded(s: u64) -> Rng {
+        let mut r = Rng(s.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        r.next();
+        r
+    }
     pub fn next(&mut self) -> f64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;

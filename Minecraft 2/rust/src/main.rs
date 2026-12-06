@@ -23,6 +23,7 @@ mod bundle;
 mod book;
 mod breeding;
 mod chat;
+mod city;
 mod combat;
 mod commands;
 mod explore;
@@ -40,6 +41,7 @@ mod items;
 mod join;
 mod light;
 mod mesher;
+mod guardian;
 mod hand;
 mod menu;
 mod mob;
@@ -806,6 +808,7 @@ impl Game {
         self.update_mobs(dt);
         self.update_gusts(dt);
         self.tick_abyss(dt);
+        self.guardian_fx(dt);
         self.tick_villages(dt);
         self.tick_explore(dt);
         self.tick_weather(dt);
@@ -2013,6 +2016,98 @@ fn main() {
                                 game.hit_mob(i);
                                 eprintln!("martelo caindo 6: vida do bicho {before:.0} -> {:.0}, queda {:.1}", game.mobs[i].health, game.player.fall_dist);
                             }
+                        }
+                    }
+                    if std::env::var("TESTE_GUARDIAO").is_ok() {
+                        // Cidade Esquecida e Guardião Cego: no quadro 40 conta a cidade e abre um baú, no 60 um som com
+                        // 3 avisos já dados (o 4º chama o Guardião), depois sons a cada 60 quadros, um golpe no 700 e,
+                        // no 900, o Guardião "cansa" de não ouvir nada e cava de volta
+                        let (px, py, pz) = (game.player.x, game.player.y, game.player.z);
+                        let (bx, bz) = (px.floor() as i32, pz.floor() as i32);
+                        if frame_no == 2 && std::env::var("FOTO_GUARDIAO").is_err() {
+                            game.creative = false;
+                        }
+                        if frame_no == 40 {
+                            let mut n = std::collections::HashMap::new();
+                            for x in bx - 24..=bx + 24 {
+                                for z in bz - 24..=bz + 24 {
+                                    for y in 10..30 {
+                                        *n.entry(game.get(x, y, z)).or_insert(0) += 1;
+                                    }
+                                }
+                            }
+                            let c = |b: block::Block| n.get(&b).copied().unwrap_or(0);
+                            eprintln!("cidade: tijolos {} ladrilhos {} basalto {} baús {} gritadores {} sensores {} lodo {}", c(city::BRICKS), c(city::TILES), c(city::BASALT), c(block::CHEST), c(abyss::SHRIEKER), c(abyss::SENSOR), c(abyss::SCULK));
+                            if let Ok(v) = std::env::var("BAU") {
+                                let p: Vec<i32> = v.split(',').filter_map(|t| t.parse().ok()).collect();
+                                let k = game.chest_for(p[0], p[1], p[2]);
+                                let items: Vec<String> = game.chests[&k].iter().filter(|s| !s.empty()).map(|s| format!("{}x{}", s.count, items::name(s.id))).collect();
+                                eprintln!("baú {v}: {items:?}");
+                            }
+                        }
+                        if std::env::var("FOTO_GUARDIAO").is_ok() {
+                            // foto: o Guardião parado 7 blocos à frente, na avenida
+                            if frame_no == 30 {
+                                let f = game.forward();
+                                if let Some(i) = game.add_mob(mob::GUARDIAN, px + f[0] as f64 * 7.0, py, pz + f[2] as f64 * 7.0) {
+                                    game.mobs[i].yaw = (-(f[0] as f64)).atan2(-(f[2] as f64));
+                                    game.mobs[i].quiet = -1000.0;
+                                }
+                            }
+                            let f = game.forward();
+                            for m in game.mobs.iter_mut().filter(|m| m.t == mob::GUARDIAN) {
+                                m.listen = None;
+                                (m.body.vx, m.body.vz) = (0.0, 0.0);
+                                m.yaw = (-(f[0] as f64)).atan2(-(f[2] as f64));
+                            }
+                            if frame_no == 30 {
+                                // tochas no chão em volta, para a cidade aparecer na foto
+                                for k in 0..14 {
+                                    let a = k as f64 / 14.0 * std::f64::consts::TAU;
+                                    for r in [5.0, 11.0] {
+                                        let (x, z) = ((px + a.cos() * r).floor() as i32, (pz + a.sin() * r).floor() as i32);
+                                        if game.get(x, city::FLOOR, z) == block::AIR && block::solid(game.get(x, city::FLOOR - 1, z)) {
+                                            game.set(x, city::FLOOR, z, block::TORCH, 0);
+                                        }
+                                    }
+                                }
+                            }
+                            game.creative = true;
+                        } else if frame_no == 60 {
+                            game.ex.abyss.warnings.insert(game.player_name.clone(), (3, 30.0));
+                            game.vibrate([px, py, pz], true);
+                        }
+                        if frame_no == 175 {
+                            // longe e no alto de um pilar (ele não alcança): tem que usar o estrondo
+                            let (x, z) = (bx + 11, bz);
+                            for y in 13..17 {
+                                game.set(x, y, z, block::STONE, 0);
+                            }
+                            (game.player.x, game.player.y, game.player.z) = (x as f64 + 0.5, 17.0, z as f64 + 0.5);
+                            game.player.vy = 0.0;
+                        }
+                        if frame_no > 175 && frame_no < 700 && frame_no % 45 == 0 {
+                            game.vibrate([px, py, pz], true);
+                        }
+                        if frame_no > 330 && game.health < 20.0 {
+                            game.health = 20.0; // daqui em diante o teste é do Guardião, não do jogador
+                        }
+                        if frame_no == 700 {
+                            if let Some(i) = game.mobs.iter().position(|m| m.t == mob::GUARDIAN) {
+                                game.mobs[i].hurt = 0.0;
+                                let hp = game.mobs[i].health;
+                                game.damage_mob(i, 20.0, [1.0, 0.0]);
+                                eprintln!("golpe no Guardião: vida {hp:.0} -> {:.0}, ouviu em {:?}", game.mobs[i].health, game.mobs[i].listen);
+                            }
+                        }
+                        if frame_no == 900 {
+                            for m in game.mobs.iter_mut().filter(|m| m.t == mob::GUARDIAN) {
+                                m.quiet = mob::LEAVE;
+                            }
+                        }
+                        if frame_no % 30 == 0 && frame_no >= 60 {
+                            let g: Vec<String> = game.mobs.iter().filter(|m| m.t == mob::GUARDIAN).map(|m| format!("em {:.1} {:.1} {:.1} saindo {:.1} cavando {:.1} estrondo {:.1} ouviu {:?}", m.body.x, m.body.y, m.body.z, m.emerge, m.dig, m.boom, m.listen.map(|l| [l[0].round(), l[2].round()]))).collect();
+                            eprintln!("quadro {frame_no}: vida {:.1} avisos {:?} guardião {g:?}", game.health, game.ex.abyss.warnings.get(&game.player_name));
                         }
                     }
                     if std::env::var("TESTE_ABISMO").is_ok() {

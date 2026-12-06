@@ -409,6 +409,39 @@ que compara). Na LAN o anfitrião manda a geração (0, 1 ou 2) e amigos de vers
   ... --vitrine` mostra os blocos (e a escuridão do aviso) e, no quadro 90, o lodo se espalhando na ardósia.
 - Texturas e sons (`eco_sensor`, `grito`): `python rust/ferramentas/gerar-abismo.py`.
 
+**Mundos novos do menu**: até a fase 6 o menu criava os mundos com `geracao=2`, então os mundos criados pelo menu
+não tinham nada da geração da Grande Atualização (biomas da fase 1, ruínas, Salões de Cobre, Abismo); só os de
+`--semente` tinham. Agora `menu::create_world` grava `geracao=3`. Os mundos já criados continuam como estão (mudar
+a geração no meio criaria emendas entre os pedaços já gerados e os novos).
+
+**Fase 6, segunda parte: Cidade Esquecida e Guardião Cego** (`src/city.rs`, `src/guardian.rs`):
+- Blocos: tijolos de ardósia 595 (item 556), ladrilhos de ardósia 596 (557), basalto 597 (558).
+- Cidade (`Generator::city`, só `climate`): uma região de 256 x 256 pode ter uma (55%), no ponto (de 6 sorteados)
+  com o Abismo mais forte (> 0,62); ~40% das regiões têm. Praça "quadrada arredondada" de 45 blocos, ar de y 13
+  até 13 blocos de altura no meio (7 na borda), chão em y 12 (ardósia, lodo e tijolos; avenidas de ladrilhos em
+  cruz), lodo nas paredes em volta, portal de basalto no meio (pilares de 8, viga com falhas), 8 colunas de
+  basalto, até 12 casas 7 x 7 em ruína (paredes que se desfazem para cima, porta para a avenida) e um baú no fundo
+  de quase todas (`City::chests`). 4 gritadores `NATURAL` nas avenidas (a 10 blocos do meio) com sensores ao lado.
+  `build_cities` roda depois do `grow_abyss`. O baú da cidade (`Generator::city_chest`) enche na primeira vez que
+  abre (`fill_city_loot`, sempre o mesmo para o mesmo baú: diamante, esmeralda, ferro, ouro, gemas, livro,
+  flechas, lodo-eco, sensores, moldes, rajadas).
+- Guardião Cego (`mob::GUARDIAN`, 36; 200 de vida, 0,5 x 2,9): o aviso depois do 3º (`abyss::SUMMON`) chama o
+  Guardião perto do gritador (`summon_guardian`; só um a até 48 blocos). Sai do chão em 5 s (`emerge`, parado e
+  sem apanhar), ouve a até 16 blocos (`guardians_hear`, chamado no `hear`: os mesmos sons dos sensores) e vai até o
+  último som (`listen`); fareja a cada 5 a 8 s quem está a até 6 blocos e sente quem encosta. Golpe de perto: 14
+  (a armadura ajuda). Estrondo (`boom`, 1,7 s carregando; `sonic_boom`): 10 de dano sem armadura nem escudo, a
+  até 15 blocos, através das paredes, quando o som veio de alguém a mais de 5 blocos ou que ele não alcança (preso
+  1,5 s, ou no alto bem ao lado). Não é empurrado; o golpe mostra a ele de onde veio. 60 s sem ouvir nada: cava
+  de volta (3,5 s) e some sem soltar nada. Morto: 50 de experiência (o lodo não bebe), 2 a 4 diamantes e 1 a 2
+  sensores. LAN: o anfitrião decide; ABYSS tipo 2 (saindo do chão) e 3 (estrondo, de/para) levam o som e as
+  partículas aos amigos, e o MOBS leva quanto está enterrado e se está carregando (`mob_anim`).
+- Testes: `cidade_so_nos_mundos_novos_com_baus`. No jogo (semente 2024, cidade em -1479 13 -1208):
+  `TESTE_GUARDIAO=1 [BAU=-1463,13,-1192] ./mundo-de-blocos.exe --criar cidade 2024 --posicao -1472.5 13 -1208.5
+  1.57 0 --foto-e-sair 1250` (quadro 60: aviso com 3 já dados chama o Guardião; 175: o jogador vai para o alto de
+  um pilar a 11 blocos e faz barulho; 700: golpe no Guardião; 900: ele cava de volta). `FOTO_GUARDIAO=1` põe o
+  Guardião parado à frente e tochas em volta para a foto.
+- Texturas e sons (`guardiao`, `guardiao_sai`, `estrondo_carga`, `estrondo`): `python rust/ferramentas/gerar-cidade.py`.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

@@ -728,3 +728,10 @@
 @item|553|591
 @item|554|592
 @item|555|594
+# --- fase 6, parte 2: Cidade Esquecida (tijolos e ladrilhos de ardósia, basalto; ver src/city.rs) ---
+595|0|595|0|0|tijolos_ardosia|Tijolos de ardósia||0|0|0|0|0|0|0|556|3.5|3|0
+596|0|596|0|0|ladrilhos_ardosia|Ladrilhos de ardósia||0|0|0|0|0|0|0|557|3.5|3|0
+597|0|597|0|0|basalto|Basalto||0|0|0|0|0|0|0|558|3.0|3|0
+@item|556|595
+@item|557|596
+@item|558|597

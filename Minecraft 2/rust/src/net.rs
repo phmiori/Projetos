@@ -588,6 +588,8 @@ fn mob_anim(m: &mob::Mob) -> f64 {
         _ if m.fighter() => (m.tamed as i32 + if m.sitting { 2 } else { 0 } + if m.angry > 0.0 { 4 } else { 0 } + if m.armor > 0 { 8 } else { 0 } + 16 * m.climate as i32) as f64,
         mob::BIRD => m.flying as i32 as f64,
         mob::ARMADILLO => (m.rolled > 0.0) as i32 as f64,
+        // Guardião: quanto está enterrado (0 a 200) e se está carregando o estrondo (+ 256 x décimos)
+        mob::GUARDIAN => (m.sunk() * 200.0).round() + 256.0 * (m.boom / mob::BOOM_TIME * 3.0).ceil().min(3.0),
         mob::COPPER_GOLEM => (m.copper + 4 * (!m.carry.empty()) as u8) as f64,
         mob::PIG | mob::COW | mob::CHICKEN => m.climate as f64,
         _ => 0.0,
@@ -614,6 +616,12 @@ fn apply_mob_anim(m: &mut mob::Mob, a: f64) {
             m.climate = ((f >> 4) & 3) as u8;
         }
         mob::ARMADILLO => m.rolled = a,
+        mob::GUARDIAN => {
+            let sunk = (a as i32 % 256) as f64 / 200.0;
+            // o desenho só precisa de quanto está enterrado (como se estivesse saindo) e do brilho do estrondo
+            (m.emerge, m.dig) = (sunk * mob::EMERGE_TIME, 0.0);
+            m.boom = (a as i32 / 256) as f64 / 3.0 * mob::BOOM_TIME;
+        }
         mob::COPPER_GOLEM => {
             m.copper = (a as i32 & 3) as u8;
             // o cliente só precisa saber que carrega algo (para o desenho)
@@ -1053,12 +1061,24 @@ impl Game {
                 self.launch_gust(p, v, owner, false);
             }
             ABYSS => {
-                if d.i() == 0 {
-                    let at = [d.f(), d.f(), d.f()];
-                    self.shriek_fx(at);
-                } else {
-                    let level = d.i().clamp(1, crate::abyss::MAX_WARN as i32) as u8;
-                    self.abyss_warned(level);
+                match d.i() {
+                    0 => {
+                        let at = [d.f(), d.f(), d.f()];
+                        self.shriek_fx(at);
+                    }
+                    1 => {
+                        let level = d.i().clamp(1, crate::abyss::SUMMON as i32) as u8;
+                        self.abyss_warned(level);
+                    }
+                    2 => {
+                        let at = [d.f(), d.f(), d.f()];
+                        self.guardian_rise_fx(at);
+                    }
+                    _ => {
+                        let from = [d.f(), d.f(), d.f()];
+                        let to = [d.f(), d.f(), d.f()];
+                        self.boom_fx(from, to);
+                    }
                 }
             }
             BYE => {

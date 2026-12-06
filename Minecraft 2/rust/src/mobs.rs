@@ -296,13 +296,19 @@ impl Game {
                 let w = Loaded(&self.chunks);
                 let sight = Sight { w: &w, p: tp, can_target: survival, owner, target, line_of_sight: los, watched };
                 let mut rng = std::mem::replace(&mut self.rng, crate::survival::Rng::new());
-                let fuse0 = mobs[i].fuse;
+                let (fuse0, boom0, dig0) = (mobs[i].fuse, mobs[i].boom, mobs[i].dig);
                 mobs[i].update(dt, &sight, &mut rng);
                 self.rng = rng;
                 let m = &mut mobs[i];
                 let at = [m.body.x, m.body.y + 1.0, m.body.z];
                 if fuse0 <= 0.0 && m.fuse > 0.0 {
                     self.sfx("pavio", at, 0.9);
+                }
+                if boom0 <= 0.0 && m.boom > 0.0 {
+                    self.guardian_charge(m);
+                }
+                if dig0 <= 0.0 && m.dig > 0.0 {
+                    self.sfx("guardiao_sai", at, 1.0); // cansou de não ouvir nada: cava de volta
                 }
                 m.idle_sound -= dt;
                 if m.idle_sound <= 0.0 {
@@ -394,7 +400,7 @@ impl Game {
             let dist = (dx * dx + dz * dz).sqrt();
             // monstros queimam/somem sob o sol
             let mut gone = false;
-            if m.hostile() && m.t != mob::CREEPER && m.t != mob::ENDERMAN && m.t != mob::VIGIA && m.t != mob::BREEZE && daylight > 0.75 && self.sky_light(m.body.x.floor() as i32, (m.body.y + 1.0).floor() as i32, m.body.z.floor() as i32) >= 14 {
+            if m.hostile() && m.t != mob::CREEPER && m.t != mob::ENDERMAN && m.t != mob::VIGIA && m.t != mob::BREEZE && m.t != mob::GUARDIAN && daylight > 0.75 && self.sky_light(m.body.x.floor() as i32, (m.body.y + 1.0).floor() as i32, m.body.z.floor() as i32) >= 14 {
                 mobs[i].burn += dt;
                 gone = mobs[i].burn > 4.0;
             }
@@ -422,6 +428,7 @@ impl Game {
             mobs.push(baby);
         }
         self.mobs = mobs;
+        self.guardians_leave();
         // golpes no jogador (com o empurrão, como no Java)
         for (who, dmg, fx, fz) in player_hits {
             if let Some(c) = who {
@@ -455,6 +462,7 @@ impl Game {
             match t {
                 mob::BREEZE => self.shoot_gust([s[0], s[1] + 1.4, s[2]], [at[0], at[1] + 1.0, at[2]], id),
                 mob::BOGGED => self.shoot_arrow(s, at, crate::wind::POISON_ARROW),
+                mob::GUARDIAN => self.sonic_boom([s[0], s[1] + 1.6, s[2]]),
                 _ => self.shoot_arrow(s, at, 0.0),
             }
         }
@@ -1107,10 +1115,15 @@ impl Game {
     /// Golpe numa criatura (do jogador ou de um amigo da LAN): dano, empurrão e, se morrer, o que ela solta.
     pub fn damage_mob(&mut self, i: usize, dmg: f64, k: [f64; 2]) {
         let m = &mut self.mobs[i];
-        if m.hurt > 0.0 {
-            return;
+        if m.hurt > 0.0 || m.sunk() > 0.0 {
+            return; // o Guardião saindo do chão (ou indo embora) não apanha
         }
         m.damage(dmg);
+        if m.t == mob::GUARDIAN {
+            // sente de onde veio o golpe e não é empurrado
+            m.listen = Some([m.body.x - k[0] * 2.0, m.body.y, m.body.z - k[1] * 2.0]);
+            m.quiet = 0.0;
+        }
         if let (mob::VIGIA, Some(h)) = (m.t, m.heart) {
             // não sente o golpe: um rastro laranja mostra onde está o Cerne
             let from = [m.body.x, m.body.y + 1.6, m.body.z];
@@ -1140,15 +1153,21 @@ impl Game {
             self.sfx(v, at, 0.6);
         }
         let m = &mut self.mobs[i];
-        m.body.vx += k[0] * 7.0;
-        m.body.vz += k[1] * 7.0;
-        m.body.vy = 5.0;
+        if m.t != mob::GUARDIAN {
+            m.body.vx += k[0] * 7.0;
+            m.body.vz += k[1] * 7.0;
+            m.body.vy = 5.0;
+        }
         if m.health <= 0.0 {
             let pos = [m.body.x, m.body.y + 0.4, m.body.z];
-            let xp = if m.is_baby() || m.t == mob::VILLAGER { 0 } else if m.hostile() { 5 } else { 2 };
+            let boss = m.t == mob::GUARDIAN;
+            let xp = if boss { crate::guardian::XP } else if m.is_baby() || m.t == mob::VILLAGER { 0 } else if m.hostile() { 5 } else { 2 };
             let loot = m.drops(&mut self.rng);
-            // lodo-eco perto bebe a experiência e se espalha
-            if !self.sculk_feed(pos, xp) {
+            if boss {
+                self.notice("O Guardião Cego caiu! O Abismo ficou em silêncio".into());
+            }
+            // lodo-eco perto bebe a experiência e se espalha (a do Guardião é sempre de quem venceu)
+            if boss || !self.sculk_feed(pos, xp) {
                 self.add_xp(xp);
             }
             for (id, n) in loot {

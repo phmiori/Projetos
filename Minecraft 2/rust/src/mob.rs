@@ -46,7 +46,16 @@ pub const COPPER_GOLEM: usize = 33;
 /// Grande Atualização, fase 5: Redemoinho (Salões de Cobre) e esqueleto do brejo (pântano, flechas venenosas)
 pub const BREEZE: usize = 34;
 pub const BOGGED: usize = 35;
-pub const TYPES: usize = 36;
+/// fase 6, parte 2: Guardião Cego (chamado pelo 4º aviso do Abismo; caça pelo som)
+pub const GUARDIAN: usize = 36;
+pub const TYPES: usize = 37;
+/// Guardião: segundos saindo do chão, cavando para ir embora, carregando o estrondo; sem ouvir nada por LEAVE s, vai embora
+pub const EMERGE_TIME: f64 = 5.0;
+pub const DIG_TIME: f64 = 3.5;
+pub const BOOM_TIME: f64 = 1.7;
+pub const LEAVE: f64 = 60.0;
+/// alcance do estrondo (atravessa paredes)
+pub const BOOM_RANGE: f64 = 15.0;
 /// Escama de tatu e armadura de lobo (6 escamas)
 pub const SCUTE: i32 = 457;
 pub const WOLF_ARMOR: i32 = 458;
@@ -156,6 +165,7 @@ const SOUNDS: [Option<&str>; TYPES] = [
     None, None,
     None,
     None, Some("esqueleto"),
+    Some("guardiao"),
 ];
 
 pub fn voice(t: usize) -> Option<&'static str> {
@@ -250,6 +260,16 @@ pub struct Mob {
     pub idle_at: Option<[f64; 3]>,
     /// Redemoinho: ângulo das hastes e dos anéis que giram (só o desenho)
     pub spin: f64,
+    /// Guardião Cego: o último som que ouviu (para onde vai), segundos sem ouvir nada, saindo do chão (contando
+    /// para baixo), cavando para ir embora (contando para cima), carregando o estrondo e a espera entre dois
+    pub listen: Option<[f64; 3]>,
+    pub quiet: f64,
+    pub emerge: f64,
+    pub dig: f64,
+    pub boom: f64,
+    pub boom_cd: f64,
+    sniff: f64,
+    stuck: f64,
 }
 
 /// O que a criatura enxerga do mundo e dos outros a cada passo.
@@ -335,6 +355,14 @@ impl Mob {
             job_time: 0.0,
             idle_at: None,
             spin: rng.next() * 6.0,
+            listen: None,
+            quiet: 0.0,
+            emerge: 0.0,
+            dig: 0.0,
+            boom: 0.0,
+            boom_cd: 4.0,
+            sniff: 3.0,
+            stuck: 0.0,
         }
     }
 
@@ -366,13 +394,15 @@ impl Mob {
         self.t == WOLF || self.bear() || self.tiger() || self.t == MUSKOX || self.t == IRON_GOLEM
     }
     pub fn hostile(&self) -> bool {
-        matches!(self.t, ZOMBIE | SPIDER | CREEPER | SKELETON | ENDERMAN | VIGIA | BREEZE | BOGGED)
+        matches!(self.t, ZOMBIE | SPIDER | CREEPER | SKELETON | ENDERMAN | VIGIA | BREEZE | BOGGED | GUARDIAN)
     }
     pub fn attacks_player(&self) -> bool {
         (self.hostile() && (self.t != ENDERMAN || self.angry > 0.0)) || (!self.calm && (self.t == SHARK || self.scorpion() || (self.fighter() && self.angry > 0.0 && !self.tamed)))
     }
     pub fn attack_damage(&self) -> f64 {
-        if self.t == IRON_GOLEM {
+        if self.t == GUARDIAN {
+            14.0
+        } else if self.t == IRON_GOLEM {
             8.0
         } else if self.t == ENDERMAN {
             4.0
@@ -405,6 +435,9 @@ impl Mob {
         }
         if self.t == BIRD {
             return self.fly(dt, s, r);
+        }
+        if self.t == GUARDIAN {
+            return self.guardian(dt, s, r);
         }
         let w = s.w;
         self.body.update_fluids(w);
@@ -721,6 +754,131 @@ impl Mob {
         }
     }
 
+    /// Guardião Cego: não enxerga. Vai até o último som que ouviu (o jogo põe em `listen`), fareja quem está a até
+    /// 6 blocos de vez em quando e sente quem encosta nele. Golpe forte de perto; se o barulho veio de alguém longe
+    /// ou que ele não alcança, para, carrega e solta um estrondo que atravessa paredes (`wants_shoot`).
+    fn guardian<W: Blocks>(&mut self, dt: f64, s: &Sight<W>, r: &mut Rng) {
+        let w = s.w;
+        self.hurt -= dt;
+        self.attack_cd -= dt;
+        self.boom_cd -= dt;
+        self.ai_timer -= dt;
+        self.wants_attack = false;
+        self.wants_shoot = false;
+        self.body.vx = 0.0;
+        self.body.vz = 0.0;
+        if self.emerge > 0.0 || self.dig > 0.0 {
+            // saindo do chão ou cavando para ir embora: parado, sem cair
+            if self.emerge > 0.0 {
+                self.emerge = (self.emerge - dt).max(0.0);
+            } else {
+                self.dig += dt;
+            }
+            return;
+        }
+        self.quiet += dt;
+        if self.quiet >= LEAVE {
+            self.dig = 0.001; // nada a ouvir: volta para o fundo
+            self.listen = None;
+            return;
+        }
+        let (px, pz, py) = (s.p[0] - self.body.x, s.p[2] - self.body.z, s.p[1] - self.body.y);
+        let dist = (px * px + pz * pz).sqrt();
+        // encostou nele: sente; e fareja quem está perto (devagar e agachado ajuda, mas não esconde de perto)
+        if s.can_target && dist < 2.4 && py.abs() < 3.0 {
+            self.listen = Some(s.p);
+            self.quiet = 0.0;
+        }
+        self.sniff -= dt;
+        if self.sniff <= 0.0 {
+            self.sniff = 5.0 + r.next() * 3.0;
+            if s.can_target && dist < 6.0 && py.abs() < 4.0 {
+                self.listen = Some(s.p);
+                self.quiet = 0.0;
+            }
+        }
+        let (mut tx, mut tz, mut speed) = (0.0, 0.0, info(self.t).speed);
+        let mut face = None;
+        if self.boom > 0.0 {
+            self.boom += dt;
+            face = Some(atan2(px, pz));
+            if self.boom >= BOOM_TIME {
+                self.wants_shoot = true;
+                self.boom = 0.0;
+                self.boom_cd = 6.0 + r.next() * 2.0;
+            }
+        } else if let Some(l) = self.listen {
+            let (dx, dz) = (l[0] - self.body.x, l[2] - self.body.z);
+            let dd = (dx * dx + dz * dz).sqrt();
+            // o som veio de um jogador que está longe ou que ele não consegue alcançar: estrondo
+            let from_player = s.can_target && ((s.p[0] - l[0]).powi(2) + (s.p[2] - l[2]).powi(2)).sqrt() < 4.0;
+            if self.body.hit_wall || (dd > 1.5 && (self.body.vx.abs() + self.body.vz.abs()) < 0.3) {
+                self.stuck += dt;
+            } else {
+                self.stuck = (self.stuck - dt).max(0.0);
+            }
+            // longe, ou perto mas fora do alcance da mão (no alto de um pilar, atrás de uma parede)
+            let unreachable = self.stuck > 1.5 || (dist < 3.0 && py.abs() > 2.2);
+            let far = dist < BOOM_RANGE && py.abs() < 10.0 && (dist > 5.0 || unreachable);
+            if from_player && far && self.boom_cd <= 0.0 && (unreachable || r.next() < dt * 0.3) {
+                self.boom = 0.001;
+                self.stuck = 0.0;
+            } else if dd > 1.2 {
+                tx = dx / dd;
+                tz = dz / dd;
+                speed *= 1.5;
+            } else {
+                self.listen = None; // chegou e não achou ninguém: fica escutando
+                self.ai_timer = 2.0 + r.next() * 2.0;
+            }
+        } else if self.ai_timer <= 0.0 {
+            self.ai_timer = 3.0 + r.next() * 4.0;
+            let a = r.next() * std::f64::consts::TAU;
+            (self.dir_x, self.dir_z) = if r.next() < 0.5 { (0.0, 0.0) } else { (a.sin(), a.cos()) };
+        } else {
+            (tx, tz) = (self.dir_x, self.dir_z);
+            speed *= 0.4;
+        }
+        // golpe em quem está encostado (e que ele já percebeu)
+        if s.can_target && self.listen.is_some() && self.boom <= 0.0 && dist < 2.1 && py.abs() < 2.2 {
+            (tx, tz) = (0.0, 0.0);
+            face = Some(atan2(px, pz));
+            if self.attack_cd <= 0.0 {
+                self.wants_attack = true;
+                self.attack_cd = 1.6;
+            }
+        }
+        if let Some(f) = face {
+            self.turn_to(f, dt, 6.0);
+        } else if tx != 0.0 || tz != 0.0 {
+            self.turn_to(atan2(tx, tz), dt, 4.0);
+        }
+        self.body.vx = tx * speed;
+        self.body.vz = tz * speed;
+        if self.body.in_water || self.body.in_lava {
+            self.body.vy += (2.2 - self.body.vy) * (dt * 3.0).min(1.0);
+        } else {
+            self.body.vy = (self.body.vy - 28.0 * dt).max(-50.0);
+        }
+        if self.body.hit_wall && (tx != 0.0 || tz != 0.0) && (self.body.on_ground || self.body.in_water) {
+            self.body.vy = 7.6;
+        }
+        self.body.do_move(dt, w, false);
+        self.walk += (self.body.vx * self.body.vx + self.body.vz * self.body.vz).sqrt() * dt;
+        self.body.landed_fall = 0.0;
+    }
+
+    /// Guardião: quanto do corpo está enterrado (0 a 1) saindo do chão ou indo embora.
+    pub fn sunk(&self) -> f64 {
+        if self.t != GUARDIAN {
+            0.0
+        } else if self.emerge > 0.0 {
+            self.emerge / EMERGE_TIME
+        } else {
+            (self.dig / DIG_TIME).min(1.0)
+        }
+    }
+
     /// Enderman: some e aparece em outro lugar firme (perto do alvo, se estiver perseguindo).
     pub fn teleport<W: Blocks>(&mut self, w: &W, near: Option<[f64; 3]>, r: &mut Rng) -> bool {
         for _ in 0..12 {
@@ -1009,6 +1167,8 @@ impl Mob {
             VIGIA => vec![],
             ARMADILLO => vec![(SCUTE, n(r, 2))],
             BREEZE => vec![(crate::wind::ROD, 1 + n(r, 2))],
+            // Guardião Cego: diamantes e sensores de eco
+            GUARDIAN => vec![(204, 2 + n(r, 3)), (554, 1 + n(r, 2))],
             BOGGED => {
                 let b = n(r, 3);
                 let a = if n(r, 2) == 0 { 1 + n(r, 2) } else { 0 };
@@ -1152,7 +1312,7 @@ impl Mob {
         let palette = self.palette();
         let wing_a = if self.t == BIRD { if self.flying { ((self.walk * 7.0).sin() * 0.9 + 0.15) as f32 } else { -1.35 } } else { 0.0 };
         let tail_a = ((self.walk * 5.0).sin() * if self.t == SHARK || self.t == NARWHAL { 0.3 } else { 0.45 }) as f32;
-        let (x, y, z) = (self.body.x as f32, self.body.y as f32, self.body.z as f32);
+        let (x, y, z) = (self.body.x as f32, (self.body.y - self.sunk() * self.body.h) as f32, self.body.z as f32);
         const SHADE: [f32; 6] = [0.8, 0.8, 1.0, 0.55, 0.7, 0.7];
         // cantos de cada face (na ordem dos índices 0..7: bit 0 = x, bit 1 = y, bit 2 = z)
         const FACES: [[usize; 4]; 6] = [[1, 3, 7, 5], [0, 4, 6, 2], [2, 6, 7, 3], [0, 1, 5, 4], [4, 5, 7, 6], [0, 2, 3, 1]];
@@ -1227,6 +1387,12 @@ impl Mob {
             }
             if self.climate != 0 && !bx.glow {
                 col = climate_color(self.t, self.climate, col);
+            }
+            if self.t == GUARDIAN && bx.glow && self.boom > 0.0 {
+                // carregando o estrondo: o peito e as antenas clareiam até quase branco
+                let k = (self.boom / BOOM_TIME).min(1.0) as f32;
+                let m = |v: u32| ((v & 255) as f32 + (255.0 - (v & 255) as f32) * k * 0.85) as u32;
+                col = m(col >> 16) << 16 | m(col >> 8) << 8 | m(col);
             }
             if self.t == COPPER_GOLEM && self.copper > 0 && !bx.glow {
                 col = crate::copper::patina(col, self.copper);

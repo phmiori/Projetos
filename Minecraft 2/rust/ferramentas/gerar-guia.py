@@ -180,6 +180,7 @@ MOBS = {
     "Enderman": ("No escuro (raro); fica bravo se for olhado", "pérola do End (0–1)", "—", "monstro"),
     "Vigia de Casca": ("Bosque Cinzento, de noite, perto de um Cerne; só anda quando ninguém olha", "nada (quebre o Cerne no tronco pálido para ele se desfazer)", "—", "monstro"),
     "Redemoinho": ("Geradores de desafio dos Salões de Cobre", "hastes de vento (1–2)", "—", "monstro"),
+    "Guardião Cego": ("Abismo Silencioso: sai do chão no 4º aviso dos gritadores; não enxerga e caça pelo som", "diamantes (2–4), sensores de eco (1–2) e 50 de experiência", "—", "chefe"),
     "Esqueleto do brejo": ("Pântano, no escuro, e geradores dos Salões de Cobre; as flechas envenenam", "ossos (0–2) e flechas (1–2)", "—", "monstro"),
     "Golem de Cobre": ("Feito por você: abóbora em cima de um bloco de cobre", "lingotes de cobre (1–3) e o que estiver carregando", "—", "ajudante"),
     "Tatu": ("Savana; se enrola quando alguém chega perto", "escama de tatu (0–1); também solta escamas sozinho de tempos em tempos", "sementes", "animal"),

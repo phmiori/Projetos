@@ -389,6 +389,7 @@ impl Generator {
         self.decorate(&mut c, &heights, &biomes);
         if self.climate {
             self.grow_abyss(&mut c);
+            self.build_cities(&mut c);
         }
         if self.modern {
             self.grow_crystals(&mut c);

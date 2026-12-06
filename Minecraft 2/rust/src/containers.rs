@@ -129,6 +129,8 @@ impl Game {
             let mut c = vec![Stack::default(); CHEST_SIZE];
             if self.gen.igloo_chest(x, y, z) {
                 fill_igloo_loot(&mut c, x, y, z);
+            } else if self.gen.city_chest(x, y, z) {
+                crate::city::fill_city_loot(&mut c, x, y, z);
             }
             self.chests.insert(k.clone(), c);
         }

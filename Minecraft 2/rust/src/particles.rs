@@ -147,6 +147,31 @@ impl Game {
         }
     }
 
+    /// Estrondo do Guardião: anéis turquesa de `from` até `to` (atravessam paredes).
+    pub fn boom_bits(&mut self, from: [f64; 3], to: [f64; 3]) {
+        let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+        let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(0.01);
+        let u = [d[0] / len, d[1] / len, d[2] / len];
+        // dois vetores de lado, para desenhar o anel em volta da linha
+        let a = if u[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] };
+        let s1 = [u[1] * a[2] - u[2] * a[1], u[2] * a[0] - u[0] * a[2], u[0] * a[1] - u[1] * a[0]];
+        let l1 = (s1[0] * s1[0] + s1[1] * s1[1] + s1[2] * s1[2]).sqrt().max(0.01);
+        let s1 = [s1[0] / l1, s1[1] / l1, s1[2] / l1];
+        let s2 = [u[1] * s1[2] - u[2] * s1[1], u[2] * s1[0] - u[0] * s1[2], u[0] * s1[1] - u[1] * s1[0]];
+        let rings = (len / 1.2).ceil() as i32;
+        for k in 0..=rings {
+            let t = k as f64 / rings.max(1) as f64 * len;
+            let c = [from[0] + u[0] * t, from[1] + u[1] * t, from[2] + u[2] * t];
+            let r = 0.35 + 0.25 * (k as f64 / rings.max(1) as f64);
+            for j in 0..10 {
+                let ang = j as f64 / 10.0 * std::f64::consts::TAU;
+                let (ca, sa) = (ang.cos() * r, ang.sin() * r);
+                let q = [c[0] + s1[0] * ca + s2[0] * sa, c[1] + s1[1] * ca + s2[1] * sa, c[2] + s1[2] * ca + s2[2] * sa];
+                self.particle(q, [u[0] * 1.5, u[1] * 1.5, u[2] * 1.5], 0.7, 0.07, 0.0, rgb(if k % 2 == 0 { 0x2FD6E0 } else { 0xB8FAFF }), true);
+            }
+        }
+    }
+
     pub fn smoke(&mut self, p: [f64; 3]) {
         let grey = (150.0 + self.r() * 90.0) as u32;
         let q = [p[0] + (self.r() - 0.5) * 0.3, p[1], p[2] + (self.r() - 0.5) * 0.3];

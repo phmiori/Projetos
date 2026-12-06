@@ -142,8 +142,9 @@ pub fn create_world(name: &str, seed_text: &str, creative: bool, char_name: &str
     std::fs::create_dir_all(dir.join("chunks"))?;
     let now = now_ms();
     let char_name = if char_name.trim().is_empty() { "Explorador" } else { char_name.trim() };
+    // geracao=3: biomas, ruínas, Salões de Cobre e Abismo da Grande Atualização (os mundos antigos ficam como eram)
     let text = format!(
-        "#Mundo de Blocos\nnome={}\nsemente={seed}\ntamanhoBiomas={}\nmodo={}\ncriado={now}\nultimoJogo={now}\npersonagem.nome={}\nhora={}\ndiaDuracao={}\ndia=1\nalturaExtra={}\ngeracao=2\n",
+        "#Mundo de Blocos\nnome={}\nsemente={seed}\ntamanhoBiomas={}\nmodo={}\ncriado={now}\nultimoJogo={now}\npersonagem.nome={}\nhora={}\ndiaDuracao={}\ndia=1\nalturaExtra={}\ngeracao=3\n",
         escape(name),
         2.0,
         if creative { "criativo" } else { "sobrevivencia" },

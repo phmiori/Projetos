@@ -34,6 +34,8 @@ const SHRIEK_REST: f64 = 5.0;
 const WARN_REST: f64 = 10.0;
 const WARN_DECAY: f64 = 600.0;
 pub const MAX_WARN: u8 = 3;
+/// O aviso depois do 3º chama o Guardião Cego (src/guardian.rs).
+pub const SUMMON: u8 = MAX_WARN + 1;
 const DARK_TIME: f64 = 8.0;
 /// Faixa de altura do Abismo.
 pub const LOW: i32 = 11;
@@ -230,6 +232,7 @@ impl Game {
 
     /// Os sensores perto do som acendem; se foi um jogador, os gritadores perto deles gritam.
     fn hear(&mut self, v: Vibe) {
+        self.guardians_hear(v.p);
         let r = RANGE as i32;
         let (cx, cy, cz) = (v.p[0].floor() as i32, v.p[1].floor() as i32, v.p[2].floor() as i32);
         let mut lit = Vec::new();
@@ -280,7 +283,7 @@ impl Game {
         let mut list: Vec<[i32; 3]> = found.into_iter().collect();
         list.sort();
         for p in list {
-            if self.shriek(p, v.who) {
+            if self.shriek(p, v.who, v.p) {
                 break; // um grito por som basta
             }
         }
@@ -288,7 +291,7 @@ impl Game {
 
     /// O gritador grita (se não gritou há pouco). Se nasceu com o mundo, avisa o Abismo sobre quem fez o som.
     /// Devolve true se gritou.
-    fn shriek(&mut self, p: [i32; 3], who: i64) -> bool {
+    fn shriek(&mut self, p: [i32; 3], who: i64, noise: [f64; 3]) -> bool {
         if self.ex.abyss.shriekers.contains_key(&p) {
             return false;
         }
@@ -313,9 +316,12 @@ impl Game {
             return true;
         }
         let w = self.ex.abyss.warnings.entry(name).or_insert((0, 0.0));
+        let was = w.0;
         w.0 = (w.0 + 1).min(MAX_WARN);
         w.1 = 0.0;
-        let level = w.0;
+        // depois de 3 avisos, o próximo chama o Guardião (se já não houver um por perto, é só mais um aviso)
+        let now = w.0;
+        let level = if was >= MAX_WARN && self.summon_guardian(p, noise) { SUMMON } else { now };
         if who == -2 {
             self.abyss_warned(level);
         } else if let Some(n) = &self.net {
@@ -336,7 +342,8 @@ impl Game {
         let msg = match level {
             1 => "Um gritador avisou o Abismo... (aviso 1 de 3)".to_string(),
             2 => "O Abismo ouviu você de novo (aviso 2 de 3)".to_string(),
-            _ => "O Abismo está atento: faça silêncio (aviso 3 de 3)".to_string(),
+            3 => "O Abismo está atento: o próximo aviso chama o Guardião Cego (aviso 3 de 3)".to_string(),
+            _ => "O Guardião Cego está saindo do chão! Ele não enxerga: fique quieto ou fuja".to_string(),
         };
         self.notice(msg);
     }
