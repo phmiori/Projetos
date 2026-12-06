@@ -69,6 +69,9 @@ pub const GUST: u8 = 40;
 pub const VIBE: u8 = 41;
 /// anfitrião → amigos: 0 = um gritador gritou (x, y, z); 1 = você foi notado (nível do aviso)
 pub const ABYSS: u8 = 42;
+/// Baleia-nuvem na LAN (fase 7, parte 2): 0 lugares (anfitrião -> todos: baleia e 4 jogadores), 1 botão direito
+/// (amigo -> anfitrião: baleia, item, agachado), 2 desceu (baleia), 3 rumo do piloto (baleia, vx, vy, vz, direção)
+pub const RIDE: u8 = 43;
 pub const CLOSED: u8 = 99;
 
 /// Bloco e estado num inteiro do pacote BLOCK. Os bits 0-7 e 8-15 são os mesmos do Java (id e direção); o byte
@@ -309,11 +312,13 @@ pub struct Remote {
     pub has_state: bool,
     /// só no anfitrião: a conexão desse amigo
     pub conn: Option<usize>,
+    /// caindo de paraquedas (desceu da baleia no ar)
+    pub chute: bool,
 }
 
 impl Remote {
     pub(crate) fn new(id: i32, name: String, persona: [usize; 4]) -> Remote {
-        Remote { id, name, persona, pos: [0.0; 3], yaw: 0.0, pitch: 0.0, target: [0.0; 5], walk: 0.0, speed: 0.0, swing: 0.0, held: 0, has_state: false, conn: None }
+        Remote { id, name, persona, pos: [0.0; 3], yaw: 0.0, pitch: 0.0, target: [0.0; 5], walk: 0.0, speed: 0.0, swing: 0.0, held: 0, has_state: false, conn: None, chute: false }
     }
 
     fn set_target(&mut self, t: [f64; 5], swinging: bool, held: i32) {
@@ -767,12 +772,16 @@ impl Game {
         let held = self.inv.s[self.slot];
         let held = if held.empty() { 0 } else { held.id };
         let swing = self.swing > 0.2;
+        let chute = self.ex.chute;
+        // quem está sentado numa baleia aparece no lugar dele (anda junto com ela, sem atraso)
+        let seated = self.seated_players();
         let mobs_out = if host {
             let mut o = Out::new(MOBS).i(self.mobs.len() as i32);
             for m in &self.mobs {
                 o = o.i(m.id).i(m.t as i32).f(m.body.x).f(m.body.y).f(m.body.z).f(m.yaw).f(m.walk).bo(m.hurt > 0.0).f(mob_anim(m));
             }
-            Some(o)
+            // o relógio do anfitrião (para a baleia andar lisa na tela dos amigos)
+            Some(o.dbl(self.start.elapsed().as_secs_f64()))
         } else {
             None
         };
@@ -803,6 +812,10 @@ impl Game {
         let n = self.net.as_mut().unwrap();
         for r in n.remotes.values_mut() {
             r.update(dt);
+            if let Some((_, p)) = seated.iter().find(|(id, _)| *id == r.id) {
+                r.pos = *p;
+                r.speed = 0.0;
+            }
         }
         for (c, o) in offers {
             n.send_to(c, o);
@@ -810,7 +823,7 @@ impl Game {
         n.state_timer -= dt;
         if n.state_timer <= 0.0 {
             n.state_timer = 0.05; // 20 vezes por segundo
-            n.send(Out::new(STATE).i(n.my_id).f(px).f(py).f(pz).f(yaw).f(pitch).bo(swing).i(held), None);
+            n.send(Out::new(STATE).i(n.my_id).f(px).f(py).f(pz).f(yaw).f(pitch).bo(swing).i(held).bo(chute), None);
         }
         if host {
             n.time_timer -= dt;
@@ -865,9 +878,10 @@ impl Game {
             STATE => {
                 let id = d.i();
                 let t = [d.f(), d.f(), d.f(), d.f(), d.f()];
-                let (sw, held) = (d.bo(), d.i());
+                let (sw, held, chute) = (d.bo(), d.i(), d.bo());
                 if let Some(r) = self.net.as_mut().and_then(|n| n.remotes.get_mut(&id)) {
                     r.set_target(t, sw, held);
+                    r.chute = chute;
                 }
             }
             BLOCK => {
@@ -881,6 +895,15 @@ impl Game {
                 self.day = d.i();
             }
             MOBS => {
+                let now = self.start.elapsed().as_secs_f64();
+                // o relógio do anfitrião vem no fim do pacote
+                let host_t = {
+                    let mut tail = In::new(&data[data.len().saturating_sub(8)..]);
+                    tail.dbl()
+                };
+                let diff = host_t - now;
+                // a diferença do pacote mais rápido (devagar esquece, se o relógio escorregar)
+                self.ex.host_clock = Some(self.ex.host_clock.map_or(diff, |c| diff.max(c - 0.002)));
                 let n = d.i().max(0) as usize;
                 let mut seen = Vec::with_capacity(n);
                 for _ in 0..n {
@@ -899,9 +922,15 @@ impl Game {
                         }
                     };
                     let m = &mut self.mobs[i];
-                    m.body.vx = (x - m.body.x) * 10.0; // para a animação das pernas
-                    m.body.vz = (z - m.body.z) * 10.0;
-                    (m.body.x, m.body.y, m.body.z, m.yaw, m.walk) = (x, y, z, yaw, walk);
+                    if m.t == mob::WHALE {
+                        // a baleia desliza (whale::glide) em vez de pular de um pacote a outro
+                        crate::whale::received(m, [x, y, z, yaw], host_t);
+                        m.walk = walk;
+                    } else {
+                        m.body.vx = (x - m.body.x) * 10.0; // para a animação das pernas
+                        m.body.vz = (z - m.body.z) * 10.0;
+                        (m.body.x, m.body.y, m.body.z, m.yaw, m.walk) = (x, y, z, yaw, walk);
+                    }
                     if hurt {
                         m.hurt = 0.1;
                     }
@@ -1052,6 +1081,15 @@ impl Game {
                 let s = d.s();
                 self.notice(s);
             }
+            RIDE => {
+                if d.i() == 0 {
+                    let id = d.i();
+                    let seats = [d.i(), d.i(), d.i(), d.i()];
+                    if let Some(m) = self.mobs.iter_mut().find(|m| m.id == id && m.t == mob::WHALE) {
+                        m.seated = seats;
+                    }
+                }
+            }
             POISON => {
                 let secs = d.f();
                 self.poison(secs.clamp(0.0, 30.0));
@@ -1191,12 +1229,13 @@ impl Game {
             STATE => {
                 d.i();
                 let t = [d.f(), d.f(), d.f(), d.f(), d.f()];
-                let (sw, held) = (d.bo(), d.i());
+                let (sw, held, chute) = (d.bo(), d.i(), d.bo());
                 let n = self.net.as_mut().unwrap();
                 if let Some(r) = n.remotes.get_mut(&rid) {
                     r.set_target(t, sw, held);
+                    r.chute = chute;
                 }
-                n.send(Out::new(STATE).i(rid).f(t[0]).f(t[1]).f(t[2]).f(t[3]).f(t[4]).bo(sw).i(held), Some(conn));
+                n.send(Out::new(STATE).i(rid).f(t[0]).f(t[1]).f(t[2]).f(t[3]).f(t[4]).bo(sw).i(held).bo(chute), Some(conn));
             }
             BLOCK => {
                 let (x, y, z, v) = (d.i(), d.i(), d.i(), d.i());
@@ -1366,6 +1405,28 @@ impl Game {
                     n.send_to(conn, Out::new(GIVE).i(crate::trial::KEY).i(1).s("Cofre"));
                 }
             }
+            RIDE => {
+                let (kind, id) = (d.i(), d.i());
+                let Some(i) = self.mobs.iter().position(|m| m.id == id && m.t == mob::WHALE) else { return };
+                match kind {
+                    1 => {
+                        let (held, sneak) = (d.i(), d.bo());
+                        let r = self.whale_action(i, rid, held, sneak);
+                        if let Some(msg) = r.message() {
+                            self.net.as_ref().unwrap().send_to(conn, Out::new(TOAST).s(msg));
+                        }
+                    }
+                    2 => self.leave_whale(rid, Some(id)),
+                    3 => {
+                        let st = [d.f(), d.f(), d.f(), d.f()];
+                        if self.mobs[i].seated[0] == rid {
+                            let now = self.start.elapsed().as_secs_f64();
+                            self.ex.whale_steer.insert(id, (st, now));
+                        }
+                    }
+                    _ => {}
+                }
+            }
             MOB_USE => {
                 let (id, held) = (d.i(), d.i());
                 let name = self.net.as_ref().unwrap().remotes.get(&rid).map(|r| r.name.clone()).unwrap_or_default();
@@ -1386,6 +1447,9 @@ impl Game {
                 if let Some(r) = n.remotes.remove(&rid) {
                     n.send(Out::new(LEAVE).i(rid), None);
                     self.notice(format!("{} saiu do mundo", r.name));
+                }
+                if rid >= 0 {
+                    self.leave_whale(rid, None);
                 }
             }
             _ => {}

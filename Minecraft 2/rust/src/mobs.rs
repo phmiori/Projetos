@@ -172,6 +172,7 @@ impl Game {
     pub fn update_mobs(&mut self, dt: f64) {
         if self.is_client() {
             // no mundo de outro, as criaturas vêm do anfitrião (MOBS); aqui só as pernas e o susto
+            let host_now = self.start.elapsed().as_secs_f64() + self.ex.host_clock.unwrap_or(0.0);
             for m in self.mobs.iter_mut() {
                 m.hurt = (m.hurt - dt).max(0.0);
                 if m.t == mob::BREEZE {
@@ -179,6 +180,7 @@ impl Game {
                 }
                 if m.t == mob::WHALE {
                     m.spin += dt;
+                    crate::whale::glide(m, host_now);
                 }
             }
             self.update_arrows(dt);

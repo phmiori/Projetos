@@ -175,7 +175,34 @@ pub fn body(out: &mut Sink, base: &Tf, persona: [usize; 4], pose: &Pose, light: 
     arm_r
 }
 
+/// Paraquedas aberto em cima de quem cai (pés em `p`): uma cúpula de 8 gomos vermelhos e brancos e 4 cordas.
+pub fn draw_chute(ui: &mut Ui, p: [f64; 3], light: f32) {
+    let (x, y, z) = (p[0] as f32, p[1] as f32, p[2] as f32);
+    let (r_out, r_in, low, mid, top) = (1.7f32, 0.9f32, 3.0f32, 3.55f32, 3.75f32);
+    let ring = |r: f32, h: f32, a: f32| [x + a.sin() * r, y + h, z + a.cos() * r];
+    for k in 0..8 {
+        let (a0, a1) = (k as f32 * std::f32::consts::TAU / 8.0, (k + 1) as f32 * std::f32::consts::TAU / 8.0);
+        let c = if k % 2 == 0 { [0.86, 0.22, 0.2] } else { [0.95, 0.95, 0.92] };
+        let col = |s: f32| [c[0] * light * s, c[1] * light * s, c[2] * light * s, 1.0];
+        ui.solid_quad([ring(r_out, low, a0), ring(r_out, low, a1), ring(r_in, mid, a1), ring(r_in, mid, a0)], col(0.85));
+        ui.solid_quad([ring(r_in, mid, a0), ring(r_in, mid, a1), ring(0.0, top, a1), ring(0.0, top, a0)], col(1.0));
+    }
+    // cordas: dos ombros até a borda
+    let t = 0.02;
+    for k in 0..4 {
+        let a = k as f32 * std::f32::consts::FRAC_PI_2 + std::f32::consts::FRAC_PI_4;
+        let s = [x + a.sin() * 0.25, y + 1.4, z + a.cos() * 0.25];
+        let e = ring(r_out, low, a);
+        let col = [0.25 * light, 0.22 * light, 0.2 * light, 1.0];
+        ui.solid_quad([[s[0] - t, s[1], s[2]], [s[0] + t, s[1], s[2]], [e[0] + t, e[1], e[2]], [e[0] - t, e[1], e[2]]], col);
+        ui.solid_quad([[s[0], s[1], s[2] - t], [s[0], s[1], s[2] + t], [e[0], e[1], e[2] + t], [e[0], e[1], e[2] - t]], col);
+    }
+}
+
 fn draw_one(ui: &mut Ui, r: &Remote, light: f32) {
+    if r.chute {
+        draw_chute(ui, r.pos, light);
+    }
     let amount = (r.speed / 4.0).min(1.0) as f32;
     let phase = (r.walk * 2.6) as f32;
     let leg = phase.sin() * 0.75 * amount;
@@ -256,6 +283,11 @@ impl Game {
                 r.has_state = true;
                 draw_one(ui, &r, 1.0);
             }
+        }
+        if self.ex.chute {
+            let p = [self.player.x, self.player.y, self.player.z];
+            let sky = self.sky_light(p[0].floor() as i32, (p[1] + 3.0).floor() as i32, p[2].floor() as i32) as f32 / 15.0 * (0.13 + 0.87 * daylight);
+            draw_chute(ui, p, (sky * 0.95 + 0.05).min(1.0));
         }
         let Some(n) = &self.net else { return };
         for r in n.remotes.values().filter(|r| r.has_state && r.id != n.my_id) {

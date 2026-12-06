@@ -273,11 +273,15 @@ pub struct Mob {
     pub boom_cd: f64,
     sniff: f64,
     stuck: f64,
-    /// baleia-nuvem: com arreio, quantos jogadores estão em cima e, com piloto, para onde ir neste quadro
-    /// (velocidade x, y, z e a direção para virar; o jogo põe a cada quadro)
+    /// baleia-nuvem: com arreio, quem está em cada lugar (número do jogador na LAN, 0 = anfitrião ou sozinho,
+    /// -1 = vazio; o lugar 0 guia) e, com piloto, para onde ir neste quadro (velocidade x, y, z e a direção para
+    /// virar; o jogo põe a cada quadro)
     pub harness: bool,
-    pub riders: u8,
+    pub seated: [i32; 4],
     pub steer: Option<[f64; 4]>,
+    /// no amigo da LAN: as últimas posições recebidas (relógio do anfitrião; x, y, z, direção), para a baleia
+    /// andar lisa entre um pacote e outro
+    pub net_hist: Vec<(f64, [f64; 4])>,
 }
 
 /// O que a criatura enxerga do mundo e dos outros a cada passo.
@@ -372,8 +376,9 @@ impl Mob {
             sniff: 3.0,
             stuck: 0.0,
             harness: false,
-            riders: 0,
+            seated: [-1; 4],
             steer: None,
+            net_hist: Vec::new(),
         }
     }
 

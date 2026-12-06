@@ -806,6 +806,7 @@ impl Game {
         self.update_particles(dt);
         self.ambient(dt);
         self.swing = (self.swing - dt).max(0.0);
+        self.drive_whales(dt);
         self.update_mobs(dt);
         self.carry_riders();
         self.update_gusts(dt);
@@ -1072,7 +1073,7 @@ impl Game {
 
         // criaturas, itens soltos, flechas e jogadores: antes da água, para a água transparente ficar por cima
         // dos que estão mergulhados (com o tom azul dela), como os blocos do fundo
-        if !self.drops.is_empty() || !self.mobs.is_empty() || !self.arrows.is_empty() || !self.primed.is_empty() || !self.particles.is_empty() || self.net.is_some() || !self.ex.boats.is_empty() || self.ex.fishing.is_some() || self.ex.weather.strength > 0.0 {
+        if !self.drops.is_empty() || !self.mobs.is_empty() || !self.arrows.is_empty() || !self.primed.is_empty() || !self.particles.is_empty() || self.net.is_some() || !self.ex.boats.is_empty() || self.ex.fishing.is_some() || self.ex.weather.strength > 0.0 || self.ex.chute {
             self.draw_drops(&mut g.ui, sky.daylight);
             self.draw_players(&mut g.ui, sky.daylight);
             self.draw_particles(&mut g.ui, sky.daylight);
@@ -1643,6 +1644,9 @@ fn main() {
     // --excluir-teste quadro: clica em "Excluir mundo" nesse quadro e de novo 60 quadros depois (testes)
     // --amigo-teste: depois de entrar (--entrar), faz o papel do amigo do teste automático do Java
     let mut friend_test = args.iter().any(|a| a == "--amigo-teste").then(amigo_teste::FriendTest::default);
+    // TESTE_BALEIA_LAN: quando o amigo virou piloto, a posição anterior da baleia e os passos dela (tremor)
+    let (mut pilot_since, mut last_whale, mut steps): (u32, Option<[f64; 3]>, Vec<f64>) = (0, None, Vec::new());
+    let mut chute_frames = 0;
     // --limpar-teste quadro: clica em "Limpar inventário" (criativo) nesse quadro e de novo 30 quadros depois
     let clear_test = arg("--limpar-teste").and_then(|f| f.parse::<u32>().ok());
     // --vestir-teste quadro: Shift+clique nos 9 espaços da barra, com o inventário aberto; 100 quadros depois fecha (testes)
@@ -2077,6 +2081,120 @@ fn main() {
                         if frame_no % 30 == 0 && frame_no >= 60 {
                             let w = whale(&game).map(|i| { let m = &game.mobs[i]; format!("{:.1} {:.1} {:.1}", m.body.x, m.body.y, m.body.z) });
                             eprintln!("quadro {frame_no}: jogador {px:.1} {py:.1} {pz:.1} vy {:.1} chão {} paraquedas {} montado {:?} vida {:.1} baleia {w:?}", game.player.vy, game.player.on_ground, game.ex.chute, game.ex.mount, game.health);
+                        }
+                    }
+                    if let Ok(role) = std::env::var("TESTE_BALEIA_LAN") {
+                        // baleia na LAN: o anfitrião (role "anfitriao", com --abrir-lan) cria uma baleia com arreio no
+                        // quadro 30, sobe no 60 e voa (W) do 300 ao 450; no 520 desce (Shift). O amigo (role "amigo",
+                        // com --entrar) sobe atrás no quadro 150; quando vira piloto, voa (W e Espaço) por 150 quadros
+                        // e desce (Shift) no ar: paraquedas até o chão. Os dois escrevem onde estão e o "tremor" da
+                        // baleia (o maior salto de um quadro comparado com a média)
+                        let whale = |game: &Game| game.mobs.iter().position(|m| m.t == mob::WHALE);
+                        if frame_no == 2 {
+                            game.creative = false;
+                            game.player.flying = false;
+                        }
+                        if role == "anfitriao" {
+                            if frame_no == 30 {
+                                let (px, py, pz) = (game.player.x, game.player.y, game.player.z);
+                                // (em cima das árvores, se precisar)
+                                for dy in 0..20 {
+                                    if let Some(i) = game.add_mob(mob::WHALE, px + 2.5, py + 0.5 + dy as f64, pz) {
+                                        game.mobs[i].harness = true;
+                                        game.mobs[i].yaw = 0.0;
+                                        break;
+                                    }
+                                }
+                            }
+                            if frame_no == 60 {
+                                if let Some(i) = whale(&game) {
+                                    game.inv.s[game.slot] = Default::default();
+                                    game.use_on_whale(i);
+                                }
+                            }
+                            if frame_no == 300 {
+                                game.keys.insert(KeyCode::KeyW);
+                                game.keys.insert(KeyCode::Space);
+                            }
+                            if frame_no == 340 {
+                                game.keys.remove(&KeyCode::Space);
+                            }
+                            if frame_no == 450 {
+                                game.keys.remove(&KeyCode::KeyW);
+                            }
+                            if frame_no == 520 {
+                                game.keys.insert(KeyCode::ShiftLeft);
+                            }
+                            if frame_no == 524 {
+                                game.keys.remove(&KeyCode::ShiftLeft);
+                            }
+                        } else {
+                            if frame_no == 150 {
+                                if let Some(i) = whale(&game) {
+                                    game.inv.s[game.slot] = Default::default();
+                                    game.use_on_whale(i);
+                                }
+                            }
+                            // virou piloto: conta os quadros desde então em `pilot_since`
+                            if game.ex.mount.is_some() && game.ex.seat == 0 && pilot_since == 0 {
+                                pilot_since = frame_no;
+                                eprintln!("amigo: virou piloto no quadro {frame_no}");
+                            }
+                            if pilot_since > 0 {
+                                let k = frame_no - pilot_since;
+                                if k == 20 {
+                                    game.keys.insert(KeyCode::KeyW);
+                                    game.keys.insert(KeyCode::Space);
+                                }
+                                if k == 60 {
+                                    game.keys.remove(&KeyCode::Space);
+                                }
+                                if k == 170 {
+                                    game.keys.remove(&KeyCode::KeyW);
+                                    game.keys.insert(KeyCode::ShiftLeft);
+                                }
+                                if k == 174 {
+                                    game.keys.remove(&KeyCode::ShiftLeft);
+                                }
+                            }
+                        }
+                        // fotos: FOTO_LAN=frente (amigo sentado atrás olhando para a frente), tras (anfitrião olhando
+                        // para trás no quadro 476) ou paraquedas (amigo olhando para cima depois de descer)
+                        let foto = std::env::var("FOTO_LAN").unwrap_or_default();
+                        if let Some(i) = whale(&game) {
+                            let wy = game.mobs[i].yaw;
+                            if foto == "frente" && game.ex.mount.is_some() && game.ex.seat > 0 {
+                                (game.player.yaw, game.player.pitch) = (wy, -0.25);
+                            }
+                            if foto == "lado" && game.ex.mount.is_some() && game.ex.seat > 0 {
+                                (game.player.yaw, game.player.pitch) = (wy + 1.2, -0.5);
+                            }
+                            if foto == "tras" && role == "anfitriao" && frame_no == 476 {
+                                (game.player.yaw, game.player.pitch) = (wy + std::f64::consts::PI, -0.45);
+                            }
+                        }
+                        if foto == "paraquedas" && game.ex.chute && pilot_since > 0 {
+                            game.player.pitch = 1.1;
+                            chute_frames += 1;
+                            if chute_frames == 12 {
+                                game.screenshot = true;
+                            }
+                        }
+                        if let Some(i) = whale(&game) {
+                            let m = &game.mobs[i];
+                            let p = [m.body.x, m.body.y, m.body.z];
+                            // velocidade de um quadro para o outro (blocos por segundo)
+                            if let Some(o) = last_whale {
+                                let step = ((p[0] - o[0]).powi(2) + (p[1] - o[1]).powi(2) + (p[2] - o[2]).powi(2)).sqrt();
+                                steps.push(step / dt.max(1e-4));
+                            }
+                            last_whale = Some(p);
+                        }
+                        if frame_no % 30 == 0 {
+                            let w = whale(&game).map(|i| { let m = &game.mobs[i]; format!("{:.1} {:.1} {:.1} lugares {:?}", m.body.x, m.body.y, m.body.z, m.seated) });
+                            let (avg, max, min) = if steps.is_empty() { (0.0, 0.0, 0.0) } else { (steps.iter().sum::<f64>() / steps.len() as f64, steps.iter().cloned().fold(0.0, f64::max), steps.iter().cloned().fold(f64::MAX, f64::min)) };
+                            eprintln!("{role} quadro {frame_no}: jogador {:.1} {:.1} {:.1} chão {} paraquedas {} montado {:?} lugar {} vida {:.1} baleia {w:?} velocidade média {avg:.1} maior {max:.1} menor {min:.1}", game.player.x, game.player.y, game.player.z, game.player.on_ground, game.ex.chute, game.ex.mount, game.ex.seat, game.health);
+                            steps.clear();
                         }
                     }
                     if std::env::var("TESTE_GUARDIAO").is_ok() {

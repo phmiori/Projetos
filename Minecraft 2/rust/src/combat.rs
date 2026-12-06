@@ -38,6 +38,16 @@ pub struct Extras {
     /// baleia-nuvem em que este jogador está (o id da criatura) e o paraquedas de quem desceu no ar (fase 7)
     pub mount: Option<i32>,
     pub chute: bool,
+    /// fase 7, parte 2: o lugar em que está sentado (0 guia), quando desceu (o amigo ignora a lista velha de
+    /// lugares por um instante), quando mandou o rumo ao anfitrião, a espera para repetir a lista de lugares e,
+    /// no anfitrião, o rumo que cada amigo piloto mandou (por baleia) e quando chegou
+    pub seat: usize,
+    pub left_at: f64,
+    pub steer_sent: f64,
+    pub seats_timer: f64,
+    pub whale_steer: std::collections::HashMap<i32, ([f64; 4], f64)>,
+    /// no amigo: relógio do anfitrião menos o daqui (o do pacote que chegou mais depressa)
+    pub host_clock: Option<f64>,
     /// veneno (fase 5, parte 2), rajadas de vento voando e a espera entre duas rajadas atiradas
     pub effects: crate::wind::Effects,
     pub gusts: Vec<crate::wind::Gust>,

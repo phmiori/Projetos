@@ -457,7 +457,27 @@ a geração no meio criaria emendas entre os pedaços já gerados e os novos).
   das criaturas) põe o jogador no lugar do piloto (`seat_pos`, 4 lugares em `SEATS`). Shift desce; no ar abre o
   paraquedas (`ex.chute`: a queda fica em 2,5 blocos/s e não conta para o dano), que também abre ao carregar um
   mundo salvo.
-- LAN: a baleia e o arreio vão no MOBS (`whale::anim`); por enquanto só o anfitrião monta (parte 2: os 4 lugares).
+- LAN: a baleia e o arreio vão no MOBS (`whale::anim`).
+
+**Fase 7, segunda parte: a baleia com 4 lugares na LAN** (`src/whale.rs`):
+- `Mob::seated`: o número do jogador em cada lugar (0 = anfitrião ou sozinho, -1 = vazio), em losango (`SEATS`:
+  piloto na frente, dois lado a lado atrás, um no fundo). `sit` ocupa o primeiro vago; `stand` tira e anda os de
+  trás para a frente (o primeiro vira piloto, com aviso). Quem decide é o anfitrião (`whale_action`, que serve ao
+  botão direito dele e ao dos amigos) e ele manda a lista a todos (`RIDE` 0, na hora e a cada 1 s); cada um se acha
+  nela (`check_seat`) e sobe, troca de lugar ou desce.
+- Mensagem `RIDE` (43): 0 lugares; 1 botão direito do amigo (baleia, item, agachado; o item sai no amigo na hora);
+  2 desceu; 3 rumo do amigo piloto (20 vezes por segundo; `drive_whales` usa o último, e sem notícia há 0,5 s a
+  baleia para no ar). Quem sai do mundo perde o lugar.
+- Suave na tela do amigo: o MOBS leva o relógio do anfitrião no fim; a baleia guarda as últimas posições
+  (`net_hist`) e fica onde estava 0,15 s atrás (`glide`, entre as duas posições em volta; atrasado, segue o rumo
+  por até 0,2 s). Os jogadores sentados aparecem no lugar deles da baleia (no `net_update`), sem atraso próprio.
+- Paraquedas visível: o STATE leva `ex.chute` no fim; `players::draw_chute` desenha a cúpula de 8 gomos e as cordas
+  (nos amigos e em você, olhando para cima).
+- Testes: `quatro_lugares_e_o_de_tras_vira_piloto`. Na LAN (duas janelas): `TESTE_BALEIA_LAN=anfitriao
+  ./mundo-de-blocos.exe --mundo lanbaleia --abrir-lan --foto-e-sair 1000` e, 6 s depois,
+  `TESTE_BALEIA_LAN=amigo ./mundo-de-blocos.exe --entrar 127.0.0.1 Amigo --foto-e-sair 900` (o anfitrião sobe e voa,
+  o amigo senta atrás, vira piloto quando o anfitrião desce, voa e desce de paraquedas; os dois escrevem a
+  velocidade da baleia a cada 30 quadros). Fotos: `FOTO_LAN=frente`, `lado`, `tras` ou `paraquedas`.
 - Testes: `filhote_seco_no_deserto_e_arreio_salvo`. No jogo: `TESTE_BALEIA=1 ./mundo-de-blocos.exe --criar
   baleia 2024 --foto-e-sair 700` (choca, balde, arreio, sobe com Espaço, voa com W, desce com Shift no ar);
   vitrine: `VITRINE_BALEIA=1 VITRINE_CAM="0 1 -5 0.05" ./mundo-de-blocos.exe --semente 2024 --so-ler --vitrine`.
