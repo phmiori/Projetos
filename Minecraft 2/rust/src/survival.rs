@@ -454,21 +454,12 @@ impl Game {
                 let b = block::block_of_item(d.st.id);
                 let rot = |x: f32, y: f32, z: f32| [cx + x * ca - z * sa, cy + y, cz + x * sa + z * ca];
                 if b != AIR && block::shape(b) != block::CROSS {
-                    let r = 0.13;
-                    let tex = block::tex_base(block::texture(b)) as f32;
+                    let s = 0.26;
                     let c = |k: f32| [light * k, light * k, light * k, 1.0];
-                    // cubinho: em cima, embaixo e os quatro lados
-                    let faces: [([[f32; 3]; 4], f32, f32); 6] = [
-                        ([[-r, r, -r], [r, r, -r], [r, r, r], [-r, r, r]], 2.0, 1.0),
-                        ([[-r, -r, r], [r, -r, r], [r, -r, -r], [-r, -r, -r]], 3.0, 0.55),
-                        ([[-r, r, r], [r, r, r], [r, -r, r], [-r, -r, r]], 4.0, 0.8),
-                        ([[r, r, -r], [-r, r, -r], [-r, -r, -r], [r, -r, -r]], 5.0, 0.8),
-                        ([[r, r, r], [r, r, -r], [r, -r, -r], [r, -r, r]], 0.0, 0.65),
-                        ([[-r, r, -r], [-r, r, r], [-r, -r, r], [-r, -r, -r]], 1.0, 0.65),
-                    ];
-                    for (pts, face, shade) in faces {
-                        let p = pts.map(|q| rot(q[0], q[1], q[2]));
-                        ui.quad(p, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], tex + face, c(shade));
+                    // cubinho (ou as caixas do modelo: vaso, escada...): em cima, embaixo e os quatro lados
+                    for (pts, uv, layer, shade) in crate::hand::block_item_faces(b, [1.0, 0.55, 0.8, 0.8, 0.65, 0.65]) {
+                        let p = pts.map(|q| rot(q[0] * s, q[1] * s, q[2] * s));
+                        ui.quad(p, uv, layer, c(shade));
                     }
                 } else {
                     // figura plana, dos dois lados

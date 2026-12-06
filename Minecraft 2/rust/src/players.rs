@@ -289,6 +289,30 @@ impl Game {
             let sky = self.sky_light(p[0].floor() as i32, (p[1] + 3.0).floor() as i32, p[2].floor() as i32) as f32 / 15.0 * (0.13 + 0.87 * daylight);
             draw_chute(ui, p, (sky * 0.95 + 0.05).min(1.0));
         }
+        // teste das fotos: VITRINE_ITENS="id,id,..." põe os modelos 3D dos itens em fileiras de 8 na frente da câmera
+        if let Ok(v) = std::env::var("VITRINE_ITENS") {
+            let ids: Vec<i32> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+            let (s, c) = (self.player.yaw.sin() as f32, self.player.yaw.cos() as f32);
+            let e = self.eye();
+            for (k, &id) in ids.iter().enumerate() {
+                let (col, row) = ((k % 8) as f32 - 3.5, (k / 8) as f32);
+                // 3 blocos à frente, de lado a lado; cada fileira mais baixa
+                let side = col * 0.42;
+                let pos = [e[0] + s * 1.6 - c * side, e[1] + 0.55 - row * 0.42, e[2] + c * 1.6 + s * side];
+                let t = mul(&mul(&translate(pos[0], pos[1], pos[2]), &rot_y(self.player.yaw as f32 + std::f32::consts::PI)), &scale(0.6));
+                let b = crate::block::block_of_item(id);
+                if b != crate::block::AIR && crate::block::shape(b) != crate::block::CROSS {
+                    let t = mul(&mul(&t, &rot_y(0.6)), &scale(0.7));
+                    for (pts, uv, layer, shade) in crate::hand::block_item_faces(b, [1.0, 0.5, 0.75, 0.75, 0.85, 0.6]) {
+                        ui.quad(pts.map(|p| apply(&t, p)), uv, layer, [shade, shade, shade, 1.0]);
+                    }
+                    continue;
+                }
+                if !crate::tool_model::draw(ui, &t, id, 1.0) && !crate::item_model::draw(ui, &t, id, 1.0) {
+                    eprintln!("sem modelo 3D: item {id}");
+                }
+            }
+        }
         let Some(n) = &self.net else { return };
         for r in n.remotes.values().filter(|r| r.has_state && r.id != n.my_id) {
             let (x, y, z) = (r.pos[0].floor() as i32, (r.pos[1] + 1.0).floor() as i32, r.pos[2].floor() as i32);

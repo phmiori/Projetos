@@ -62,9 +62,25 @@ const STONE_G: u8 = 42;
 const STONE_DARK: u8 = 43;
 /// Lombadas dos livros da estante com nichos (vermelho, verde, azul, marrom).
 pub const BOOK_COLORS: [u8; 4] = [44, 45, 46, 47];
+// plantas da Grande Atualização (fase 1)
+const DRY_A: u8 = 48;
+const DRY_B: u8 = 49;
+const BAMBOO_C: u8 = 50;
+const BAMBOO_NODE: u8 = 51;
+const BUSH: u8 = 52;
+const BUSH_DARK: u8 = 53;
+const FIREFLY: u8 = 54;
+const PINK: u8 = 55;
+const VIOLET: u8 = 56;
+const VINE_C: u8 = 57;
+const VINE_DARK: u8 = 58;
+const PALE_BARK: u8 = 59;
+const PALE_LEAF: u8 = 60;
+const ACACIA_BARK: u8 = 61;
+const ACACIA_LEAF: u8 = 62;
 
 /// Cor base de cada amostra e se tem veios de madeira.
-const SWATCHES: [([u8; 3], bool); 48] = [
+const SWATCHES: [([u8; 3], bool); 63] = [
     ([122, 86, 50], true),    // cabo da tocha
     ([255, 196, 72], false),  // brasa
     ([255, 244, 176], false), // ponta da chama
@@ -113,6 +129,21 @@ const SWATCHES: [([u8; 3], bool); 48] = [
     ([52, 110, 58], false),   // livro verde
     ([48, 72, 140], false),   // livro azul
     ([118, 78, 44], false),   // livro marrom
+    ([202, 176, 104], false), // grama seca
+    ([168, 138, 76], false),  // grama seca escura
+    ([122, 172, 64], false),  // bambu
+    ([84, 128, 46], false),   // nó do bambu
+    ([58, 112, 44], false),   // arbusto
+    ([38, 82, 34], false),    // arbusto escuro
+    ([255, 236, 120], false), // vaga-lume
+    ([242, 150, 196], false), // rosa
+    ([176, 124, 222], false), // lilás
+    ([64, 124, 44], false),   // cipó
+    ([42, 92, 32], false),    // cipó escuro
+    ([150, 146, 136], true),  // casca da madeira pálida
+    ([178, 188, 168], false), // folha pálida
+    ([112, 98, 88], true),    // casca da acácia
+    ([112, 156, 42], false),  // folha da acácia
 ];
 
 pub const SWATCH_COUNT: usize = SWATCHES.len();
@@ -313,6 +344,97 @@ pub fn parts(b: Block, x: i32, y: i32, z: i32) -> Option<Vec<MBox>> {
             v.push(bx([11, 7, 6], [12, 9, 9], dark));
             v.push(bx([6, 9, 11], [9, 11, 12], dark));
             v.push(bx([9, 4, 8], [11, 5, 9], leaf)); // galhinho com folha
+        }
+        270 | 271 => {
+            // mudas da madeira pálida e da acácia (a da acácia com a copa achatada e o tronco torto)
+            if b == 270 {
+                v.push(bx([7, 0, 7], [9, 8, 9], PALE_BARK));
+                v.push(bx([5, 7, 5], [11, 11, 11], PALE_LEAF));
+                v.push(bx([6, 11, 6], [10, 13, 10], PALE_LEAF));
+                v.push(bx([4, 8, 7], [5, 10, 10], STONE_G));
+                v.push(bx([11, 7, 6], [12, 9, 9], STONE_G));
+                v.push(bx([9, 3, 8], [11, 4, 9], PALE_LEAF));
+            } else {
+                v.push(bx([7, 0, 7], [9, 5, 9], ACACIA_BARK));
+                v.push(MBox { lean: [1, 0], ..bx([7, 5, 7], [9, 9, 9], ACACIA_BARK) });
+                v.push(bx([4, 9, 5], [13, 11, 11], ACACIA_LEAF));
+                v.push(bx([6, 11, 6], [11, 12, 10], ACACIA_LEAF));
+                v.push(bx([3, 9, 7], [4, 10, 10], LEAF_DARK));
+                v.push(bx([13, 9, 6], [14, 10, 9], LEAF_DARK));
+            }
+        }
+        263 => {
+            // grama seca: folhas cor de palha, mais altas e mais tortas que a grama alta
+            for i in 0..10 {
+                let r = rnd(160 + i);
+                let (px, pz) = (2 + (r % 12) as i32, 2 + ((r >> 5) % 12) as i32);
+                let h = 6 + ((r >> 10) % 9) as i32;
+                let lean = [((r >> 14) % 5) as i32 - 2, ((r >> 17) % 5) as i32 - 2];
+                let sw = if r & (1 << 20) == 0 { DRY_A } else { DRY_B };
+                v.push(MBox { lean, ..bx([px, 0, pz], [px + 1, h, pz + 1], sw) });
+            }
+        }
+        BAMBOO => {
+            // bambu: um talo grosso com nós escuros e umas folhas (a altura muda de bloco para bloco)
+            let (sx, sz) = (6 + (rnd(170) % 3) as i32, 6 + (rnd(171) % 3) as i32);
+            let off = (rnd(172) % 5) as i32;
+            let mut y0 = 0;
+            while y0 < 16 {
+                let node = (y0 + off) % 6 == 5;
+                let y1 = if node { y0 + 1 } else { (y0 + 5 - (y0 + off) % 6).min(16).max(y0 + 1) };
+                v.push(bx([sx, y0, sz], [sx + 3, y1, sz + 3], if node { BAMBOO_NODE } else { BAMBOO_C }));
+                y0 = y1;
+            }
+            if rnd(173) % 2 == 0 {
+                let ly = 6 + (rnd(174) % 8) as i32;
+                v.push(MBox { lean: [2, 0], ..bx([sx + 3, ly, sz + 1], [sx + 6, ly + 1, sz + 2], LEAF) });
+                v.push(MBox { lean: [-2, 0], ..bx([sx - 3, ly + 2, sz + 1], [sx, ly + 3, sz + 2], LEAF_DARK) });
+            }
+        }
+        266 => {
+            // arbusto com vaga-lumes: moita de folhas escuras e pontinhos que brilham sozinhos
+            v.push(bx([3, 0, 3], [13, 6, 13], BUSH));
+            v.push(bx([4, 6, 4], [12, 9, 12], BUSH));
+            v.push(bx([2, 2, 5], [3, 6, 11], BUSH_DARK));
+            v.push(bx([13, 1, 4], [14, 5, 10], BUSH_DARK));
+            v.push(bx([5, 9, 6], [10, 10, 10], BUSH_DARK));
+            for i in 0..5 {
+                let r = rnd(180 + i);
+                let (px, py, pz) = (2 + (r % 12) as i32, 7 + ((r >> 4) % 8) as i32, 2 + ((r >> 8) % 12) as i32);
+                v.push(MBox { glow: true, ..bx([px, py, pz], [px + 1, py + 1, pz + 1], FIREFLY) });
+            }
+        }
+        267 => {
+            // flores silvestres: tufos baixos de folhas com florzinhas rosa, lilás, brancas e amarelas
+            let petals = [PINK, VIOLET, WHITE, YELLOW];
+            for i in 0..7 {
+                let r = rnd(190 + i);
+                let (px, pz) = (1 + (r % 13) as i32, 1 + ((r >> 5) % 13) as i32);
+                let h = 2 + ((r >> 10) % 4) as i32;
+                v.push(bx([px, 0, pz], [px + 1, h, pz + 1], STEM));
+                let c = petals[((r >> 14) % 4) as usize];
+                v.push(bx([px - 1, h, pz], [px + 2, h + 1, pz + 1], c));
+                v.push(bx([px, h, pz - 1], [px + 1, h + 1, pz + 2], c));
+                v.push(bx([px, h + 1, pz], [px + 1, h + 2, pz + 1], ORANGE));
+            }
+            v.push(bx([2, 0, 3], [6, 1, 6], LEAF));
+            v.push(bx([9, 0, 8], [13, 1, 12], LEAF));
+        }
+        VINE => {
+            // cipó: fios pendurados de cima, com folhinhas de lado
+            for i in 0..5 {
+                let r = rnd(200 + i);
+                let (px, pz) = (2 + (r % 12) as i32, 2 + ((r >> 5) % 12) as i32);
+                let len = 8 + ((r >> 10) % 9) as i32;
+                v.push(bx([px, 16 - len, pz], [px + 1, 16, pz + 1], if i % 2 == 0 { VINE_C } else { VINE_DARK }));
+                let mut y = 16 - 3 - ((r >> 15) % 3) as i32;
+                while y > 16 - len {
+                    let side = if (y + i as i32) % 2 == 0 { 1 } else { -1 };
+                    let lx = if side > 0 { px + 1 } else { px - 2 };
+                    v.push(bx([lx, y, pz], [lx + 2, y + 1, pz + 1], VINE_C));
+                    y -= 4;
+                }
+            }
         }
         26 | 27 => {
             // flor: talo com duas folhas e a flor em cima

@@ -390,8 +390,194 @@ fn parts(id: i32, name: &str, a: C3, b: C3) -> Option<Vec<Part>> {
                 v.push(diag(cbox([0.0, -0.4 + i as f32 * 0.05, 0.0], [0.006, 0.025, w], white)));
             }
         }
+        // ---------------------------------------------------------- Grande Atualização
+        // escama de tatu: placa curva de escamas em fileiras, cada uma um pouco por cima da de baixo
+        457 => {
+            for r in 0..4 {
+                let y = -0.2 + r as f32 * 0.13;
+                let z = 0.02 * (r % 2) as f32;
+                for k in 0..(4 - r % 2) {
+                    let x = (k as f32 - (3 - r % 2) as f32 / 2.0) * 0.15;
+                    let bend = -(x * x) * 0.6;
+                    v.push(cbox([x, y, bend + z], [0.07, 0.075, 0.035], shade(a, 0.88 + 0.12 * ((k + r) % 2) as f32)));
+                    v.push(cbox([x, y - 0.055, bend + z + 0.03], [0.06, 0.018, 0.012], shade(a, 0.7)));
+                }
+            }
+        }
+        // armadura de lobo: a placa das costas em escamas, as abas dos lados e a coleira
+        458 => {
+            for i in 0..5 {
+                let x = -0.24 + i as f32 * 0.12;
+                v.push(cbox([x, 0.12, 0.0], [0.065, 0.045, 0.18], shade(a, 0.9 + 0.1 * (i % 2) as f32)));
+                v.push(cbox([x, 0.165, 0.0], [0.04, 0.012, 0.14], shade(a, 1.1)));
+            }
+            for z in [-0.17f32, 0.17] {
+                v.push(cbox([0.0, -0.04, z], [0.28, 0.13, 0.025], shade(a, 0.82)));
+                v.push(cbox([0.0, -0.17, z], [0.28, 0.015, 0.03], shade(a, 0.62)));
+            }
+            v.push(cbox([0.33, 0.06, 0.0], [0.04, 0.1, 0.19], shade(b, 0.9)));
+            v.push(tbox([0.36, 0.06, 0.0], [0.015, 0.03, 0.03], BODY[2]));
+        }
+        // cera: um favo (bloco com os alvéolos marcados)
+        508 => {
+            v.push(cbox([0.0, -0.02, 0.0], [0.27, 0.22, 0.1], a));
+            for r in 0..3 {
+                for k in 0..3 {
+                    let (x, y) = ((k as f32 - 1.0) * 0.16 + if r % 2 == 1 { 0.04 } else { -0.04 }, (r as f32 - 1.0) * 0.14 - 0.02);
+                    v.push(cbox([x, y, 0.1], [0.05, 0.045, 0.012], shade(a, 0.68)));
+                    v.push(cbox([x - 0.02, y + 0.02, 0.112], [0.015, 0.012, 0.004], shade(a, 1.25)));
+                }
+            }
+        }
+        // pincel: cabo de madeira, a virola de cobre e as cerdas
+        518 => {
+            v.push(diag(tbox([0.0, -0.12, 0.0], [0.03, 0.3, 0.03], wood)));
+            v.push(diag(tbox([0.0, 0.2, 0.0], [0.045, 0.05, 0.045], BODY[6])));
+            v.push(diag(cbox([0.0, 0.33, 0.0], [0.06, 0.09, 0.035], [0.76, 0.6, 0.4])));
+            v.push(diag(cbox([0.0, 0.42, 0.0], [0.05, 0.02, 0.03], [0.62, 0.48, 0.3])));
+        }
+        // cacos de vaso: pedaço curvo de barro com o desenho em relevo
+        519..=524 => {
+            let clay = [0.66, 0.36, 0.24];
+            for (c, h) in [([0.0, 0.0], [0.24, 0.26]), ([-0.16, -0.12], [0.11, 0.14]), ([0.17, 0.12], [0.1, 0.12]), ([0.05, -0.24], [0.14, 0.06])] {
+                let bend = -(c[0] * c[0]) * 0.8;
+                v.push(cbox([c[0], c[1], bend], [h[0], h[1], 0.035], clay));
+            }
+            v.push(cbox([0.0, 0.25, 0.0], [0.2, 0.02, 0.04], shade(clay, 0.75)));
+            // o desenho: um sinal diferente para cada caco
+            let ink = [0.24, 0.13, 0.08];
+            let marks: &[(f32, f32, f32, f32)] = match id {
+                519 => &[(0.0, 0.0, 0.06, 0.06), (0.0, 0.13, 0.015, 0.05), (0.0, -0.13, 0.015, 0.05), (0.13, 0.0, 0.05, 0.015), (-0.13, 0.0, 0.05, 0.015)],
+                520 => &[(-0.12, 0.02, 0.05, 0.015), (-0.04, 0.06, 0.04, 0.015), (0.04, 0.02, 0.04, 0.015), (0.12, -0.02, 0.05, 0.015)],
+                521 => &[(0.0, 0.0, 0.1, 0.05), (0.13, 0.0, 0.03, 0.07), (-0.06, 0.02, 0.015, 0.015)],
+                522 => &[(0.0, 0.0, 0.015, 0.14), (-0.06, 0.05, 0.05, 0.015), (0.06, -0.03, 0.05, 0.015), (-0.06, -0.06, 0.04, 0.015)],
+                523 => &[(0.0, 0.0, 0.1, 0.05), (0.0, 0.0, 0.035, 0.035)],
+                _ => &[(0.0, 0.0, 0.05, 0.05), (0.0, 0.1, 0.02, 0.05), (0.09, 0.03, 0.05, 0.02), (-0.09, 0.03, 0.05, 0.02), (0.06, -0.09, 0.025, 0.04), (-0.06, -0.09, 0.025, 0.04)],
+            };
+            for &(x, y, w, h) in marks {
+                v.push(cbox([x, y, 0.04], [w, h, 0.012], if id == 523 && w < 0.05 { [0.95, 0.9, 0.8] } else { ink }));
+            }
+        }
+        // moldes: placa de metal escuro com o desenho em relevo dourado
+        525..=527 => {
+            v.push(tbox([0.0, 0.0, 0.0], [0.27, 0.34, 0.035], DARK_METAL));
+            v.push(tbox([0.0, 0.0, 0.03], [0.23, 0.3, 0.012], BODY[2]));
+            let gold = [0.93, 0.74, 0.3];
+            match id {
+                525 => v.push(cbox([0.0, 0.0, 0.045], [0.2, 0.05, 0.012], gold)),
+                526 => {
+                    for (x, y) in [(-0.1, 0.14), (0.1, 0.14), (0.0, 0.0), (-0.1, -0.14), (0.1, -0.14)] {
+                        v.push(cbox([x, y, 0.045], [0.035, 0.035, 0.012], gold));
+                    }
+                }
+                _ => {
+                    for i in 0..5 {
+                        let w = 0.05 + 0.04 * (2.0 - (i as f32 - 2.0).abs());
+                        v.push(cbox([0.0, (i as f32 - 2.0) * 0.06, 0.045], [w, 0.03, 0.012], gold));
+                    }
+                }
+            }
+        }
+        // sacola: o saco de couro, a boca amarrada e o cordão
+        536 => {
+            blob(&mut v, [0.0, -0.08, 0.0], [0.27, 0.24, 0.2], 8, a, &|t| round(t) * (1.0 + 0.1 * t));
+            v.push(cbox([0.0, 0.17, 0.0], [0.09, 0.05, 0.08], shade(a, 0.85)));
+            v.push(cbox([0.0, 0.24, 0.0], [0.13, 0.03, 0.1], shade(a, 1.05)));
+            v.push(cbox([0.0, 0.135, 0.0], [0.1, 0.018, 0.09], [0.86, 0.8, 0.62]));
+            v.push(turned(cbox([0.12, 0.1, 0.07], [0.012, 0.07, 0.012], [0.86, 0.8, 0.62]), 0.12, 0.14, 0.5));
+        }
+        // papel: folha fina, um pouco curva, com as linhas
+        537 => {
+            for i in 0..5 {
+                let x = -0.24 + i as f32 * 0.12;
+                v.push(cbox([x, 0.0, -(x * x) * 0.5], [0.062, 0.32, 0.008], shade(white, 0.97 + 0.03 * (i % 2) as f32)));
+            }
+            for k in 0..5 {
+                v.push(cbox([0.0, 0.2 - k as f32 * 0.1, 0.01], [0.2, 0.006, 0.004], [0.62, 0.66, 0.78]));
+            }
+        }
+        // livro: capa, as folhas por dentro e a lombada
+        538 => {
+            let cover = a;
+            v.push(cbox([0.0, 0.0, 0.07], [0.27, 0.35, 0.02], cover));
+            v.push(cbox([0.0, 0.0, -0.07], [0.27, 0.35, 0.02], shade(cover, 0.85)));
+            v.push(cbox([-0.27, 0.0, 0.0], [0.03, 0.35, 0.09], shade(cover, 0.75)));
+            v.push(cbox([0.01, 0.0, 0.0], [0.25, 0.33, 0.055], [0.94, 0.9, 0.8]));
+            for k in 0..3 {
+                v.push(cbox([0.255, 0.0, -0.04 + k as f32 * 0.04], [0.006, 0.32, 0.006], [0.78, 0.74, 0.65]));
+            }
+            v.push(cbox([0.02, 0.12, 0.092], [0.15, 0.07, 0.006], [0.93, 0.78, 0.35]));
+        }
+        // chave do desafio: a argola, a haste e os dentes
+        540 => {
+            let c = a;
+            for i in 0..12 {
+                let ang = i as f32 / 12.0 * PI * 2.0;
+                let (x, y) = (-0.2 + ang.cos() * 0.12, 0.2 + ang.sin() * 0.12);
+                v.push(turned(cbox([x, y, 0.0], [0.035, 0.03, 0.03], shade(c, 0.95 + 0.1 * (i % 2) as f32)), x, y, ang));
+            }
+            v.push(turned(cbox([0.05, -0.05, 0.0], [0.035, 0.27, 0.03], c), 0.05, -0.05, FRAC_PI_4));
+            for (k, l) in [(0.0f32, 0.07f32), (0.1, 0.05)] {
+                let (x, y) = (0.12 - k * 0.7, -0.2 - k * 0.7);
+                v.push(turned(cbox([x + 0.05, y - 0.05, 0.0], [0.03, l, 0.028], shade(c, 0.9)), x, y, FRAC_PI_4 + PI / 2.0));
+            }
+            v.push(cbox([-0.2, 0.2, 0.03], [0.04, 0.04, 0.012], [0.4, 0.85, 0.95]));
+        }
+        // rajada de vento: um redemoinho de pedacinhos de ar
+        547 => {
+            for i in 0..26 {
+                let f = i as f32 / 25.0;
+                let ang = f * PI * 4.2;
+                let r = 0.05 + f * 0.27;
+                let s = 0.035 + 0.02 * (1.0 - f);
+                v.push(cbox([ang.cos() * r, ang.sin() * r, (f - 0.5) * 0.1], [s, s, s], shade(a, 0.9 + 0.25 * (1.0 - f))));
+            }
+        }
+        // haste de vento: o bastão com as voltas de vento em volta
+        548 => {
+            v.push(diag(cbox([0.0, 0.0, 0.0], [0.035, 0.44, 0.035], shade(a, 0.95))));
+            for i in 0..18 {
+                let f = i as f32 / 17.0;
+                let ang = f * PI * 6.0;
+                let y = -0.38 + f * 0.76;
+                v.push(diag(cbox([ang.cos() * 0.065, y, ang.sin() * 0.065], [0.022, 0.022, 0.022], shade(b, 1.1))));
+            }
+        }
+        // núcleo pesado: cubo escuro chanfrado com o miolo afundado
+        549 => {
+            v.push(tbox([0.0, 0.0, 0.0], [0.22, 0.22, 0.22], DARK_METAL));
+            for (x, y) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
+                v.push(tbox([x * 0.2, y * 0.2, 0.0], [0.04, 0.04, 0.235], BODY[2]));
+            }
+            v.push(cbox([0.0, 0.0, 0.215], [0.09, 0.09, 0.012], [0.08, 0.08, 0.1]));
+            v.push(cbox([0.0, 0.0, 0.22], [0.04, 0.04, 0.012], [0.28, 0.3, 0.34]));
+        }
+        // martelo de queda: o cabo com a pega e a cabeça pesada (o núcleo) com as pontas
+        550 => {
+            v.push(diag(tbox([0.0, -0.08, 0.0], [0.03, 0.36, 0.03], DARK_METAL)));
+            v.push(diag(tbox([0.0, -0.3, 0.0], [0.04, 0.12, 0.04], GRIP)));
+            v.push(diag(tbox([0.0, 0.32, 0.0], [0.15, 0.11, 0.11], DARK_METAL)));
+            v.push(diag(tbox([0.0, 0.32, 0.0], [0.17, 0.06, 0.06], BODY[2])));
+            v.push(diag(tbox([0.0, 0.32, 0.115], [0.05, 0.05, 0.01], EDGE[2])));
+            v.push(diag(tbox([0.0, 0.45, 0.0], [0.05, 0.02, 0.05], BODY[2])));
+        }
+        // arreio: as tiras de couro em arco, as almofadas de lã e a fivela dourada
+        559 => {
+            let leather = [0.55, 0.35, 0.2];
+            for i in 0..11 {
+                let ang = i as f32 / 10.0 * PI;
+                let (x, y) = (ang.cos() * 0.26, -0.05 + ang.sin() * 0.26);
+                v.push(turned(cbox([x, y, 0.0], [0.03, 0.05, 0.07], shade(leather, 0.92 + 0.12 * (i % 2) as f32)), x, y, ang + PI / 2.0));
+            }
+            for x in [-0.26f32, 0.26] {
+                v.push(cbox([x, -0.12, 0.0], [0.08, 0.06, 0.1], [0.93, 0.93, 0.95]));
+                v.push(cbox([x, -0.19, 0.0], [0.07, 0.012, 0.09], [0.8, 0.8, 0.84]));
+            }
+            v.push(cbox([0.0, 0.21, 0.075], [0.06, 0.05, 0.015], [0.93, 0.76, 0.3]));
+            v.push(cbox([0.0, 0.21, 0.09], [0.025, 0.02, 0.006], [0.45, 0.33, 0.12]));
+        }
         // ovos de criatura: ovo com pintas
-        265..=295 => {
+        265..=295 | 459 | 460 => {
             let prof = |t: f32| round(t) * (1.0 - 0.17 * t);
             blob(&mut v, [0.0, 0.0, 0.0], [0.21, 0.3, 0.21], 10, a, &prof);
             spots(&mut v, [0.0; 3], [0.21, 0.3, 0.21], 9, 0.038, b, id as u32, &prof);

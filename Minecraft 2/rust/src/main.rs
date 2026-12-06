@@ -2435,6 +2435,21 @@ fn main() {
                             game.set(x, y0, pz + 4, block::GRASS, 0);
                             game.set(x, y0 + 1, pz + 4, *c, 0);
                         }
+                        if std::env::var("VITRINE_PLANTAS").is_ok() {
+                            // plantas da fase 1 na fila da frente: grama seca, arbusto com vaga-lumes, flores
+                            // silvestres, as duas mudas, bambu de 3 blocos e o cipó pendurado numa pedra
+                            for (i, &c) in [263, 266, 267, 270, 271, 263, 267].iter().enumerate() {
+                                let x = px - 4 + i as i32;
+                                game.set(x, y0, pz + 2, block::GRASS, 0);
+                                game.set(x, y0 + 1, pz + 2, c, 0);
+                            }
+                            for k in 1..=3 {
+                                game.set(px + 4, y0 + k, pz + 2, block::BAMBOO, 0);
+                            }
+                            game.set(px + 5, y0 + 4, pz + 2, block::STONE, 0);
+                            game.set(px + 5, y0 + 3, pz + 2, block::VINE, 0);
+                            game.set(px + 5, y0 + 2, pz + 2, block::VINE, 0);
+                        }
                         if std::env::var("VITRINE_SACOLA").is_ok() {
                             // estantes viradas para quem olha: uma cheia, uma com 3 livros, uma vazia
                             for (i, books) in [63u8, 0b10101, 0].iter().enumerate() {

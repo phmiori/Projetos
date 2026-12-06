@@ -47,22 +47,24 @@ def ancient(base_name, out_name, find_col):
             f = out[fy:fy + 64, fx:fx + 64]
             yy, xx = np.mgrid[0:64, 0:64]
             # riscos finos em diagonal: a areia foi mexida (é como dá para achar o bloco)
-            streak = ((xx + yy) % 16 < 2) & ((xx // 4 + yy // 4) % 3 == 0)
-            f[streak, :3] *= 0.86
-            # mancha limpa no meio, maior a cada estágio, com o achado
+            streak = (np.abs((xx + yy) % 16 - 8) < 1.0) & ((xx // 8 + yy // 8) % 3 == 0)
+            f[streak, :3] *= 0.84
+            # mancha limpa no meio, maior a cada estágio, com o achado (desenhado: contorno escuro e luz em cima)
             r = [0, 12, 18, 24][stage]
             if r:
-                d = np.maximum(abs(xx - 31.5), abs(yy - 31.5))
+                d = np.hypot(xx - 31.5, yy - 31.5)
                 clean = d < r
                 f[clean, :3] = f[clean, :3] * 0.7 + np.array([235, 220, 180]) * 0.3
+                f[(d >= r) & (d < r + 1.2), :3] *= 0.8
                 # o achado: um caco (losango torto) que cresce
                 s = [0, 5, 8, 11][stage]
-                shard = (abs(xx - 31.5) + abs(yy - 33.5) * 1.3 < s * 1.6) & clean
+                k = abs(xx - 31.5) + abs(yy - 33.5) * 1.3
+                shard = (k < s * 1.6) & clean
                 f[shard, :3] = find_col
-                edge = (abs(xx - 31.5) + abs(yy - 33.5) * 1.3 >= s * 1.6) & (abs(xx - 31.5) + abs(yy - 33.5) * 1.3 < s * 1.6 + 3) & clean
-                f[edge, :3] = np.array(find_col) * 0.55
-            # em pedaços de 4 px, como o resto das texturas
-            out[fy:fy + 64, fx:fx + 64] = f[(yy // 4) * 4, (xx // 4) * 4]
+                f[shard & (xx + yy < 62) & (k > s * 1.6 - 3), :3] = np.minimum(255, np.array(find_col) * 1.25)
+                edge = (k >= s * 1.6) & (k < s * 1.6 + 1.5) & clean
+                f[edge, :3] = np.array(find_col) * 0.5
+            out[fy:fy + 64, fx:fx + 64] = f
         save_tex(out, out_name + ("" if stage == 0 else f"_{stage}"))
 
 

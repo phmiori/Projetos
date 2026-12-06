@@ -11,6 +11,8 @@ import wave
 import numpy as np
 from PIL import Image
 
+import estilo_desenhado as S
+
 T = "textures/"
 FACES = [(64, 0), (0, 64), (64, 64), (128, 64), (192, 64), (64, 128)]  # cima, 4 lados, baixo
 yy, xx = np.mgrid[0:64, 0:64]
@@ -45,13 +47,9 @@ BONE = np.array([214, 208, 184], float)
 
 
 def sculk_face(seed):
-    """Lodo escuro com manchas turquesa e pintinhas que brilham."""
-    n = smooth(seed)
-    f = DARK[None, None] + (TEAL - DARK)[None, None] * np.clip((n[..., None] + 0.3) * 0.8, 0, 1)
-    f = f * (1 + smooth(seed + 1, ((4, 1.0),))[..., None] * 0.06)
-    spark = blocky(rng.random((64, 64)))
-    f = np.where((spark > 0.965)[..., None] & (n > 0.2)[..., None], GLOW[None, None] * 0.85, f)
-    return f
+    """Lodo escuro no estilo desenhado das texturas antigas: placas com contorno, umas turquesa, veias claras e
+    pintinhas que brilham (estilo_desenhado.py)."""
+    return S.face255(S.sculk(S.rng_for("lodo_eco", seed), DARK / 255 * 1.4, TEAL / 255, GLOW / 255))
 
 
 def cube(faces, name):

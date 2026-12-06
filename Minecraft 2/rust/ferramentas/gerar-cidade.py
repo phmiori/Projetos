@@ -34,64 +34,38 @@ def cube(faces, name):
     Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(T + name + ".png")
 
 
-def bricks(seed):
-    """Tijolos de ardósia: fileiras de 16 px, juntas escuras, cada tijolo num tom."""
-    f = np.zeros((64, 64, 3))
-    r = np.random.default_rng(seed)
-    for row in range(4):
-        off = 16 if row % 2 else 0
-        for col in range(-1, 3):
-            x0 = col * 32 + off
-            tone = 0.85 + r.random() * 0.25
-            xs = slice(max(x0, 0), min(x0 + 32, 64))
-            f[row * 16:(row + 1) * 16, xs] = BASE * tone
-    f += grain(seed + 1, 5)
-    mortar = (yy % 16 < 4) | (((xx + np.where((yy // 16) % 2 == 1, 16, 0)) % 32) < 4)
-    f[mortar] = BASE * 0.45
-    # rachaduras
-    for _ in range(3):
-        x, y = r.integers(4, 60), r.integers(4, 60)
-        for _ in range(5):
-            f[y // 4 * 4:y // 4 * 4 + 4, x // 4 * 4:x // 4 * 4 + 4] = BASE * 0.5
-            x += r.integers(-4, 5)
-            y += 4
-            x, y = int(np.clip(x, 0, 60)), int(np.clip(y, 0, 60))
-    return f
+# no estilo desenhado das texturas antigas (estilo_desenhado.py)
+import estilo_desenhado as S
+
+B01 = S.c01(BASE) * 1.05
+
+# tijolos de ardósia: 4 fileiras de 2 tijolos desencontrados, juntas escuras e umas rachaduras finas
+br = S.bricks(S.rng_for("tijolos_ardosia"), B01, 4, 2, B01 * 0.45, bevel=0.16)
+r = S.rng_for("tijolos_ardosia", "r")
+for _ in range(3):
+    x, y = r.random() * 60 + 2, r.random() * 50 + 2
+    for _ in range(6):
+        nx, ny = x + (r.random() - 0.5) * 6, y + 2
+        S.E._line(br, np.zeros((64, 64)), x, y, nx, ny, B01 * 0.55, 1.2)
+        x, y = nx, ny
+br = S.face255(br)
+cube(lambda i: br, "tijolos_ardosia")
+
+# ladrilhos: 4 x 4 quadrados, cada um num tom, com luz em cima e junta escura
+tl = S.face255(S.tiles(S.rng_for("ladrilhos_ardosia"), B01, 4, mortar=0.5))
+cube(lambda i: tl, "ladrilhos_ardosia")
 
 
-def tiles(seed):
-    """Ladrilhos: quadrados de 16 px com borda escura e um brilho em cima."""
-    f = BASE[None, None] * (0.95 + 0.0 * yy[..., None])
-    r = np.random.default_rng(seed)
-    for ty in range(4):
-        for tx in range(4):
-            f[ty * 16:(ty + 1) * 16, tx * 16:(tx + 1) * 16] *= 0.88 + r.random() * 0.2
-    f = f + grain(seed + 1, 4)
-    edge = (yy % 16 < 4) | (xx % 16 < 4)
-    f[edge] = BASE * 0.55
-    hi = ((yy % 16) >= 4) & ((yy % 16) < 8) & ((xx % 16) >= 4)
-    f[hi] = f[hi] * 1.12
-    return f
+# basalto: colunas verticais nos lados; em cima e embaixo, a ponta das colunas (placas de contorno escuro)
+BAS = S.c01((56, 54, 60))
 
 
 def basalt(i):
-    """Basalto: colunas verticais nos lados, anéis em cima e embaixo; cinza-escuro quase preto."""
-    b = np.array([52, 50, 56], float)
     if i in (0, 5):
-        d = np.maximum(abs(xx - 31.5), abs(yy - 31.5))
-        f = b * (0.8 + 0.25 * ((d // 8) % 2))[..., None]
-        return f + grain(90 + i, 4)
-    stripes = ((xx // 8) % 3)
-    f = b * (0.78 + 0.13 * stripes)[..., None]
-    f += grain(91 + i, 4)
-    f[(xx % 24) < 4] = b * 0.55
-    return f
+        return S.face255(S.cells_stone(S.rng_for("basalto", i), BAS * 1.05, 7, mortar=0.5, var=0.08, bevel=0.18, gap=1.0))
+    return S.face255(S.columns(S.rng_for("basalto", i), BAS))
 
 
-br = bricks(1)
-cube(lambda i: br, "tijolos_ardosia")
-tl = tiles(3)
-cube(lambda i: tl, "ladrilhos_ardosia")
 cube(basalt, "basalto")
 
 

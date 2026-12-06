@@ -56,35 +56,36 @@ def smooth(seed, cells=((16, 0.6), (8, 0.3), (4, 0.1))):
     return (n - n.mean()) / n.std()
 
 
-# tufo: rocha de cinza vulcânica, manchada, com pintinhas claras e escuras (cinza-esverdeado)
-stone = 0.5 + smooth(3) * 0.06
-speck = blocky(rng.random((64, 64)))
-tuff = stone + np.where(speck > 0.92, 0.12, 0) - np.where(speck < 0.07, 0.09, 0)
-cube(lambda i: tint(tuff), "tufo")
+# tufo, no estilo desenhado das texturas antigas (estilo_desenhado.py): rocha de cinza vulcânica cinza-esverdeada
+import estilo_desenhado as S
 
-# polido: liso, com moldura
-pol = 0.53 + (stone - 0.5) * 0.4
-pol = np.where((xx < 4) | (yy < 4), pol + 0.07, pol)
-pol = np.where((xx > 59) | (yy > 59), pol - 0.08, pol)
-cube(lambda i: tint(pol), "tufo_polido")
+TUFF01 = S.c01(TUFF) * 1.12
+tuff_faces = [S.blobs(S.stone(S.rng_for("tufo", i), TUFF01), S.rng_for("tufo", i, "p"), 14, 0.9, 1.6,
+                      [TUFF01 * 1.25, TUFF01 * 0.72], outline=0.85, highlight=1.1) for i in range(6)]
+cube(lambda i: S.face255(tuff_faces[i]), "tufo")
 
-# tijolos: fileiras de 16 px, tijolos de 32 desencontrados, juntas escuras e luz em cima de cada tijolo
-row = yy // 16
-bx = (xx + np.where(row % 2 == 1, 16, 0)) % 32
-mortar = (yy % 16 >= 12) | (bx >= 28)
-top = (yy % 16 < 4) & ~mortar
-brick = np.where(mortar, 0.36, tuff * 0.85 + 0.09 + np.where(top, 0.05, 0))
-cube(lambda i: tint(brick), "tijolos_tufo")
+# polido: placa lisa com moldura
+pol = S.face255(S.slab(TUFF01 * 1.05, rng=S.rng_for("tufo_polido")))
+cube(lambda i: pol, "tufo_polido")
 
-# talhado: polido com um quadrado entalhado e um losango no meio (as faces de cima e de baixo, só a moldura)
-carved = pol.copy()
+# tijolos: 4 fileiras de 2 tijolos desencontrados, juntas escuras
+brick = S.face255(S.bricks(S.rng_for("tijolos_tufo"), TUFF01 * 1.02, 4, 2, TUFF01 * 0.45, bevel=0.15))
+cube(lambda i: brick, "tijolos_tufo")
+
+# talhado: polido com um quadrado entalhado e um losango no meio (em cima e embaixo, só a moldura)
+carved = S.slab(TUFF01 * 1.05, rng=S.rng_for("tufo_talhado"))
 d = np.maximum(abs(xx - 31.5), abs(yy - 31.5))
-carved = np.where((d > 18) & (d < 23), carved - 0.12, carved)
-carved = np.where((d >= 23) & (d < 25), carved + 0.06, carved)
 dia = abs(xx - 31.5) + abs(yy - 31.5)
-carved = np.where((dia < 11) & (dia > 6), carved - 0.1, carved)
-carved = np.where(dia <= 6, carved + 0.05, carved)
-cube(lambda i: tint(carved if i in (1, 2, 3, 4) else pol), "tufo_talhado")
+B = TUFF01 * 1.05
+carved[(d > 18) & (d < 23)] = B * 0.82
+carved[(d > 18) & (d < 23) & (xx + yy > 63)] = B * 0.92  # o fundo do entalhe pega luz embaixo/direita
+carved[(d >= 17.5) & (d <= 18.5)] = B * 0.6
+carved[(d >= 23) & (d < 24)] = B * 1.12
+carved[(dia < 11) & (dia > 6)] = B * 0.8
+carved[(dia >= 10) & (dia < 11)] = B * 0.6
+carved[dia <= 6] = B * 1.12
+carved = S.face255(carved)
+cube(lambda i: carved if i in (1, 2, 3, 4) else pol, "tufo_talhado")
 
 
 # ---------------------------------------------------------------- gerador de desafio (gaiola vazada, recorte)
@@ -119,8 +120,7 @@ spawner("gerador_desafio_esgotado", (44, 46, 50, 255), None)
 
 # ---------------------------------------------------------------- cofre (frente com a fechadura)
 def vault_face(i):
-    f = 0.5 + (stone - 0.5) * 0.5
-    g = tint(f, np.array([70, 76, 84], float))
+    g = S.face255(S.slab(S.c01((72, 78, 86)), rng=S.rng_for("cofre", i)))
     img = Image.fromarray(g.astype(np.uint8))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 63, 63], outline=(186, 102, 58), width=4)

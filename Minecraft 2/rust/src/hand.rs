@@ -9,6 +9,36 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Plantas, tochas e afins (blocos em X): a face da frente de cada textura, só cheio/vazio, por número da textura.
+/// Uma face do bloco como item: cantos (de -0,5 a 0,5), uv, camada da textura e a sombra da face.
+pub type ItemFace = ([[f32; 3]; 4], [[f32; 2]; 4], f32, f32);
+
+/// As faces do bloco `b` como item (na mão e no chão): o cubinho ou, se o bloco tem modelo de caixas (vaso, sensor,
+/// escada, laje, porta...), as caixas dele, com a mesma textura que ele tem no mundo. `shades` = sombra de cada
+/// face: cima, baixo, +z, -z, +x, -x.
+pub fn block_item_faces(b: block::Block, shades: [f32; 6]) -> Vec<ItemFace> {
+    let info = block::info(b);
+    let boxes: Vec<([f32; 6], block::Block)> = if info.boxes.is_empty() { vec![([0.0, 0.0, 0.0, 1.0, 1.0, 1.0], b)] } else { info.boxes.iter().map(|(c, t)| (*c, *t as block::Block)).collect() };
+    let mut out = Vec::with_capacity(boxes.len() * 6);
+    for (c, tb) in boxes {
+        let tex = block::tex_base(block::texture(tb)) as f32;
+        let (x0, y0, z0, x1, y1, z1) = (c[0], c[1], c[2], c[3], c[4], c[5]);
+        let p = |x: f32, y: f32, z: f32| [x - 0.5, y - 0.5, z - 0.5];
+        // (cantos, uv de cada canto, face da textura, sombra)
+        let faces: [([[f32; 3]; 4], [[f32; 2]; 4], f32, f32); 6] = [
+            ([p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1)], [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 2.0, shades[0]),
+            ([p(x0, y0, z1), p(x1, y0, z1), p(x1, y0, z0), p(x0, y0, z0)], [[x0, 1.0 - z1], [x1, 1.0 - z1], [x1, 1.0 - z0], [x0, 1.0 - z0]], 3.0, shades[1]),
+            ([p(x0, y1, z1), p(x1, y1, z1), p(x1, y0, z1), p(x0, y0, z1)], [[x0, 1.0 - y1], [x1, 1.0 - y1], [x1, 1.0 - y0], [x0, 1.0 - y0]], 4.0, shades[2]),
+            ([p(x1, y1, z0), p(x0, y1, z0), p(x0, y0, z0), p(x1, y0, z0)], [[1.0 - x1, 1.0 - y1], [1.0 - x0, 1.0 - y1], [1.0 - x0, 1.0 - y0], [1.0 - x1, 1.0 - y0]], 5.0, shades[3]),
+            ([p(x1, y1, z1), p(x1, y1, z0), p(x1, y0, z0), p(x1, y0, z1)], [[1.0 - z1, 1.0 - y1], [1.0 - z0, 1.0 - y1], [1.0 - z0, 1.0 - y0], [1.0 - z1, 1.0 - y0]], 0.0, shades[4]),
+            ([p(x0, y1, z0), p(x0, y1, z1), p(x0, y0, z1), p(x0, y0, z0)], [[z0, 1.0 - y1], [z1, 1.0 - y1], [z1, 1.0 - y0], [z0, 1.0 - y0]], 1.0, shades[5]),
+        ];
+        for (pts, uv, face, shade) in faces {
+            out.push((pts, uv, tex + face, shade));
+        }
+    }
+    out
+}
+
 static CROSS_MASKS: OnceLock<HashMap<u16, (u32, Vec<bool>)>> = OnceLock::new();
 
 /// Guarda o recorte das texturas em X (chamado uma vez, quando as texturas carregam).
@@ -230,20 +260,10 @@ impl Game {
         };
         let full = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
         if b != AIR && block::shape(b) != block::CROSS && item != crate::tools::BOW {
-            // cubinho com as texturas de verdade
-            let r = 0.5;
-            let tex = block::tex_base(block::texture(b)) as f32;
-            let faces: [([[f32; 3]; 4], f32, f32); 6] = [
-                ([[-r, r, -r], [r, r, -r], [r, r, r], [-r, r, r]], 2.0, 1.0),
-                ([[-r, -r, r], [r, -r, r], [r, -r, -r], [-r, -r, -r]], 3.0, 0.5),
-                ([[-r, r, r], [r, r, r], [r, -r, r], [-r, -r, r]], 4.0, 0.75),
-                ([[r, r, -r], [-r, r, -r], [-r, -r, -r], [r, -r, -r]], 5.0, 0.75),
-                ([[r, r, r], [r, r, -r], [r, -r, -r], [r, -r, r]], 0.0, 0.85),
-                ([[-r, r, -r], [-r, r, r], [-r, -r, r], [-r, -r, -r]], 1.0, 0.6),
-            ];
-            for (pts, face, shade) in faces {
+            // cubinho (ou as caixas do modelo) com as texturas de verdade
+            for (pts, uv, layer, shade) in block_item_faces(b, [1.0, 0.5, 0.75, 0.75, 0.85, 0.6]) {
                 let l = item_light * shade;
-                ui.quad(pts.map(|p| apply(&t, p)), full, tex + face, [l, l, l, 1.0]);
+                ui.quad(pts.map(|p| apply(&t, p)), uv, layer, [l, l, l, 1.0]);
             }
         } else if b != AIR {
             // planta, tocha...: a figura da textura com espessura

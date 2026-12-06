@@ -494,6 +494,16 @@ a geração no meio criaria emendas entre os pedaços já gerados e os novos).
   tons com luz e sombra em degraus e quase nenhum chuvisco. As cores vêm de `textures/originais-16px`; os blocos com
   desenho (baú, porta, fornalha, plantas...) são ampliados com bordas suaves. Rode
   `python rust/ferramentas/estilizar-texturas.py` (ou com os nomes de algumas texturas) na pasta do jogo.
+- `ferramentas/estilo_desenhado.py`: as mesmas funções do estilo desenhado (`stone`, `bricks`, `cells_stone`,
+  `slab`, `tiles`, `columns`, `cracked`, `sculk`...) para os `gerar-*.py` da Grande Atualização. Tufo, ardósia,
+  basalto, lodo-eco, sensor, gritador, filhote seco, areia e cascalho antigos e os lançadores já saem nesse estilo
+  (nada de ruído em quadradinhos de 4 px). Rode `gerar-saloes.py` antes do `gerar-vento.py` (os lançadores usam os
+  tijolos de tufo). O `gerar-baleia.py` também faz o ícone do arreio e os ovos do tatu e do vigia de casca na forma
+  dos ovos antigos.
+- Modelos 3D: itens novos em `item_model.rs` (bloco `// Grande Atualização`), plantas novas em `block_model.rs`.
+  Bloco na mão e no chão usa `hand::block_item_faces`, que segue as caixas do bloco (vaso, funil, sensor... com a
+  forma de verdade). Testes de foto: `VITRINE_ITENS="id,id,..."` (fileiras de 8 itens na frente da câmera; avisa
+  "sem modelo 3D" no terminal) e `VITRINE_PLANTAS=1 ... --vitrine` (plantas novas, bambu e cipó).
 - `ferramentas/gerar-texturas.py`: o estilo anterior, realista (não rode por cima sem querer voltar a ele).
 - `ferramentas/gerar-icones.py`: refaz os ícones dos itens em 32 x 32 (volume, luz, veio na madeira, brilho no
   metal, facetas nas gemas), a partir dos desenhos de 16 px guardados em `textures/itens/originais-16px`.

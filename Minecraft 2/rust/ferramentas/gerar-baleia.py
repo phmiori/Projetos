@@ -11,6 +11,8 @@ import wave
 import numpy as np
 from PIL import Image
 
+import estilo_desenhado as S
+
 T = "textures/"
 FACES = [(64, 0), (0, 64), (64, 64), (128, 64), (192, 64), (64, 128)]  # cima, 4 lados, baixo
 yy, xx = np.mgrid[0:64, 0:64]
@@ -19,23 +21,19 @@ DARK = np.array([120, 104, 84], float)
 EYE = np.array([52, 44, 40], float)
 
 
-def blocky(f):
-    return f[(yy // 4) * 4, (xx // 4) * 4]
-
-
 def dry_face(seed, face=False):
-    r = np.random.default_rng(seed)
-    n = blocky(r.random((64, 64)))
-    f = DRY[None, None] * (0.86 + 0.18 * n[..., None])
-    # rachaduras de nuvem seca
-    cr = blocky(r.random((64, 64))) > 0.9
-    f[cr] = DARK
+    """Nuvem seca no estilo desenhado das texturas antigas: placas lisas cor de areia com rachaduras finas."""
+    f = S.cracked(S.rng_for("filhote_seco", seed), DRY / 255, n=6, crack=0.68)
     if face:
-        # olhos fechados (risquinhos) e boca, na faixa de baixo (o corpo ocupa a metade de baixo da face)
-        for x0 in (20, 40):
-            f[44:48, x0:x0 + 8] = EYE
-        f[52:56, 28:40] = EYE * 1.4
-    return f
+        # olhos fechados (arquinhos) e boquinha, na faixa de baixo (o corpo ocupa a metade de baixo da face)
+        for ex in (22, 42):
+            arc = (np.abs(np.hypot(xx - ex, (yy - 44) * 1.6) - 5) < 1.1) & (yy > 44)
+            f[arc] = EYE / 255
+        mouth = (np.abs(np.hypot(xx - 32, (yy - 51) * 2.2) - 4) < 1.0) & (yy > 51)
+        f[mouth] = EYE / 255 * 1.3
+        for ex in (14, 50):  # bochechas
+            f[np.hypot(xx - ex, yy - 50) < 2.6] = np.array([226, 160, 140]) / 255
+    return S.face255(f)
 
 
 def cube(faces, name):
@@ -51,22 +49,63 @@ faces[1] = dry_face(20, True)  # o lado que fica de frente (o modelo não gira)
 faces[2] = dry_face(21, True)
 cube(lambda i: faces[i], "filhote_seco")
 
-# ---------------------------------------------------------------- arreio (32 x 32)
-im = np.zeros((32, 32, 4), np.uint8)
-L = (138, 90, 50, 255)
-LL = (176, 124, 72, 255)
-WOOL = (232, 232, 236, 255)
-GOLD = (230, 190, 70, 255)
-a = np.array(im)
-a[6:12, 4:28] = L            # tira de cima
-a[7:9, 4:28] = LL
-a[12:26, 6:10] = L           # alças
-a[12:26, 22:26] = L
-a[22:28, 4:12] = WOOL        # almofadas de lã
-a[22:28, 20:28] = WOOL
-a[8:11, 14:18] = GOLD        # fivela
-a[9, 15:17] = (120, 90, 30, 255)
+# ---------------------------------------------------------------- arreio (32 x 32), no estilo dos ícones antigos
+def icon_outline(a):
+    """Contorno escuro de 1 px em volta do desenho (como nos ícones antigos)."""
+    m = a[..., 3] > 0
+    ring = np.zeros_like(m)
+    for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        ring |= np.roll(np.roll(m, dy, 0), dx, 1)
+    ring &= ~m
+    a[ring] = (58, 34, 20, 255)
+    return a
+
+
+iy, ix = np.mgrid[0:32, 0:32]
+a = np.zeros((32, 32, 4), np.uint8)
+L, LL, LD = (150, 94, 52, 255), (190, 128, 76, 255), (104, 62, 34, 255)
+WOOL, WOOL_D = (236, 236, 240, 255), (184, 184, 196, 255)
+GOLD, GOLD_D = (240, 196, 72, 255), (170, 120, 30, 255)
+# a tira de couro em arco (vai por cima das costas da baleia)
+r = np.hypot(ix - 15.5, (iy - 24) * 1.25)
+band = (r > 10.5) & (r < 15.5) & (iy < 25)
+a[band] = L
+a[band & (r > 14.2)] = LL      # luz por fora, em cima
+a[band & (r < 11.7)] = LD      # sombra por dentro
+# almofadas de lã nas pontas
+for x0 in (1, 23):
+    pad = (ix >= x0) & (ix < x0 + 8) & (iy >= 23) & (iy < 29)
+    a[pad] = WOOL
+    a[pad & ((iy == 28) | (ix == x0 + 7))] = WOOL_D
+# fivela dourada no meio do arco
+buck = (np.abs(ix - 15.5) < 3) & (np.abs(iy - 10.5) < 3)
+a[buck] = GOLD
+a[buck & ((ix == 18) | (iy == 13))] = GOLD_D
+a[(np.abs(ix - 15.5) < 1) & (np.abs(iy - 10.5) < 1)] = LD
+a = icon_outline(a)
 Image.fromarray(a).save(T + "itens/arreio.png")
+
+
+# ---------------------------------------------------------------- ovos da Grande Atualização, na forma dos antigos
+def egg(name, base, spot, seed):
+    """Mesma forma e luz do ovo de lobo, nas cores do bicho, com pintas."""
+    ref = np.asarray(Image.open(T + "itens/ovo_de_lobo.png").convert("RGBA")).astype(float)
+    lum = ref[..., :3].mean(2) / 255
+    m = ref[..., 3] > 0
+    inner = m & (lum > 0.55)
+    out = np.zeros((32, 32, 4))
+    out[..., :3] = np.asarray(base, float)[None, None] * (0.45 + 0.62 * lum)[..., None]
+    rr = np.random.default_rng(seed)
+    for _ in range(6):
+        cx, cy, rad = 10 + rr.random() * 12, 9 + rr.random() * 16, 1.3 + rr.random() * 1.4
+        sp = inner & (np.hypot(ix - cx, iy - cy) < rad)
+        out[sp, :3] = np.asarray(spot, float) * (0.75 + 0.35 * lum[sp])[..., None]
+    out[..., 3] = ref[..., 3]
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(T + "itens/" + name + ".png")
+
+
+egg("ovo_de_tatu", (176, 112, 96), (236, 176, 156), 31)
+egg("ovo_de_vigia_de_casca", (70, 66, 62), (244, 132, 36), 32)
 
 
 # ---------------------------------------------------------------- canto da baleia
