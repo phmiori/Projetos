@@ -388,6 +388,9 @@ impl Generator {
         }
         self.decorate(&mut c, &heights, &biomes);
         if self.climate {
+            self.dry_calves(&mut c, &heights, &biomes);
+        }
+        if self.climate {
             self.grow_abyss(&mut c);
             self.build_cities(&mut c);
         }

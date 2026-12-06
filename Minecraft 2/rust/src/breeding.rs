@@ -219,7 +219,7 @@ mod tests {
         let mut r = Rng::new();
         for t in 0..TYPES {
             let m = Mob::new(t, 0.0, 0.0, 0.0, 1, &mut r);
-            assert_eq!(food_of(t).is_some(), !m.hostile() && !matches!(t, WOLF | VILLAGER | IRON_GOLEM | COPPER_GOLEM), "tipo {t}");
+            assert_eq!(food_of(t).is_some(), !m.hostile() && !matches!(t, WOLF | VILLAGER | IRON_GOLEM | COPPER_GOLEM | WHALE), "tipo {t}");
         }
     }
 

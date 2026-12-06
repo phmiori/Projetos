@@ -589,6 +589,7 @@ fn mob_anim(m: &mob::Mob) -> f64 {
         mob::BIRD => m.flying as i32 as f64,
         mob::ARMADILLO => (m.rolled > 0.0) as i32 as f64,
         // Guardião: quanto está enterrado (0 a 200) e se está carregando o estrondo (+ 256 x décimos)
+        mob::WHALE => crate::whale::anim(m),
         mob::GUARDIAN => (m.sunk() * 200.0).round() + 256.0 * (m.boom / mob::BOOM_TIME * 3.0).ceil().min(3.0),
         mob::COPPER_GOLEM => (m.copper + 4 * (!m.carry.empty()) as u8) as f64,
         mob::PIG | mob::COW | mob::CHICKEN => m.climate as f64,
@@ -616,6 +617,7 @@ fn apply_mob_anim(m: &mut mob::Mob, a: f64) {
             m.climate = ((f >> 4) & 3) as u8;
         }
         mob::ARMADILLO => m.rolled = a,
+        mob::WHALE => crate::whale::apply_anim(m, a),
         mob::GUARDIAN => {
             let sunk = (a as i32 % 256) as f64 / 200.0;
             // o desenho só precisa de quanto está enterrado (como se estivesse saindo) e do brilho do estrondo

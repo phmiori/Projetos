@@ -442,6 +442,27 @@ a geração no meio criaria emendas entre os pedaços já gerados e os novos).
   Guardião parado à frente e tochas em volta para a foto.
 - Texturas e sons (`guardiao`, `guardiao_sai`, `estrondo_carga`, `estrondo`): `python rust/ferramentas/gerar-cidade.py`.
 
+**Fase 7, primeira parte: baleia-nuvem, a montaria voadora** (`src/whale.rs`):
+- Bloco 598 filhote seco de baleia-nuvem (item 560; modelo de caixas, o estado 0/1 é o quanto já se molhou); item
+  559 arreio (3 couros em cima, lã, nada, lã embaixo). Criatura `mob::WHALE` (37; 40 de vida, 1,1 x 2,0), modelo
+  37 e `WHALE_HARNESS` (com as tiras e o banco); as nadadeiras (perna 5/6) remam com `spin`.
+- No mundo (só `climate`): `dry_calves` (depois do `decorate`) põe o filhote seco em cima da areia do deserto
+  (hash < 0,0004 por coluna). O sorteio de blocos (`calf_tick`) com água encostada em algum lado molha (estado 1)
+  e, na vez seguinte, choca (`hatch`): filhote de baleia (`GROW_TIME`, 10 min; balde de água nele: -2 min).
+- A baleia (`Mob::whale`): sozinha, passeia devagar a 5 blocos do chão (o filhote a 2,5), sem gravidade nem dano
+  de queda; fica no mundo (`persistent`; o arreio vai salvo como ";w1" depois dos 3 campos do filhote).
+- Montar (`use_on_whale`): arreio na adulta veste; com arreio, botão direito sobe (`ex.mount` = id da baleia);
+  Shift + mão vazia tira o arreio. Montado, `steer_whale` (antes da física, no lugar dela) transforma as teclas
+  em `Mob::steer` (velocidade 7 para os lados, 4 para cima/baixo, a direção do olhar) e `carry_riders` (depois
+  das criaturas) põe o jogador no lugar do piloto (`seat_pos`, 4 lugares em `SEATS`). Shift desce; no ar abre o
+  paraquedas (`ex.chute`: a queda fica em 2,5 blocos/s e não conta para o dano), que também abre ao carregar um
+  mundo salvo.
+- LAN: a baleia e o arreio vão no MOBS (`whale::anim`); por enquanto só o anfitrião monta (parte 2: os 4 lugares).
+- Testes: `filhote_seco_no_deserto_e_arreio_salvo`. No jogo: `TESTE_BALEIA=1 ./mundo-de-blocos.exe --criar
+  baleia 2024 --foto-e-sair 700` (choca, balde, arreio, sobe com Espaço, voa com W, desce com Shift no ar);
+  vitrine: `VITRINE_BALEIA=1 VITRINE_CAM="0 1 -5 0.05" ./mundo-de-blocos.exe --semente 2024 --so-ler --vitrine`.
+- Texturas e som (`baleia`): `python rust/ferramentas/gerar-baleia.py`.
+
 ## Próximos passos (na ordem sugerida)
 
 1. (nada pendente da LAN; sugestões são bem-vindas)

@@ -53,3 +53,4 @@ guardiao.wav       o rosnado do Guardião Cego
 guardiao_sai.wav   o Guardião saindo do chão (ou cavando para ir embora)
 estrondo_carga.wav o Guardião carregando o estrondo
 estrondo.wav       o estrondo do Guardião, que atravessa paredes
+baleia.wav         o canto da baleia-nuvem

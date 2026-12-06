@@ -63,6 +63,7 @@ mod tool_model;
 mod tools;
 mod trial;
 mod abyss;
+mod whale;
 mod wind;
 mod ui;
 mod world;
@@ -771,7 +772,7 @@ impl Game {
             sprint: self.key(KeyCode::ControlLeft) && !self.blocking(),
         } };
         // no barco, as teclas remam e o Shift desembarca
-        let rowing = self.ex.riding.is_some();
+        let rowing = self.ex.riding.is_some() || self.steer_whale(input);
         let (row, turn) = (input.fwd as i32 - input.back as i32, input.left as i32 - input.right as i32);
         self.tick_boats(dt, row as f64, turn as f64, rowing && input.sneak);
         // passos de no máximo 1/30 s, como um quadro lento no Java
@@ -806,6 +807,7 @@ impl Game {
         self.ambient(dt);
         self.swing = (self.swing - dt).max(0.0);
         self.update_mobs(dt);
+        self.carry_riders();
         self.update_gusts(dt);
         self.tick_abyss(dt);
         self.guardian_fx(dt);
@@ -1386,6 +1388,8 @@ fn load_game(info: Option<save::WorldInfo>, seed_arg: Option<i32>, settings: sav
         game.ex.weather = weather::Weather::load(&w.weather);
         game.ex.villages_done = w.villages.iter().filter_map(|s| s.split_once(';').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))).collect();
         game.ex.boats = w.boats.iter().filter_map(|s| explore::Boat::load(s)).collect();
+        // quem salvou voando na baleia volta no ar: o paraquedas abre (some ao tocar o chão)
+        game.ex.chute = true;
         game.load_trials(&w.spawners, &w.vaults);
     }
     game
@@ -2018,6 +2022,63 @@ fn main() {
                             }
                         }
                     }
+                    if std::env::var("TESTE_BALEIA").is_ok() {
+                        // baleia-nuvem: quadro 30 o filhote seco perto da água acorda e choca; 40 balde de água no
+                        // filhote; 60 cresce, veste o arreio e o jogador sobe; 70-130 Espaço (sobe), 130-250 W (voa),
+                        // 260 Shift (desce no ar: paraquedas até o chão)
+                        let (px, py, pz) = (game.player.x, game.player.y, game.player.z);
+                        let (bx, by, bz) = (px.floor() as i32, py.floor() as i32, pz.floor() as i32);
+                        let whale = |game: &Game| game.mobs.iter().position(|m| m.t == mob::WHALE);
+                        if frame_no == 2 {
+                            game.creative = false;
+                        }
+                        if frame_no == 30 {
+                            game.set(bx + 3, by, bz, whale::CALF, 0);
+                            game.set(bx + 4, by, bz, block::WATER, 0);
+                            game.calf_tick(bx + 3, by, bz);
+                            eprintln!("filhote seco molhado: estado {}", game.rotation_at(bx + 3, by, bz));
+                            game.calf_tick(bx + 3, by, bz);
+                            eprintln!("chocou: bloco {} baleia {:?}", game.get(bx + 3, by, bz), whale(&game).map(|i| (game.mobs[i].baby, game.mobs[i].body.y)));
+                        }
+                        if frame_no == 40 {
+                            if let Some(i) = whale(&game) {
+                                game.inv.s[game.slot] = inventory::Stack::new(explore::WATER_BUCKET, 1, 0);
+                                let before = game.mobs[i].baby;
+                                game.use_on_whale(i);
+                                eprintln!("balde no filhote: {before:.0} -> {:.0} s; na mão {}", game.mobs[i].baby, game.inv.s[game.slot].id);
+                                game.mobs[i].baby = 0.01;
+                            }
+                        }
+                        if frame_no == 60 {
+                            if let Some(i) = whale(&game) {
+                                game.inv.s[game.slot] = inventory::Stack::new(whale::HARNESS, 1, 0);
+                                game.use_on_whale(i);
+                                game.use_on_whale(i);
+                                let m = &game.mobs[i];
+                                eprintln!("adulta {} arreio {} montado {:?} baleia em {:.1} {:.1} {:.1}", !m.is_baby(), m.harness, game.ex.mount, m.body.x, m.body.y, m.body.z);
+                            }
+                        }
+                        if frame_no == 70 {
+                            game.keys.insert(KeyCode::Space);
+                        }
+                        if frame_no == 130 {
+                            game.keys.remove(&KeyCode::Space);
+                            game.keys.insert(KeyCode::KeyW);
+                        }
+                        if frame_no == 250 {
+                            game.keys.remove(&KeyCode::KeyW);
+                        }
+                        if frame_no == 260 {
+                            game.keys.insert(KeyCode::ShiftLeft);
+                        }
+                        if frame_no == 264 {
+                            game.keys.remove(&KeyCode::ShiftLeft);
+                        }
+                        if frame_no % 30 == 0 && frame_no >= 60 {
+                            let w = whale(&game).map(|i| { let m = &game.mobs[i]; format!("{:.1} {:.1} {:.1}", m.body.x, m.body.y, m.body.z) });
+                            eprintln!("quadro {frame_no}: jogador {px:.1} {py:.1} {pz:.1} vy {:.1} chão {} paraquedas {} montado {:?} vida {:.1} baleia {w:?}", game.player.vy, game.player.on_ground, game.ex.chute, game.ex.mount, game.health);
+                        }
+                    }
                     if std::env::var("TESTE_GUARDIAO").is_ok() {
                         // Cidade Esquecida e Guardião Cego: no quadro 40 conta a cidade e abre um baú, no 60 um som com
                         // 3 avisos já dados (o 4º chama o Guardião), depois sons a cada 60 quadros, um golpe no 700 e,
@@ -2316,6 +2377,18 @@ fn main() {
                             game.set(px - 2, y0 + 2, pz + 6, block::variant(block::K_DOOR, copper::DOOR_MAT, 2, 0, 1), 0);
                             game.set(px + 1, y0 + 1, pz + 2, block::STONE, 0);
                             game.set(px + 1, y0 + 2, pz + 2, energy::TORCH_ON, 0);
+                        }
+                        if std::env::var("VITRINE_BALEIA").is_ok() {
+                            // baleia-nuvem com arreio no alto, um filhote e o filhote seco no chão
+                            game.set(px + 2, y0 + 1, pz + 4, whale::CALF, 0);
+                            if let Some(i) = game.add_mob(mob::WHALE, px as f64 + 3.5, (y0 + 4) as f64, pz as f64 + 4.5) {
+                                game.mobs[i].harness = true;
+                                game.mobs[i].yaw = 2.4;
+                            }
+                            if let Some(i) = game.add_mob(mob::WHALE, px as f64 - 3.5, (y0 + 1) as f64, pz as f64 + 5.5) {
+                                game.mobs[i].set_baby(600.0);
+                                game.mobs[i].yaw = -2.2;
+                            }
                         }
                         if std::env::var("VITRINE_VENTO").is_ok() {
                             // os lançadores das armadilhas (de frente para quem olha), o redemoinho e o esqueleto do brejo

@@ -48,7 +48,9 @@ pub const BREEZE: usize = 34;
 pub const BOGGED: usize = 35;
 /// fase 6, parte 2: Guardião Cego (chamado pelo 4º aviso do Abismo; caça pelo som)
 pub const GUARDIAN: usize = 36;
-pub const TYPES: usize = 37;
+/// fase 7: baleia-nuvem (montaria voadora; nasce do filhote seco do deserto)
+pub const WHALE: usize = 37;
+pub const TYPES: usize = 38;
 /// Guardião: segundos saindo do chão, cavando para ir embora, carregando o estrondo; sem ouvir nada por LEAVE s, vai embora
 pub const EMERGE_TIME: f64 = 5.0;
 pub const DIG_TIME: f64 = 3.5;
@@ -166,6 +168,7 @@ const SOUNDS: [Option<&str>; TYPES] = [
     None,
     None, Some("esqueleto"),
     Some("guardiao"),
+    Some("baleia"),
 ];
 
 pub fn voice(t: usize) -> Option<&'static str> {
@@ -270,6 +273,11 @@ pub struct Mob {
     pub boom_cd: f64,
     sniff: f64,
     stuck: f64,
+    /// baleia-nuvem: com arreio, quantos jogadores estão em cima e, com piloto, para onde ir neste quadro
+    /// (velocidade x, y, z e a direção para virar; o jogo põe a cada quadro)
+    pub harness: bool,
+    pub riders: u8,
+    pub steer: Option<[f64; 4]>,
 }
 
 /// O que a criatura enxerga do mundo e dos outros a cada passo.
@@ -363,6 +371,9 @@ impl Mob {
             boom_cd: 4.0,
             sniff: 3.0,
             stuck: 0.0,
+            harness: false,
+            riders: 0,
+            steer: None,
         }
     }
 
@@ -438,6 +449,9 @@ impl Mob {
         }
         if self.t == GUARDIAN {
             return self.guardian(dt, s, r);
+        }
+        if self.t == WHALE {
+            return self.whale(dt, s, r);
         }
         let w = s.w;
         self.body.update_fluids(w);
@@ -868,6 +882,57 @@ impl Mob {
         self.body.landed_fall = 0.0;
     }
 
+    /// Baleia-nuvem: com piloto, vai para onde ele manda (`steer`); sozinha, passeia devagar flutuando a uns
+    /// blocos do chão (o filhote mais baixo). Não cai nem toma dano de queda.
+    fn whale<W: Blocks>(&mut self, dt: f64, s: &Sight<W>, r: &mut Rng) {
+        let w = s.w;
+        self.hurt -= dt;
+        self.ai_timer -= dt;
+        self.spin += dt;
+        self.body.update_fluids(w);
+        let k = (dt * 2.5).min(1.0);
+        if let Some(st) = self.steer.take() {
+            self.turn_to(st[3], dt, 2.5);
+            self.body.vx += (st[0] - self.body.vx) * k;
+            self.body.vy += (st[1] - self.body.vy) * k;
+            self.body.vz += (st[2] - self.body.vz) * k;
+        } else {
+            let (x, z) = (self.body.x.floor() as i32, self.body.z.floor() as i32);
+            let mut ground = self.body.y - 24.0;
+            for d in 0..24 {
+                let y = (self.body.y - d as f64).floor() as i32;
+                let b = w.get(x, y, z);
+                if crate::block::solid(b) || crate::block::is_water(b) {
+                    ground = (y + 1) as f64;
+                    break;
+                }
+            }
+            let hover = if self.is_baby() { 2.5 } else { 5.0 };
+            let want = ((ground + hover - self.body.y) * 0.8).clamp(-1.2, 1.2);
+            if self.ai_timer <= 0.0 {
+                self.ai_timer = 4.0 + r.next() * 5.0;
+                let a = r.next() * std::f64::consts::TAU;
+                (self.dir_x, self.dir_z) = if r.next() < 0.3 { (0.0, 0.0) } else { (a.sin(), a.cos()) };
+            }
+            if self.body.hit_wall {
+                (self.dir_x, self.dir_z) = (-self.dir_x, -self.dir_z);
+            }
+            let sp = info(self.t).speed;
+            self.body.vx += (self.dir_x * sp - self.body.vx) * k * 0.6;
+            self.body.vz += (self.dir_z * sp - self.body.vz) * k * 0.6;
+            self.body.vy += (want - self.body.vy) * k;
+            if self.dir_x != 0.0 || self.dir_z != 0.0 {
+                self.turn_to(atan2(self.dir_x, self.dir_z), dt, 1.2);
+            }
+        }
+        if self.body.in_water {
+            self.body.vy = self.body.vy.max(1.5); // sai da água
+        }
+        self.body.do_move(dt, w, false);
+        self.walk += (self.body.vx * self.body.vx + self.body.vz * self.body.vz).sqrt() * dt;
+        self.body.landed_fall = 0.0;
+    }
+
     /// Guardião: quanto do corpo está enterrado (0 a 1) saindo do chão ou indo embora.
     pub fn sunk(&self) -> f64 {
         if self.t != GUARDIAN {
@@ -1169,6 +1234,7 @@ impl Mob {
             BREEZE => vec![(crate::wind::ROD, 1 + n(r, 2))],
             // Guardião Cego: diamantes e sensores de eco
             GUARDIAN => vec![(204, 2 + n(r, 3)), (554, 1 + n(r, 2))],
+            WHALE => if self.harness { vec![(crate::whale::HARNESS, 1)] } else { vec![] },
             BOGGED => {
                 let b = n(r, 3);
                 let a = if n(r, 2) == 0 { 1 + n(r, 2) } else { 0 };
@@ -1293,6 +1359,8 @@ impl Mob {
             .to_string()
         } else if self.t == ARMADILLO && self.rolled > 0.0 {
             "ARMADILLO_ROLL".to_string()
+        } else if self.t == WHALE && self.harness {
+            "WHALE_HARNESS".to_string()
         } else if self.t == DEER && !self.is_baby() && self.id.rem_euclid(2) == 0 {
             "DEER_STAG".to_string()
         } else {
@@ -1310,7 +1378,9 @@ impl Mob {
         let flash = self.fuse > 0.0 && ((self.fuse * 9.0) as i32) % 2 == 0;
         let swell = if self.fuse > 0.0 { 1.0 + 0.18 * (self.fuse / FUSE_TIME).min(1.0) as f32 } else { 1.0 };
         let palette = self.palette();
-        let wing_a = if self.t == BIRD { if self.flying { ((self.walk * 7.0).sin() * 0.9 + 0.15) as f32 } else { -1.35 } } else { 0.0 };
+        let wing_a = if self.t == WHALE {
+            ((self.spin * 1.6).sin() * 0.35) as f32 // as nadadeiras da baleia remam no ar devagar
+        } else if self.t == BIRD { if self.flying { ((self.walk * 7.0).sin() * 0.9 + 0.15) as f32 } else { -1.35 } } else { 0.0 };
         let tail_a = ((self.walk * 5.0).sin() * if self.t == SHARK || self.t == NARWHAL { 0.3 } else { 0.45 }) as f32;
         let (x, y, z) = (self.body.x as f32, (self.body.y - self.sunk() * self.body.h) as f32, self.body.z as f32);
         const SHADE: [f32; 6] = [0.8, 0.8, 1.0, 0.55, 0.7, 0.7];
@@ -1475,6 +1545,12 @@ impl Mob {
         } else if self.t == COPPER_GOLEM {
             // ";0;0;1" já foi escrito (bred); o golem acrescenta "g estágio,encerado,item,quantidade,desgaste"
             s += &format!(";g{},{},{},{},{}", self.copper, self.waxed as i32, self.carry.id, self.carry.count, self.carry.wear);
+        } else if self.t == WHALE {
+            // a baleia sempre grava os 3 campos do filhote e depois "w arreio"
+            if !(self.bred || self.is_baby() || self.rest > 0.0) {
+                s += ";0;0;1";
+            }
+            s += &format!(";w{}", self.harness as i32);
         }
         s
     }
@@ -1499,6 +1575,9 @@ impl Mob {
         }
         if p.len() >= 12 {
             m.home = Some([f(10)?, f(11)?]);
+        }
+        if let Some(w) = p.get(10).and_then(|g| g.trim().strip_prefix('w')) {
+            m.harness = w.trim() == "1";
         }
         if let Some(g) = p.get(10).and_then(|g| g.trim().strip_prefix('g')) {
             let v: Vec<i32> = g.split(',').map(|x| x.parse().unwrap_or(0)).collect();

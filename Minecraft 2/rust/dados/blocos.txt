@@ -735,3 +735,6 @@
 @item|556|595
 @item|557|596
 @item|558|597
+# --- Grande Atualização, fase 7: filhote seco de baleia-nuvem (no deserto; na água acorda e vira filhote; ver src/whale.rs) ---
+598|4|598|0|0|filhote_seco|Filhote seco de baleia-nuvem|0.1875,0,0.125,0.8125,0.5,0.875;0.375,0.5,0.25,0.625,0.625,0.5|0|0|0|0|0|0|0|560|0.5|1|-1
+@item|560|598

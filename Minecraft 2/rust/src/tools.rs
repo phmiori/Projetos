@@ -293,6 +293,9 @@ impl Game {
                 if b == crate::abyss::SENSOR_ON {
                     self.abyss_random_tick(b, x, y, z);
                 }
+                if b == crate::whale::CALF {
+                    self.calf_tick(x, y, z);
+                }
             }
         }
     }

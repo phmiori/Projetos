@@ -35,6 +35,9 @@ pub struct Extras {
     pub brush: ([i32; 3], u8),
     /// geradores de desafio e cofres (fase 5)
     pub trials: crate::trial::Trials,
+    /// baleia-nuvem em que este jogador está (o id da criatura) e o paraquedas de quem desceu no ar (fase 7)
+    pub mount: Option<i32>,
+    pub chute: bool,
     /// veneno (fase 5, parte 2), rajadas de vento voando e a espera entre duas rajadas atiradas
     pub effects: crate::wind::Effects,
     pub gusts: Vec<crate::wind::Gust>,

@@ -177,6 +177,9 @@ impl Game {
                 if m.t == mob::BREEZE {
                     m.spin += dt * 7.0;
                 }
+                if m.t == mob::WHALE {
+                    m.spin += dt;
+                }
             }
             self.update_arrows(dt);
             return;
@@ -1191,6 +1194,9 @@ impl Game {
         }
         if m.t == mob::COPPER_GOLEM {
             return !self.is_client() && self.use_on_copper_golem(i);
+        }
+        if m.t == mob::WHALE {
+            return self.use_on_whale(i);
         }
         if m.hostile() || m.t == mob::IRON_GOLEM {
             return false;
