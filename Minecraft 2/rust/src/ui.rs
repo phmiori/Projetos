@@ -469,13 +469,16 @@ impl Ui {
     // ------------------------------------------------------------------ desenhar
     /// Desenha o lote com a matriz dada (tela: projeção ortográfica; mundo: a da câmera) e esvazia.
     pub unsafe fn flush(&mut self, gl: &glow::Context, mat: &[f32; 16], blocks: glow::Texture) {
+        // a neblina vale só para este lote: mesmo vazio, ela sai (senão sobrava para o próximo, o do menu, e a
+        // tela inteira ficava da cor do céu quando havia bichos carregados mas nenhum à vista)
+        let fog = self.fog.take();
         if self.verts.is_empty() {
             return;
         }
         gl.use_program(Some(self.prog));
         gl.uniform_matrix_4_f32_slice(gl.get_uniform_location(self.prog, "uMat").as_ref(), false, mat);
         let u = |n: &str| gl.get_uniform_location(self.prog, n);
-        match self.fog.take() {
+        match fog {
             Some(f) => {
                 gl.uniform_1_i32(u("uFogOn").as_ref(), 1);
                 gl.uniform_3_f32(u("uCam").as_ref(), f.cam[0], f.cam[1], f.cam[2]);
