@@ -29,6 +29,8 @@ pub struct Mesh {
     pub cz: i32,
     pub opaque: Vec<u32>,
     pub water: Vec<u32>,
+    /// feito como pedaço de longe (sem as paredes das cavernas escuras)
+    pub far: bool,
 }
 
 /// O pedaço e seus 8 vizinhos (índice (dx+1)*3 + dz+1).
@@ -36,6 +38,9 @@ pub struct Region {
     pub c: [Arc<Chunk>; 9],
     pub cx: i32,
     pub cz: i32,
+    /// pedaço longe do jogador: pula as faces que dão para o escuro total (paredes de cavernas fechadas, que de
+    /// longe não aparecem); mais de 80% das faces de um pedaço comum são dessas
+    pub far: bool,
 }
 
 impl Region {
@@ -381,6 +386,9 @@ pub fn build(reg: &Region) -> Mesh {
                     if !visible(b, nbk) {
                         continue;
                     }
+                    if reg.far && nbk == AIR && y + n[1] < SY && reg.sky(x + n[0], y + n[1], z + n[2]) == 0 && reg.blk(x + n[0], y + n[1], z + n[2]) == 0 {
+                        continue;
+                    }
                     let (r, u) = (R[f], U[f]);
                     let (fx, fy, fz) = (x + n[0], y + n[1], z + n[2]);
                     for k in 0..4 {
@@ -448,5 +456,5 @@ pub fn build(reg: &Region) -> Mesh {
             }
         }
     }
-    Mesh { cx, cz, opaque, water }
+    Mesh { cx, cz, opaque, water, far: reg.far }
 }

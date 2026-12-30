@@ -501,6 +501,15 @@ a geração no meio criaria emendas entre os pedaços já gerados e os novos).
   `criativo_tem_abas_com_tudo` (cada item em uma só aba); foto: `--tela abaN`.
 - Ovos de todas as criaturas: 265–295 (antigas), 459–460 (vigia e tatu) e 599–603 (golem de cobre, redemoinho,
   esqueleto do brejo, Guardião Cego e baleia-nuvem); `mobs::egg_type`. Ícones no `gerar-baleia.py` (`egg`).
+- Desempenho (o que mais pesa é a quantidade de faces que vai para a placa):
+  - Malha de longe (`mesher::Region::far`): pedaços a mais de `FAR_FROM` (6) pedaços do jogador não fazem as faces
+    que dão para o escuro total (paredes de cavernas fechadas); até `NEAR_UPTO` (4) a malha é completa. Com
+    distância 256 caiu de 13,7 para 4,7 milhões de faces.
+  - Só os pedaços dentro do cone da câmera são desenhados (`frustum_planes`/`box_in_frustum`), de perto para longe.
+  - Sombra: só desenha os pedaços que caem no mapa (`Shadow::covers`), é refeita a cada ~2 blocos andados e no
+    máximo 4 vezes por segundo, e não é refeita quando um pedaço só trocou entre a malha de perto e a de longe.
+  - Medir: `PERFIL=1 mundo-de-blocos.exe ...` mostra no terminal, a cada segundo, os milissegundos de cada parte do
+    quadro (`perf.rs`).
 - `ferramentas/estilo_desenhado.py`: as mesmas funções do estilo desenhado (`stone`, `bricks`, `cells_stone`,
   `slab`, `tiles`, `columns`, `cracked`, `sculk`...) para os `gerar-*.py` da Grande Atualização. Tufo, ardósia,
   basalto, lodo-eco, sensor, gritador, filhote seco, areia e cascalho antigos e os lançadores já saem nesse estilo

@@ -51,6 +51,7 @@ mod players;
 mod noise;
 mod options;
 mod particles;
+mod perf;
 mod physics;
 mod save;
 mod screens;
@@ -122,6 +123,24 @@ enum Done {
     Meshed(mesher::Mesh),
 }
 
+/// Os 6 planos do cone de visão (a, b, c, d: dentro quando a·x + b·y + c·z + d >= 0), tirados da matriz.
+fn frustum_planes(m: &[f32; 16]) -> [[f32; 4]; 6] {
+    let row = |i: usize| [m[i], m[4 + i], m[8 + i], m[12 + i]];
+    let (r0, r1, r2, r3) = (row(0), row(1), row(2), row(3));
+    let add = |a: [f32; 4], b: [f32; 4], s: f32| [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2], a[3] + s * b[3]];
+    [add(r3, r0, 1.0), add(r3, r0, -1.0), add(r3, r1, 1.0), add(r3, r1, -1.0), add(r3, r2, 1.0), add(r3, r2, -1.0)]
+}
+
+/// A caixa encosta no cone? (o canto mais "para dentro" de cada plano precisa estar do lado de dentro)
+fn box_in_frustum(p: &[[f32; 4]; 6], lo: [f32; 3], hi: [f32; 3]) -> bool {
+    p.iter().all(|q| {
+        let x = if q[0] >= 0.0 { hi[0] } else { lo[0] };
+        let y = if q[1] >= 0.0 { hi[1] } else { lo[1] };
+        let z = if q[2] >= 0.0 { hi[2] } else { lo[2] };
+        q[0] * x + q[1] * y + q[2] * z + q[3] >= 0.0
+    })
+}
+
 struct GpuMesh {
     vao: glow::VertexArray,
     vbo: glow::Buffer,
@@ -129,7 +148,14 @@ struct GpuMesh {
     wvao: Option<glow::VertexArray>,
     wvbo: Option<glow::Buffer>,
     wquads: i32,
+    /// malha de longe (sem as paredes das cavernas escuras): perto do jogador é refeita completa
+    far: bool,
 }
+
+/// Pedaços até esta distância (em pedaços, contando o maior lado) têm a malha completa; depois de `FAR_FROM`,
+/// a malha de longe. Entre os dois fica como está, para não refazer à toa quem anda na beirada.
+const NEAR_UPTO: i32 = 4;
+const FAR_FROM: i32 = 6;
 
 fn as_bytes<T>(v: &[T]) -> &[u8] {
     unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, std::mem::size_of_val(v)) }
@@ -647,6 +673,9 @@ impl Game {
                     }
                     unsafe {
                         g.ensure_indices(m.opaque.len().max(m.water.len()) / 12 + 1);
+                        // só trocou entre a malha de perto e a de longe (as cavernas escuras): o sol não vê diferença,
+                        // então o mapa de sombra não precisa ser refeito
+                        let lod_only = self.meshes.get(&k).map_or(false, |o| o.far != m.far);
                         if let Some(old) = self.meshes.remove(&k) {
                             free(g, old);
                         }
@@ -657,8 +686,10 @@ impl Game {
                             let (a, b, q) = g.upload(&m.water);
                             (Some(a), Some(b), q)
                         };
-                        self.meshes.insert(k, GpuMesh { vao, vbo, quads, wvao, wvbo, wquads });
-                        g.shadow.chunk_changed(k.0, k.1);
+                        self.meshes.insert(k, GpuMesh { vao, vbo, quads, wvao, wvbo, wquads, far: m.far });
+                        if !lod_only {
+                            g.shadow.chunk_changed(k.0, k.1);
+                        }
                     }
                     budget -= 1;
                     if budget == 0 {
@@ -704,7 +735,10 @@ impl Game {
             if (cx - pcx).abs() > r || (cz - pcz).abs() > r || self.meshing.contains(&k) {
                 continue;
             }
-            if self.meshes.contains_key(&k) && !self.dirty.contains(&k) {
+            let ring = (cx - pcx).abs().max((cz - pcz).abs());
+            // muda de longe para perto (ou o contrário): refaz a malha
+            let lod_stale = self.meshes.get(&k).map_or(false, |m| (m.far && ring <= NEAR_UPTO) || (!m.far && ring >= FAR_FROM));
+            if self.meshes.contains_key(&k) && !self.dirty.contains(&k) && !lod_stale {
                 continue;
             }
             let mut nb: Vec<Arc<Chunk>> = Vec::with_capacity(9);
@@ -721,7 +755,11 @@ impl Game {
             };
             self.dirty.remove(&k);
             self.meshing.insert(k);
-            let _ = self.jobs.send(Job::Mesh(mesher::Region { c, cx, cz }));
+            let far = match self.meshes.get(&k) {
+                Some(m) if ring > NEAR_UPTO && ring < FAR_FROM => m.far,
+                _ => ring > NEAR_UPTO,
+            };
+            let _ = self.jobs.send(Job::Mesh(mesher::Region { c, cx, cz, far }));
         }
         let far = |k: &(i32, i32), d: i32| (k.0 - pcx).abs() > d || (k.1 - pcz).abs() > d;
         let gone: Vec<(i32, i32)> = self.meshes.keys().filter(|k| far(k, r + 2)).cloned().collect();
@@ -976,9 +1014,11 @@ impl Game {
         sky.light_str *= 1.0 - gloom * 1.5;
         // sombras do sol (só de dia, com o sol alto o bastante)
         let cast_shadows = self.settings.shadows && sky.light[1] > 0.1 && sky.light_str > 0.05;
+        perf::mark(Some(&g.gl), "antes");
         if cast_shadows {
             g.shadow.pass(&g.gl, &self.meshes, g.tex, sky.light, self.eye(), view_dist);
         }
+        perf::mark(Some(&g.gl), "sombra");
         let gl = &g.gl;
         gl.viewport(0, 0, w as i32, h as i32);
         let tan_y = (self.settings.fov.to_radians() / 2.0).tan();
@@ -1059,21 +1099,32 @@ impl Game {
         gl.bind_texture(glow::TEXTURE_2D, Some(g.shadow.tex));
         gl.active_texture(glow::TEXTURE0);
         let uchunk = g.u(g.block, "uChunk");
-        // descarta pedaços fora da visão: atrás da câmera ou longe demais
+        // descarta pedaços fora da visão: só os que encostam no cone da câmera (e não longe demais)
+        let planes = frustum_planes(&vp);
         let visible = |k: &(i32, i32)| {
-            let c = [k.0 as f32 * 16.0 + 8.0 - eye[0], 64.0 - eye[1], k.1 as f32 * 16.0 + 8.0 - eye[2]];
-            let d2 = c[0] * c[0] + c[2] * c[2];
-            dot(c, f) > -70.0 && d2 < (view_dist + 24.0) * (view_dist + 24.0)
+            let (x, z) = (k.0 as f32 * 16.0, k.1 as f32 * 16.0);
+            let (dx, dz) = (x + 8.0 - eye[0], z + 8.0 - eye[2]);
+            dx * dx + dz * dz < (view_dist + 24.0) * (view_dist + 24.0) && box_in_frustum(&planes, [x, 0.0, z], [x + 16.0, world::SY as f32, z + 16.0])
         };
-        for (k, m) in &self.meshes {
-            if m.quads == 0 || !visible(k) {
-                continue;
-            }
+        // de perto para longe: o que está atrás de um morro já perto é descartado antes de pintar (bem menos
+        // trabalho para a placa do que na ordem bagunçada do HashMap)
+        let mut near_first: Vec<(f32, &(i32, i32), &GpuMesh)> = self
+            .meshes
+            .iter()
+            .filter(|(k, m)| m.quads > 0 && visible(k))
+            .map(|(k, m)| {
+                let (dx, dz) = (k.0 as f32 * 16.0 + 8.0 - eye[0], k.1 as f32 * 16.0 + 8.0 - eye[2]);
+                (dx * dx + dz * dz, k, m)
+            })
+            .collect();
+        near_first.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, k, m) in near_first {
             gl.uniform_3_f32(uchunk.as_ref(), (k.0 * 16) as f32, 0.0, (k.1 * 16) as f32);
             gl.bind_vertex_array(Some(m.vao));
             gl.draw_elements(glow::TRIANGLES, m.quads * 6, glow::UNSIGNED_INT, 0);
         }
 
+        perf::mark(Some(gl), "blocos");
         // criaturas, itens soltos, flechas e jogadores: antes da água, para a água transparente ficar por cima
         // dos que estão mergulhados (com o tom azul dela), como os blocos do fundo
         if !self.drops.is_empty() || !self.mobs.is_empty() || !self.arrows.is_empty() || !self.primed.is_empty() || !self.particles.is_empty() || self.net.is_some() || !self.ex.boats.is_empty() || self.ex.fishing.is_some() || self.ex.weather.strength > 0.0 || self.ex.chute {
@@ -1093,6 +1144,7 @@ impl Game {
             gl.disable(glow::BLEND);
         }
 
+        perf::mark(Some(gl), "bichos");
         // água: transparente, de trás para a frente
         gl.disable(glow::CULL_FACE);
         gl.enable(glow::BLEND);
@@ -1132,6 +1184,7 @@ impl Game {
             gl.draw_elements(glow::TRIANGLES, m.wquads * 6, glow::UNSIGNED_INT, 0);
         }
         gl.depth_mask(true);
+        perf::mark(Some(gl), "água");
 
         // contorno do bloco mirado
         if let Some(h) = self.aim {
@@ -1934,8 +1987,11 @@ fn main() {
                         game.grab_mouse = true;
                         game.notice("Conectado! Mundo do anfitrião carregado.".into());
                     }
+                    perf::mark(None, "espera");
                     game.update(dt);
+                    perf::mark(None, "mundo");
                     game.stream(&mut g);
+                    perf::mark(Some(&g.gl), "pedaços");
                     let size = window.inner_size();
                     frame_no += 1;
                     // --trocas: um ferreiro com a tela de trocas aberta (testes)
@@ -2749,7 +2805,13 @@ fn main() {
                         game.screenshot = true;
                     }
                     unsafe { game.render(&mut g, size.width.max(1), size.height.max(1)) };
+                    perf::mark(Some(&g.gl), "tela");
                     gl_surface.swap_buffers(&gl_ctx).unwrap();
+                    perf::mark(None, "troca");
+                    if perf::on() {
+                        let quads: u64 = game.meshes.values().map(|m| m.quads as u64).sum();
+                        perf::frame_end(&format!("{} pedaços na placa, {} mil faces, {} pedaços carregados, {} bichos", game.meshes.len(), quads / 1000, game.chunks.len(), game.mobs.len()));
+                    }
                     game.frames += 1;
                     if game.fps_time.elapsed().as_secs_f64() >= 1.0 {
                         game.fps = game.frames;
@@ -2808,4 +2870,21 @@ fn main() {
             }
         })
         .unwrap();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn so_desenha_o_que_esta_na_frente_da_camera() {
+        // câmera na origem olhando para -z (a matriz de vista é a identidade)
+        let vp = perspective(1.0, 1.0, 0.05, 200.0);
+        let p = frustum_planes(&vp);
+        assert!(box_in_frustum(&p, [-8.0, -8.0, -40.0], [8.0, 8.0, -24.0]), "bem na frente");
+        assert!(!box_in_frustum(&p, [-8.0, -8.0, 24.0], [8.0, 8.0, 40.0]), "atrás");
+        assert!(!box_in_frustum(&p, [100.0, -8.0, -20.0], [116.0, 8.0, -4.0]), "muito para o lado");
+        assert!(!box_in_frustum(&p, [-8.0, -8.0, -400.0], [8.0, 8.0, -300.0]), "longe demais");
+        assert!(box_in_frustum(&p, [-500.0, -8.0, -30.0], [500.0, 8.0, -20.0]), "caixa larga que atravessa a visão");
+    }
 }
